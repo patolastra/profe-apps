@@ -5011,3 +5011,4 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   "Quintina"); la vista previa tapó 5; destapar "Rosaura" y tapar "Anacleto" cambió todas sus apariciones, lo enviado
   llevó Rosaura y no llevó Anacleto ni Quintina, y ambas correcciones quedaron guardadas. Con "Santelices" en el relato ya no
   se tapa (nadie de Cuarto se llama así). Cancelar: Gemini no se llama y el aviso dice "No se envió nada".
+- **Commit del ajuste:** `04c2866` (subido).
