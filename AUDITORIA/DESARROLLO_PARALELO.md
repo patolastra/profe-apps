@@ -10981,7 +10981,7 @@ a HV/HW.*
   crea como `armonia` con su texto; Editor musical y Biblioteca la abren.
 - **Queda:** etapa 2, el ritmo de cada compás (PO 25/11).
 
-### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — PASOS 1 Y 2 HECHOS (2026-11-25)
+### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — PASOS 1 A 3 HECHOS (2026-11-25)
 - **Necesidad (PO, 25/11):** etapa 6 del diseño JO: que el arreglo tenga filas de cuerdas y que el estudiante las
   toque en tablatura, con la grabación.
 - **Boceto (PO, 25/11):** pantalla Guitarra (igual Ukelele y Bajo, con su afinación): por sección **Acordes ·
@@ -11043,5 +11043,21 @@ a HV/HW.*
   la tablatura; volver a la primera quita la elección; el archivo del estudiante lleva `pos`. Posiciones revisadas en C,
   G, Dm, F (fácil 1 1 2 3), Bb, C#m7, E/G#, y en el ukelele (G, F, D, F#m, Bb).
 - **Nota:** Pato ya guardó COQUETA con guitarra (Estrofa 1 y Coro 1, "Uno por acorde"); no se tocó.
-- **Queda:** paso 3 (melodía en tablatura), 4 (bajo); los chips del arreglo en el Plan (IQ) aún no muestran guitarra /
-  ukelele.
+- **Paso 3 — boceto aprobado (PO, 25/11):** por sección Acordes · **Melodía** · Silencio; con Melodía, una melodía de
+  la canción, desde qué compás, 🔁 y la **zona del mástil** (Trastes 0–4 · 5–8 · 7–10); la app reparte cuerda y traste;
+  en el Lector, clic en una nota = otras cuerdas para esa nota (vale solo para esa nota).
+- **Hecho paso 3 (25/11):** **Editor de arreglos:** `A.cuerdas[inst].sec[<sección>] = { q: 'mel', mel, desde, rep?, zona }`
+  con la copia de la melodía en `A.cuerdas[inst].mels` (sigue a su original en `sincronizarCopias`; las que nadie usa
+  se van); `notasEnSeccion` (sacada de `partesMetal`, la usan el metalófono y las cuerdas) da las notas de corrido en
+  los compases que suenan; `datosCuerdas` las reparte por compás (`notas: [{ t, d, m, k }]`, `g` = sección, `z` = zona;
+  la que pasa del compás se corta); `A.cuerdas[inst].nota[<clave>] = cuerda` (clave = compás:tiempo:nota). Mapa: la
+  melodía con su zona. **Lector:** `arrAsignarMelodia` elige por sección la octava más cercana a la escrita que deja
+  ≥ 90 % de las notas en la zona, y cada nota en la zona lo más cerca de la anterior (si no cabe, fuera de la zona o en
+  otra octava); clic en una nota (vista previa) → sus cuerdas posibles (o "Que la elija la app") → `arreglo-nota`.
+- **Probado (25/11, sin guardar; borrador borrado):** COQUETA, melodía "Mambo" en Mambo 1: 38 notas, trastes 0–5 (Do♯4 en
+  la 2ª, Mi y Fa♯ en la 1ª); zona 7–10 → trastes 7–11; clic en la primera nota: 2ª/3ª/4ª/5ª cuerda; elegir la 2ª cambia
+  solo esa nota y va al archivo del estudiante; ukelele: 38 notas en trastes 0–2; Mapa con las dos filas; el metalófono
+  da lo mismo que antes (38 notas).
+- **Nota:** la melodía suena como está escrita en el Editor de Melodías (igual que en el metalófono y el piano): si el
+  arreglo cambia de tono, no se transporta.
+- **Queda:** paso 4 (bajo); los chips del arreglo en el Plan (IQ) aún no muestran guitarra / ukelele.
