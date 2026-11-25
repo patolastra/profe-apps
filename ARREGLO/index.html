@@ -59,6 +59,11 @@
     #inst .btn[data-inst="guitarra"], #inst .btn[data-inst="ukelele"] { width: 112px; }
     .cj-fila.cu-fila { grid-template-columns: 1fr 116px 190px; }
     .cu-fila .cj-info { grid-column: 1 / -1; padding-left: 16px; }
+    .cu-fila .cu-extra { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; padding-left: 16px; font-size: 12px; color: var(--tenue); }
+    .cu-fila .cu-extra input { width: 52px; height: 26px; }
+    .cu-fila .cu-extra .btn { height: 26px; width: 32px; padding: 0; }
+    .cu-fila .cu-extra select { width: 120px; height: 26px; }
+    .cu-fila .cu-extra .cj-info { padding-left: 4px; }
     /* Posición de cada acorde (JX paso 2): la elige el Lector o el ▾ de aquí; vale para todo el arreglo */
     #cu-pos { margin-bottom: 10px; }
     #cu-pos .cu-pos-tit { font-size: 12px; color: var(--tenue); margin: 0 0 6px 4px; }
@@ -1811,6 +1816,11 @@ async function sincronizarCopias() {
         if (j && (JSON.stringify(j.notas) !== JSON.stringify(c.notas) || (j.compases || 0) !== (c.compases || 0))) {
             c.notas = j.notas; if (j.compases) c.compases = j.compases; else delete c.compases; cambios.push('de la melodía ' + (c.etiqueta || '') + ' del metalófono'); }
     }
+    for (const [k, cu] of Object.entries(A.cuerdas || {})) for (const id of Object.keys(cu.mels || {})) {   // las de las cuerdas (JX)
+        const j = await leerMelodia(id).catch(() => null), c = cu.mels[id];
+        if (j && (JSON.stringify(j.notas) !== JSON.stringify(c.notas) || (j.compases || 0) !== (c.compases || 0))) {
+            c.notas = j.notas; if (j.compases) c.compases = j.compases; else delete c.compases; cambios.push('de la melodía ' + (c.etiqueta || '') + ' de ' + (CUERDAS[k] || k)); }
+    }
     const ids = Object.keys(A.cajon?.ritmos || {}).filter(x => !x.startsWith('__'));
     if (ids.length) {
         const { data } = await sb.from('repertorio_assets').select('id, contenido').in('id', ids);
@@ -1961,7 +1971,7 @@ function golpesCajon() {
 // 🎸 Las cuerdas para el estudiante (JX): { cuerdas: { guitarra, ukelele } }, solo las que tienen algún golpe
 function cuerdasPublicas() {
     const out = {};
-    Object.keys(A.cuerdas || {}).forEach(k => { if (!esCuerda(k)) return; const d = datosCuerdas(k); if (d?.compases.some(b => b.golpes.length)) out[k] = d; });
+    Object.keys(A.cuerdas || {}).forEach(k => { if (!esCuerda(k)) return; const d = datosCuerdas(k); if (d?.compases.some(b => b.golpes.length || b.notas?.length)) out[k] = d; });
     return Object.keys(out).length ? { cuerdas: out } : {};
 }
 // Lo que lee el Cajón (vista previa y estudiante): golpes, el comienzo de cada compás (para su cinta) y la grabación
@@ -2191,14 +2201,13 @@ async function leerMelodia(id) {
 }
 const compasesMel = M => Math.max(1, M.compases || 0, Math.ceil(Math.max(0, ...M.notas.map(n => n.t + n.d)) / 4 / A.compas - 1e-9));
 // Las notas del metalófono, en segundos de la grabación, y cuántas octavas se corrieron para caber en las placas
-function partesMetal() {
-    if (!mapaTempo || !modoFicha() || !A.metal) return { notas: [], oct: 0, fuera: 0 };
-    const C = cortesArreglo(), o = mapaTempo.pulsoDeCompas(origenArreglo()), F = negrasPorPulsoMapa(), omit = A.omitidos || [], out = [];
-    const seg = n => Math.round(mapaTempo.segDePulso(o + n / F) * 1000) / 1000;
-    for (const x of itemsEstructura()) {
-        const cfg = A.metal.sec?.[claveItem(x)], M = cfg && A.metal.mels?.[cfg.mel]; if (!M) continue;
+// La melodía M en la sección x de la Estructura (cfg: { desde, rep }): [{ t, d, m }] en semicorcheas desde el origen
+// del arreglo, de corrido en los compases que suenan. La usan el metalófono y las cuerdas (JX paso 3).
+function notasEnSeccion(x, cfg, M, C = cortesArreglo()) {
+    const omit = A.omitidos || [], out = [];
+    {
         const pos = compasesQueSuenan(x, C) || Array.from({ length: x.largo }, (_, k) => negDeCompas(x.compas + k));
-        const nC = pos.length; if (!nC) continue;
+        const nC = pos.length; if (!nC) return out;
         const lens = pos.map(largoEn), acum = [];
         lens.reduce((q, l, k) => { acum[k] = q; return q + l * 4; }, 0);
         const finTramo = k => { let j = k; while (j + 1 < nC && pos[j + 1] - pos[j] < lens[j] + 1e-6) j++; return pos[j] + lens[j]; };
@@ -2217,8 +2226,18 @@ function partesMetal() {
             if (k < 0) continue;                 // lo que no cabe en la sección no suena
             const t = pos[k] * 4 + (L - acum[k]), d = Math.min(n.d, finTramo(k) * 4 - t);
             if (d <= 0 || omit.some(([a, b]) => t / 4 >= a - 1e-6 && t / 4 < b - 1e-6)) continue;
-            out.push({ s: seg(t / 4), e: seg((t + d) / 4), m: n.m });
+            out.push({ t, d, m: n.m });
         }
+    }
+    return out;
+}
+function partesMetal() {
+    if (!mapaTempo || !modoFicha() || !A.metal) return { notas: [], oct: 0, fuera: 0 };
+    const C = cortesArreglo(), o = mapaTempo.pulsoDeCompas(origenArreglo()), F = negrasPorPulsoMapa(), out = [];
+    const seg = n => Math.round(mapaTempo.segDePulso(o + n / F) * 1000) / 1000;
+    for (const x of itemsEstructura()) {
+        const cfg = A.metal.sec?.[claveItem(x)], M = cfg && A.metal.mels?.[cfg.mel]; if (!M) continue;
+        notasEnSeccion(x, cfg, M, C).forEach(n => out.push({ s: seg(n.t / 4), e: seg((n.t + n.d) / 4), m: n.m }));
     }
     out.sort((a, b) => a.s - b.s || a.m - b.m);
     // A las placas: la octava con más notas adentro (y la más cercana); las que igual quedan fuera, a la octava que cabe
@@ -2420,12 +2439,21 @@ function datosCuerdas(inst) {
     for (const x of itemsEstructura()) {
         const pos = compasesQueSuenan(x, C) || posDesde(negDeCompas(x.compas), x.largo);
         if (!pos.length) continue;
-        const cfg = cu?.sec?.[claveItem(x)], s = cfg && secuenciaDe(x);
+        const cfg = cu?.sec?.[claveItem(x)], esMel = cfg?.q === 'mel', s = cfg && !esMel && secuenciaDe(x);
         const base = s ? compasesDe(s).compases : [];
+        // Melodía (paso 3): sus notas, repartidas en los compases (la que pasa del compás se corta ahí)
+        const M = esMel && cu.mels?.[cfg.mel], mel = M ? notasEnSeccion(x, cfg, M, C) : [];
         let ultimo = null;
         pos.forEach((q, k) => {
             const c = compasEnNeg(q), n = largoCompas(c);
             const b = { c, n: r3(n), ...(k === 0 ? { seccion: x.etiqueta } : {}), golpes: [] };
+            if (M) {
+                b.g = claveItem(x); b.z = cfg.zona || 0;
+                b.notas = mel.filter(o => o.t / 4 >= q - 1e-6 && o.t / 4 < q + n - 1e-6).map(o => {
+                    const t = r3(o.t / 4 - q);
+                    return { t, d: r3(Math.min(o.d / 4, n - t)), m: o.m, k: `${c}:${t}:${o.m}` };
+                });
+            }
             if (base.length) {
                 let ac = base[k % base.length];
                 if (ac[0] === LIGA) ac = ultimo ? [ultimo] : [];
@@ -2443,6 +2471,7 @@ function datosCuerdas(inst) {
     return { v: 1, cancion: cancionNombre, etiqueta: $('etiqueta').value.trim(), instrumento: inst, cifra: A.cifra, tempo: A.tempo,
         cancionId, desde: compases[0]?.c ?? origenArreglo(), tonalidad: nombreTonalidad(), compases,
         ...(cu?.pos && Object.keys(cu.pos).length ? { pos: cu.pos } : {}),   // posición elegida de cada acorde (paso 2)
+        ...(cu?.nota && Object.keys(cu.nota).length ? { nota: cu.nota } : {}),   // cuerda elegida para una nota de la melodía (paso 3)
         audio: { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonos(), ...(ad ? { saltos: ad.omitir } : {}) } };
 }
 const cuerdaActual = () => esCuerda(document.body.dataset.inst) ? document.body.dataset.inst : null;
@@ -2452,40 +2481,83 @@ function enviarCuerdas() {
 }
 function pintarCuerdas() {
     const inst = cuerdaActual(), el = $('cu-lista'); if (!inst || !el) return;
-    $('cu-tit').innerHTML = `${CUERDAS[inst]} <small>por sección: los acordes con un rasgueo, o silencio</small>`;
+    $('cu-tit').innerHTML = `${CUERDAS[inst]} <small>por sección: los acordes con un rasgueo, la melodía o silencio</small>`;
     pintarPosiciones();
     if (!modoFicha()) { el.innerHTML = '<div class="ayuda">Las cuerdas van por las secciones de la Ficha de la canción: márcalas en la Ficha, con su tempo.</div>'; $('cu-todas').style.display = 'none'; return; }
     $('cu-todas').style.display = '';
     const C = cortesArreglo(), its = itemsEstructura(), cu = A.cuerdas?.[inst];
     el.innerHTML = its.map((x, i) => {
         const suenan = compasesQueSuenan(x, C), L = suenan ? suenan.length : x.largo;
-        const s = secuenciaDe(x), cfg = cu?.sec?.[claveItem(x)], on = !!(cfg && s && L);
-        const info = !L ? '✂ no va en la adaptación' : !s ? 'sin acordes: únela a una secuencia en 🎹 Piano ③' : on ? acordesTexto(s) : '';
+        const s = secuenciaDe(x), cfg = cu?.sec?.[claveItem(x)], esMel = cfg?.q === 'mel' && !!L, on = !!(cfg && !esMel && s && L);
+        const M = esMel && cu.mels?.[cfg.mel];
+        const info = !L ? '✂ no va en la adaptación' : on ? acordesTexto(s) : !s && !esMel ? 'sin acordes: únela a una secuencia en 🎹 Piano ③ (o elige la melodía)' : '';
+        const tercero = esMel
+            ? `<select data-cu-mel>${melodias.map(m => `<option value="${m.id}"${m.id === cfg.mel ? ' selected' : ''}>${esc(m.etiqueta || 'Melodía')}</option>`).join('')}${M && !melodias.some(m => m.id === cfg.mel) ? `<option value="${cfg.mel}" selected>${esc(M.etiqueta || 'Melodía')} (copia)</option>` : ''}</select>`
+            : `<select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${RASGUEOS.map(r => `<option value="${r.id}"${(cfg?.rasg || 'pop') === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`;
+        const extra = esMel ? `<div class="cu-extra">desde el c. <input type="number" min="1" data-cu-desde value="${cfg.desde || 1}">
+                <button class="btn${cfg.rep ? ' on' : ''}" data-cu-rep title="${cfg.rep ? 'Se repite hasta que termina la sección. Clic: una sola vez' : 'Repetir la melodía hasta que termine la sección'}">🔁</button>
+                <select data-cu-zona title="En qué parte del mástil se toca">${ZONAS.map(z => `<option value="${z.d}"${(cfg.zona || 0) === z.d ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>
+                <span class="cj-info">${M ? `${M.notas.length} notas` : ''}</span></div>`
+            : `<span class="cj-info" title="${esc(info)}">${esc(info)}</span>`;
         return `<div class="cj-fila cu-fila" data-i="${i}">
             <button class="cj-tit" data-cu-ir title="Tocar desde aquí">▶ ${esc(x.etiqueta)} <small>c. ${x.compas} · ${L === x.largo ? x.largo : `✂ ${L} de ${x.largo}`}</small></button>
-            <select data-cu-que ${s && L ? '' : 'disabled'}><option value="">— silencio —</option><option value="acordes"${on ? ' selected' : ''}>Acordes</option></select>
-            <select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${RASGUEOS.map(r => `<option value="${r.id}"${(cfg?.rasg || 'pop') === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
-            <span class="cj-info" title="${esc(info)}">${esc(info)}</span></div>`;
+            <select data-cu-que ${L && (s || melodias.length) ? '' : 'disabled'}><option value="">— silencio —</option>${s ? `<option value="acordes"${on ? ' selected' : ''}>Acordes</option>` : ''}${melodias.length || esMel ? `<option value="mel"${esMel ? ' selected' : ''}>Melodía</option>` : ''}</select>
+            ${tercero}
+            ${extra}</div>`;
     }).join('');
     marcarSonando(pulsoSonando);
 }
+// Zonas del mástil para la melodía (paso 3): traste desde el que se busca (y 4 más)
+const ZONAS = [{ d: 0, nombre: 'Trastes 0–4' }, { d: 5, nombre: 'Trastes 5–8' }, { d: 7, nombre: 'Trastes 7–10' }];
 function ponerCuerda(inst, x, cfg) {
     A.cuerdas = A.cuerdas || {};
-    A.cuerdas[inst] = A.cuerdas[inst] || { sec: {} };
+    const cu = A.cuerdas[inst] = A.cuerdas[inst] || { sec: {} };
     const k = claveItem(x);
-    if (cfg) A.cuerdas[inst].sec[k] = cfg; else delete A.cuerdas[inst].sec[k];
-    if (!Object.keys(A.cuerdas[inst].sec).length && !Object.keys(A.cuerdas[inst].pos || {}).length) delete A.cuerdas[inst];
+    if (cfg) cu.sec[k] = cfg; else delete cu.sec[k];
+    // Las copias de melodías que ya nadie usa se van
+    const usadas = new Set(Object.values(cu.sec).filter(c => c.q === 'mel').map(c => c.mel));
+    Object.keys(cu.mels || {}).forEach(id => { if (!usadas.has(id)) delete cu.mels[id]; });
+    if (cu.mels && !Object.keys(cu.mels).length) delete cu.mels;
+    if (!Object.keys(cu.sec).length && !Object.keys(cu.pos || {}).length) delete A.cuerdas[inst];
     if (!Object.keys(A.cuerdas).length) delete A.cuerdas;
+}
+// La melodía id en la sección x (se copia al arreglo y sigue a su original, como en el metalófono)
+async function ponerMelCuerda(inst, x, id) {
+    A.cuerdas = A.cuerdas || {};
+    const cu = A.cuerdas[inst] = A.cuerdas[inst] || { sec: {} };
+    cu.mels = cu.mels || {};
+    if (!cu.mels[id]) {
+        try { cu.mels[id] = await leerMelodia(id); }
+        catch (e) { toast('No se pudo copiar la melodía: ' + (e.message || e)); pintarCuerdas(); return; }
+    }
+    const antes = cu.sec[claveItem(x)];
+    ponerCuerda(inst, x, { q: 'mel', mel: id, desde: antes?.mel === id ? antes.desde || 1 : 1, ...(antes?.rep ? { rep: true } : {}),
+        zona: antes?.zona ?? cu.zonaUltima ?? 0 });
+    pintarCuerdas(); cambio();
 }
 $('cu-lista').addEventListener('change', e => {
     const f = e.target.closest('.cu-fila'), inst = cuerdaActual(); if (!f || !inst) return;
     const x = itemsEstructura()[+f.dataset.i]; if (!x) return;
     e.target.blur();
-    if (e.target.matches('[data-cu-que]')) ponerCuerda(inst, x, e.target.value ? { rasg: A.cuerdas?.[inst]?.rasgUltimo || 'pop' } : null);
+    const cfg = A.cuerdas?.[inst]?.sec?.[claveItem(x)];
+    if (e.target.matches('[data-cu-que]')) {
+        if (e.target.value === 'mel') { const id = cfg?.mel || melodias[0]?.id; if (id) { ponerMelCuerda(inst, x, id); return; } }
+        ponerCuerda(inst, x, e.target.value === 'acordes' ? { rasg: A.cuerdas?.[inst]?.rasgUltimo || 'pop' } : null);
+    }
     if (e.target.matches('[data-cu-rasg]')) { ponerCuerda(inst, x, { rasg: e.target.value }); A.cuerdas[inst].rasgUltimo = e.target.value; }
+    if (e.target.matches('[data-cu-mel]')) { ponerMelCuerda(inst, x, e.target.value); return; }
+    if (e.target.matches('[data-cu-desde]') && cfg) cfg.desde = Math.max(1, Math.round(+e.target.value || 1));
+    if (e.target.matches('[data-cu-zona]') && cfg) { cfg.zona = +e.target.value; A.cuerdas[inst].zonaUltima = cfg.zona; }
     pintarCuerdas(); cambio();
 });
 $('cu-lista').addEventListener('click', e => {
+    const br = e.target.closest('[data-cu-rep]');
+    if (br) {
+        br.blur();
+        const f = br.closest('.cu-fila'), x = itemsEstructura()[+f.dataset.i], cfg = x && A.cuerdas?.[cuerdaActual()]?.sec?.[claveItem(x)];
+        if (cfg) { if (cfg.rep) delete cfg.rep; else cfg.rep = true; pintarCuerdas(); cambio(); }
+        return;
+    }
     if (!e.target.closest('[data-cu-ir]') || !mapaTempo) return;
     const f = e.target.closest('.cu-fila'), x = f && itemsEstructura()[+f.dataset.i]; if (!x) return;
     enviarCuerdas();
@@ -2540,6 +2612,13 @@ window.addEventListener('message', e => {
     if (e.source !== $('previa-cuerdas').contentWindow || !esCuerda(e.data?.instrumento)) return;
     if (e.data.tipo === 'arreglo-acordes') { cuAcordes[e.data.instrumento] = e.data.acordes || []; pintarPosiciones(); }
     if (e.data.tipo === 'arreglo-posicion') ponerPosicion(e.data.instrumento, e.data.acorde, e.data.strings || null);
+    if (e.data.tipo === 'arreglo-nota' && e.data.clave) {
+        const cu = A.cuerdas?.[e.data.instrumento]; if (!cu) return;
+        cu.nota = cu.nota || {};
+        if (e.data.cuerda) cu.nota[e.data.clave] = e.data.cuerda; else delete cu.nota[e.data.clave];
+        if (!Object.keys(cu.nota).length) delete cu.nota;
+        cambio();
+    }
 });
 // Acordes en todas las secciones que tienen secuencia (con el rasgueo de la primera, o Pop)
 $('cu-todas').addEventListener('click', e => {
@@ -2548,7 +2627,7 @@ $('cu-todas').addEventListener('click', e => {
     const C = cortesArreglo(), rasg = A.cuerdas?.[inst]?.rasgUltimo || 'pop';
     itemsEstructura().forEach(x => {
         const s = compasesQueSuenan(x, C);
-        if (secuenciaDe(x) && (!s || s.length) && !A.cuerdas?.[inst]?.sec?.[claveItem(x)]) ponerCuerda(inst, x, { rasg });
+        if (secuenciaDe(x) && (!s || s.length) && !A.cuerdas?.[inst]?.sec?.[claveItem(x)]) ponerCuerda(inst, x, { rasg });   // no pisa una melodía
     });
     pintarCuerdas(); cambio();
 });
@@ -2582,7 +2661,9 @@ function pintarMapa() {
         }
         if (!x) return sil('—', 'Va por las secciones de la Ficha de la canción');
         if (esCuerda(k)) {
-            const cfg = A.cuerdas?.[k]?.sec?.[claveItem(x)], s = cfg && secuenciaDe(x);
+            const cfg = A.cuerdas?.[k]?.sec?.[claveItem(x)];
+            if (cfg?.q === 'mel') { const M = A.cuerdas[k].mels?.[cfg.mel]; return M ? `<div class="mp-c mp-mel">${esc(M.etiqueta || 'Melodía')}<small>${esc(ZONAS.find(z => z.d === (cfg.zona || 0))?.nombre || '')}</small></div>` : sil(); }
+            const s = cfg && secuenciaDe(x);
             return s ? `<div class="mp-c mp-arm" title="${esc(acordesTexto(s))}">Acordes<small>${esc(RASGUEOS.find(r => r.id === cfg.rasg)?.corto || '')}</small></div>` : sil();
         }
         if (k === 'cajon') {

@@ -714,6 +714,11 @@
         #posPop .pos-op:hover { border-color: #888; }
         #posPop .pos-op.sel { border: 2px solid #E8A800; }
         #posPop .pos-op b { font-size: .85rem; } #posPop .pos-op small { font-size: .7rem; color: #999; }
+        #posPop .pos-lista { display: flex; flex-direction: column; gap: 4px; }
+        #posPop .pos-cu { text-align: left; padding: 5px 10px; background: #262935; border: 1px solid #3b4252; border-radius: 6px; color: #ddd; cursor: pointer; font-size: .82rem; }
+        #posPop .pos-cu:hover { border-color: #888; }
+        #posPop .pos-cu.sel { border: 2px solid #E8A800; }
+        #posPop .pos-auto { color: #999; }
             /* Afinador: elegir el instrumento a afinar */
         .afi-inst { display: flex; gap: 6px; justify-content: center; margin: 4px 0 8px; }
         .afi-inst button { background: #2a2f3a; color: #cbd5e1; border: 1px solid #3b4252; padding: 6px 12px; font-size: .85rem; }
@@ -8188,6 +8193,25 @@ function arrMXL(d) {
                 `</attributes>` + (i === 0 ? `<sound tempo="${Math.round((d.tempo || 120) * 100) / 100}"/>` : '');
         }
         if (b.seccion) cuerpo += `<direction placement="above"><direction-type><rehearsal>${esc(b.seccion)}</rehearsal></direction-type></direction>`;
+        // Melodía (paso 3): una nota por cuerda y traste (ya repartidas por arrAsignarMelodia)
+        if (b.notas?.length) {
+            let p0 = 0;
+            const ns = b.notas.filter(n => n.f !== undefined).sort((x, y) => x.t - y.t);
+            ns.forEach((n, k) => {
+                const ini = Math.min(total - 1, Math.round(n.t * ARR_DIV)); if (ini < p0) return;
+                cuerpo += silencio(ini - p0);
+                const lim = k + 1 < ns.length ? Math.round(ns[k + 1].t * ARR_DIV) : total;
+                const dur = Math.max(1, Math.min(lim, ini + Math.round(n.d * ARR_DIV), total) - ini);
+                cuerpo += `<note clave="${esc(n.k)}" m="${n.ms}" orig="${n.m}">${pitch(n.ms)}<duration>${dur}</duration><voice>1</voice>` +
+                    `<notations><technical><string>${n.s + 1}</string><fret>${n.f}</fret></technical></notations></note>`;
+                p0 = ini + dur;
+            });
+            cuerpo += p0 ? silencio(total - p0) : silencio(total, true);
+            if (comp[i + 1]?.seccion) cuerpo += '<barline location="right"><bar-style>light-light</bar-style></barline>';
+            medidas += `<measure number="${i + 1}">${cuerpo}</measure>`;
+            nPrev = b.n;
+            return;
+        }
         const gs = (b.golpes || []).slice().sort((x, y) => x.t - y.t);
         if (!gs.length) cuerpo += silencio(total, true);
         let pos = 0;
@@ -8217,6 +8241,84 @@ function arrMXL(d) {
     return `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><part-list><score-part id="P1">` +
         `<part-name>${ARR_NOMBRE[inst]}</part-name></score-part></part-list><part id="P1">${medidas}</part></score-partwise>`;
 }
+
+// Melodía en tablatura (deuda JX paso 3): cada nota a una cuerda y un traste. Por sección (b.g), la octava con más notas
+// dentro de la zona del mástil (b.z: trastes z…z+4, o 0…4); cada nota, en la zona y lo más cerca de la anterior (la
+// mano se mueve poco), de preferencia en la cuerda más aguda. d.nota[clave] = cuerda elegida a mano (1 = la más aguda).
+const arrVentana = z => z ? [z, z + 4] : [0, 4];
+function arrLugares(ms, tun, lo = 0, hi = 15) {
+    const out = [];
+    tun.forEach((o, s) => { const f = ms - o; if (f >= lo && f <= hi) out.push({ s, f }); });
+    return out;
+}
+function arrAsignarMelodia(d) {
+    const tun = TUNING[ARR_NOMBRE[d.instrumento] ? d.instrumento : 'guitarra'], grupos = new Map();
+    (d.compases || []).forEach(b => { if (b.notas?.length) { if (!grupos.has(b.g)) grupos.set(b.g, []); grupos.get(b.g).push(b); } });
+    for (const bars of grupos.values()) {
+        const [lo, hi] = arrVentana(bars[0].z || 0), todas = bars.flatMap(b => b.notas);
+        // La octava más cercana a la escrita que deja casi todas (90 %) en la zona; si ninguna, la que deja más
+        const cuenta = k => todas.filter(n => arrLugares(n.m + 12 * k, tun, lo, hi).length).length;
+        const OCT = [0, -1, 1, -2, 2], c = OCT.map(cuenta), max = Math.max(...c);
+        const oct = OCT[c.findIndex(v => v >= max * 0.9)];
+        let prev = lo + (hi - lo) / 2;
+        for (const n of todas) {
+            let ms = n.m + 12 * oct;
+            const elegida = d.nota?.[n.k];
+            let L = arrLugares(ms, tun, lo, hi);
+            if (!L.length) L = arrLugares(ms, tun);
+            for (let k = 1; !L.length && k <= 3; k++) {   // fuera del instrumento: a la octava que cabe
+                ms = n.m + 12 * (oct + k); L = arrLugares(ms, tun);
+                if (!L.length) { ms = n.m + 12 * (oct - k); L = arrLugares(ms, tun); }
+            }
+            if (!L.length) { delete n.f; continue; }
+            const man = elegida && arrLugares(ms, tun, 0, 19).find(x => x.s === elegida - 1);
+            const x = man || L.sort((a, b) => Math.abs(a.f - prev) - Math.abs(b.f - prev) || a.s - b.s)[0];
+            n.ms = ms; n.s = x.s; n.f = x.f;
+            if (x.f > 0) prev = x.f;
+        }
+    }
+}
+const NOTA_LAT = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'Si♭', 'Si'];
+const ORD_CUERDA = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª'];
+// Clic en una nota de la melodía (vista previa del arreglo): en qué otras cuerdas se puede tocar
+function abrirCuerdasNota(nota, x, y) {
+    cerrarPosiciones();
+    const el0 = nota.xmlEl, clave = el0?.getAttribute('clave'), ms = +el0?.getAttribute('m');
+    if (!clave || !ms) return;
+    const tun = TUNING[currentInstrument] || TUNING.guitarra, L = arrLugares(ms, tun, 0, 19);
+    const manual = ARR.datos?.nota?.[clave];
+    const el = document.createElement('div');
+    el.id = 'posPop';
+    el.innerHTML = `<div class="pos-tit">${NOTA_LAT[ms % 12]} <span>· cambiar de cuerda</span><button class="pos-x" title="Cerrar">✕</button></div>
+        <div class="pos-lista">${L.map(o => `<button class="pos-cu${o.s + 1 === nota.string ? ' sel' : ''}" data-s="${o.s}">${ORD_CUERDA[o.s]} cuerda, traste ${o.f}</button>`).join('')}
+        ${manual ? '<button class="pos-cu pos-auto" data-s="auto">Que la elija la app</button>' : ''}</div>`;
+    document.body.appendChild(el);
+    el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, x - el.offsetWidth / 2)) + 'px';
+    el.style.top = Math.max(8, y - el.offsetHeight - 16) + 'px';
+    el.addEventListener('click', e => {
+        if (e.target.closest('.pos-x')) { cerrarPosiciones(); return; }
+        const b = e.target.closest('.pos-cu'); if (!b) return;
+        const auto = b.dataset.s === 'auto', o = auto ? null : L.find(q => q.s === +b.dataset.s);
+        if (o) { ensureAudio(); playNote(ms + capoFret, 1.2); }
+        el.querySelectorAll('.pos-cu').forEach(q => q.classList.toggle('sel', q === b));
+        window.parent.postMessage({ tipo: 'arreglo-nota', instrumento: currentInstrument, clave, cuerda: auto ? null : o.s + 1 }, '*');
+        if (auto) cerrarPosiciones();
+    });
+}
+if (ARR.vista) canvas.addEventListener('click', e => {
+    if (selIn || selOut || cifradoMode) return;
+    const r = canvas.getBoundingClientRect();
+    const cx = (e.clientX - r.left) * (canvas.width / r.width), cy = (e.clientY - r.top) * (canvas.height / r.height);
+    let mejor = null, dist = Infinity;
+    for (const n of notes) {
+        if (n.esAcordeReal || !n.xmlEl?.getAttribute('clave')) continue;
+        const nw = n.durSec * n.zoom, { x: px, y: py } = project(getX(n.time) + nw / 2, START_Y + (n.string - 1) * STR_SPACING);
+        if (Math.abs(cx - px) > nw / 2 + 8 || Math.abs(cy - py) > STR_SPACING / 2) continue;
+        const dd = Math.hypot(cx - px, cy - py);
+        if (dd < dist) { dist = dd; mejor = n; }
+    }
+    if (mejor) abrirCuerdasNota(mejor, e.clientX, e.clientY); else cerrarPosiciones();
+});
 
 // ¿Ese pulso del mapa cae en lo omitido por la adaptación? (sus tramos van al 1 de los compases)
 function arrOmitido(m, i) {
@@ -8301,6 +8403,7 @@ async function arrCargar(d) {
         if (tabAudioEl.src !== url) tabAudioEl.src = url;
         mostrarBarraAudio(true); arrAudioPreparar(url);
     } else { tabAudioEl.removeAttribute('src'); mostrarBarraAudio(false); }
+    arrAsignarMelodia(d);
     parseXML(new DOMParser().parseFromString(arrMXL(d), 'text/xml'));
     seccionActiva = null; tabAudioEl.volume = 1;
     const m = currentTabCancionId ? await mapaDeCancion() : null;
@@ -8534,7 +8637,7 @@ if (ARR.vista) {
         if (label) abrirPosiciones(label, card);
     }));
     document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarPosiciones(); });
-    document.addEventListener('pointerdown', e => { if (!e.target.closest('#posPop, #chordOverlay')) cerrarPosiciones(); });
+    document.addEventListener('pointerdown', e => { if (!e.target.closest('#posPop, #chordOverlay, #tabCanvas')) cerrarPosiciones(); });
 }
 // Deep link desde Repertorio: ?storage=<storagePath>&nombre=<fileName>&seccion=<nombre>
 // o lección: ?leccion=<id>  ·  o modo cifrado: ?cifrado=1&cancion=<id>
