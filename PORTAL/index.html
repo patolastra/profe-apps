@@ -962,8 +962,11 @@
         .pcard-cancs { display: flex; flex-wrap: wrap; gap: 4px; padding: 3px 0 4px 14px; }
         .pcard-cancs[hidden] { display: none; }
         /* Partes de un arreglo vinculado (IQ) */
-        .arr-partes { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 1px 0 4px 10px; border-left: 2px solid #ddd6fe; margin-left: 6px; }
-        .arr-chip { display: inline-flex; align-items: stretch; border: 1px solid #ddd6fe; background: #faf5ff; border-radius: 999px; overflow: hidden; }
+        .arr-partes { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 1px 0 4px 10px; border-left: 2px solid #ddd6fe; margin-left: 6px;
+            min-width: 0; max-width: calc(100% - 6px); box-sizing: border-box; }
+        /* Muchos chips (JY): bajan de renglón y ninguno pasa del ancho de la card (el texto largo se corta con …) */
+        .arr-chip { display: inline-flex; align-items: stretch; border: 1px solid #ddd6fe; background: #faf5ff; border-radius: 999px; overflow: hidden; max-width: 100%; min-width: 0; }
+        .arr-chip .arr-parte { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .arr-chip .arr-parte, .arr-flecha { border: none; background: none; color: #5b21b6; font-size: 0.7rem; font-weight: 600; cursor: pointer; white-space: nowrap; line-height: 1.6; padding: 0 8px; }
         .arr-flecha { padding: 0 6px; border-left: 1px solid #ddd6fe; }
         .arr-chip .arr-parte:hover, .arr-flecha:hover { background: #ede9fe; }
@@ -5816,6 +5819,12 @@ function arrPartes(assetId, cancionId) {
             cajon: pub?.cajon ? (pub.cajon.practicar || []).map(x => x.nombre) : null,
             metal: pub?.metalofono ? (pub.metalofono.practicar || []).map(x => x.nombre) : null,
             piano: !!(pub && ((pub.notas || []).length || (pub.acordes || []).length)),
+            // Cuerdas (JY): por instrumento, las secciones donde toca algo (para ▾)
+            cuerdas: pub?.cuerdas ? Object.fromEntries(Object.entries(pub.cuerdas).map(([k, dd]) => {
+                const secs = []; let sec = null;
+                (dd.compases || []).forEach(b => { if (b.seccion) sec = b.seccion; if (sec && (b.golpes?.length || b.notas?.length) && !secs.includes(sec)) secs.push(sec); });
+                return [k, secs];
+            })) : null,
         };
         arrPartesLeyendo.delete(assetId);
         if (ra.error && hay) return;   // sin conexión: se queda lo que había
@@ -5825,6 +5834,7 @@ function arrPartes(assetId, cancionId) {
     }, () => arrPartesLeyendo.delete(assetId));
     return hay || null;
 }
+const ARR_CUERDAS = [{ k: 'guitarra', t: '🎸 Guitarra', n: 'La guitarra' }, { k: 'ukelele', t: '🪕 Ukelele', n: 'El ukelele' }, { k: 'bajo', t: '🎸 Bajo', n: 'El bajo' }];
 function arrPartesHTML(x, actId, grande) {
     if (!x.asset_id || bibRecursos?.get(x.asset_id)?.tipo !== 'arreglo') return '';
     const d = arrPartes(x.asset_id, x.cancion_id);
@@ -5833,7 +5843,7 @@ function arrPartesHTML(x, actId, grande) {
     const adapt = d.adapt ? ` data-adapt="${d.adapt.id}"` : '';
     const ver = d.adapt ? ' (versión ' + d.adapt.nombre + ')' : '';
     // Un chip por instrumento: clic = la canción completa; ▾ = un pasaje (o un ritmo del cajón)
-    const chip = (acc, t, ayuda, opciones = []) => `<span class="arr-chip"><button type="button" class="arr-parte" ${datos(acc, acc === 'letra' ? adapt : '')} title="${esc(ayuda)}">${t}</button>`
+    const chip = (acc, t, ayuda, opciones = [], extra = '') => `<span class="arr-chip"><button type="button" class="arr-parte" ${datos(acc, (acc === 'letra' ? adapt : '') + extra)} title="${esc(ayuda)}">${t}</button>`
         + (opciones.length ? `<button type="button" class="arr-flecha" title="Ir a una parte">▾</button><span class="arr-menu" hidden>${opciones.join('')}</span>` : '') + '</span>';
     const op = (acc, t, ayuda, extra) => `<button type="button" class="arr-parte arr-op" ${datos(acc, extra)} title="${esc(ayuda)}">${esc(t)}</button>`;
     const ritmos = d.ritmos.filter(r => bibRecursos?.get(r.id));
@@ -5846,6 +5856,8 @@ function arrPartesHTML(x, actId, grande) {
         d.metal ? chip('metal', Iconos.metal + ' Metalófono', 'El metalófono del arreglo, la canción completa' + ver,
             d.metal.map((n, i) => op('metal', '🔁 ' + n, 'Practicar esta parte (se repite)', ` data-p="${i}"`))) : '',
         d.piano ? chip('piano', '🎹 Piano', 'El arreglo en el piano' + ver) : '',
+        ...ARR_CUERDAS.filter(c => d.cuerdas?.[c.k]).map(c => chip('cuerda', c.t, `${c.n} del arreglo en el Lector, la canción completa` + ver,
+            d.cuerdas[c.k].map(n => op('cuerda', '🔁 ' + n, 'Practicar esta sección (se repite)', ` data-inst="${c.k}" data-s="${esc(n)}"`)), ` data-inst="${c.k}"`)),
         d.cajon || d.metal ? chip('ensayo', '🎭 Ensayo', 'Letra, cajón y metalófono juntos, para proyectar' + ver) : '',
     ].filter(Boolean).join('');
     return `<div class="arr-partes${grande ? ' grande' : ''}">${chips}</div>`;
@@ -5889,6 +5901,12 @@ document.addEventListener('click', e => {
     const pz = st && sesionActual && st.sesionId === sesionActual.id ? { pizarra: '1', sesion: sesionActual.id } : {};
     Object.assign(q, pz);
     const parte = p !== undefined ? ' · ' + t.textContent.replace(/^🔁\s*/, '') : '';
+    if (acc === 'cuerda') {   // JY: la tablatura del arreglo en el Lector (con la clase en curso, también en la Pizarra)
+        const c = ARR_CUERDAS.find(z => z.k === t.dataset.inst) || ARR_CUERDAS[0];
+        const qs = { r: asset, i: c.k, n: can, prof: '1', mini: '1', ...pz, ...(t.dataset.s ? { s: t.dataset.s } : {}), v: Date.now() };
+        abrirPanelApp(`../tabs/index.html?${new URLSearchParams(qs)}`, act, `${c.t} ${can}${t.dataset.s ? ' · ' + t.dataset.s : ''}`);
+        return;
+    }
     if (acc === 'cajon') abrirPanelApp(`../CAJON-PERUANO/index.html?${new URLSearchParams(q)}`, act, `[cajon] ${can} · Cajón${parte}`);
     else if (acc === 'metal') abrirPanelApp(`../METALÓFONO APP/METAL21 (ALPHA).HTML?${new URLSearchParams(q)}`, act, `[metal] ${can} · Metalófono${parte}`);
     else if (acc === 'piano') abrirPanelApp(`../PIANO/index.html?${new URLSearchParams({ r: asset, n: can, prof: '1', ...pz })}`, act, `🎹 ${can} · Piano`);
