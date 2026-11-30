@@ -10979,7 +10979,8 @@ a HV/HW.*
   Tab y Espacio; 2 acordes en un compás; La → Sol transporta todo con aviso; ▶ suena e ilumina; nueva en El Dinosaurio
   Anacleto: parte en Sol mayor (Ficha), ＋ Una por sección crea 5 partes con sus compases y Guardar (base falsa) la
   crea como `armonia` con su texto; Editor musical y Biblioteca la abren.
-- **Queda:** etapa 2, el ritmo de cada compás (PO 25/11).
+- **Queda — DEUDA IMPORTANTE (PO, 30/11):** etapa 2, el ritmo de cada compás de la Armonía (cómo suenan los acordes; el
+  arreglo lo toma como punto de partida). Dejada para después el 25/11; el 30/11 el PO la marca como deuda importante.
 
 ### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — HECHA, PASOS 1 A 4 (2026-11-30)
 - **Necesidad (PO, 25/11):** etapa 6 del diseño JO: que el arreglo tenga filas de cuerdas y que el estudiante las
