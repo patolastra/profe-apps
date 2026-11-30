@@ -386,12 +386,16 @@
     // 📅 Días sin clases del Calendario (deuda JZ etapa 2): feriado, licencia y administrativo
     // (los mismos tipos que `sinClases` en comun/calendario.js). Si la tabla falla, ninguno.
     const TIPOS_SIN_CLASES = ['feriado', 'licencia', 'administrativo'];
-    async function diasSinClases(minimo) {
+    // Media jornada (KB): `clases` = los cursos sin clase ese día (null = todos)
+    async function diasSinClases(minimo, cid) {
         try {
-            const { data, error } = await sb.from('calendario_eventos').select('fecha, fecha_fin')
+            const q = cols => sb.from('calendario_eventos').select(cols)
                 .in('tipo', TIPOS_SIN_CLASES).or(`fecha.gte.${minimo},fecha_fin.gte.${minimo}`);
+            let { data, error } = await q('fecha, fecha_fin, clases');
+            if (error) ({ data, error } = await q('fecha, fecha_fin'));   // aún sin la columna
             if (error) return () => false;
-            return f => (data || []).some(e => e.fecha <= f && (e.fecha_fin || e.fecha) >= f);
+            return f => (data || []).some(e => e.fecha <= f && (e.fecha_fin || e.fecha) >= f
+                && (!Array.isArray(e.clases) || !e.clases.length || e.clases.includes(cid)));
         } catch (_) { return () => false; }
     }
 
@@ -399,7 +403,7 @@
         if (!cid) return { contexto_id: null, sesion_id: null };
         const hoy = hoyISO();
         const minimo = desde && desde > hoy ? desde : hoy;          // nunca una clase ya pasada
-        const sinClases = await diasSinClases(minimo);
+        const sinClases = await diasSinClases(minimo, cid);
         let q = sb.from('sesiones').select('id, fecha').eq('contexto_id', cid).gte('fecha', minimo);
         if (despuesDe) q = q.gt('fecha', despuesDe);                // la clase siguiente a la revisada
         const { data } = await q.order('fecha', { ascending: true }).limit(12);

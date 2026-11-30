@@ -11173,3 +11173,18 @@ a HV/HW.*
   de la Armonía, su botón dice "🎶 Bajo + acorde", abrirlo lo toma y "Usar el ritmo de la Armonía" lo devuelve; la
   ventana del arreglo sigue igual (2 filas, 1 ⇄ 2 compases). Nada guardado ni borradores.
 
+### KB. 📅 Calendario: mejoras anotadas por el PO (🐞 Mejoras 11–14) — EN CURSO (2026-11-30)
+- **Necesidad (PO, 30/11, al probar JZ en 🐞 Mejoras):** (11) una evaluación de un curso no debe repetirse como chip si
+  ese día ya está su clase: un distintivo "Evaluación" igual en toda la app; (12) el día administrativo no necesita
+  título, sí la jornada (completa o media; mañana o tarde); (13) una vista con todo lo programado, sin las clases
+  regulares que no tienen nada; (14) el aviso del Plan repite "Administrativo: Día administrativo".
+- **Decidido (PO, 30/11, con boceto):** (11) en la clase, una **pastilla azul con la letra E** (opción A); al pasar el
+  mouse dice cuál; clic abre el Libro (o edita la evaluación anunciada); si ese día no hay clase de ese curso, sigue
+  como chip. (12) licencia y día administrativo: sin título, **Jornada: Completa · Mañana · Tarde** y **Nota** (para
+  anotar el trámite); con media jornada se marcan las clases de ese día que no se hacen (el horario aún no tiene horas:
+  cuando el horario anual sea configurable, se calculará solo); solo esas clases quedan sin clases (tachadas, sus
+  pendientes y el traspaso del jueves las saltan). (13) tercer botón **3 semanas · Mes · Eventos**: el mes con lo
+  programado, sin las clases que no tienen nada. (14) "Sin clases · Administrativo (mañana)".
+- **Alcance:** `comun/calendario.js`, `PORTAL/index.html`, `comun/pendientes.js`. **Supabase:**
+  `supabase/calendario_jornada.sql` (columnas `jornada` y `clases`, y el traspaso del jueves por curso; lo corre el PO).
+

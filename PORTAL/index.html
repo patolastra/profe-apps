@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=jz2"></script>
+    <script src="../comun/calendario.js?v=kb"></script>
     <link rel="stylesheet" href="../comun/cuaderno.css">
     <script src="../comun/cuaderno.js"></script>
     <script src="../comun/fotos-clase.js?v=du4"></script>
@@ -413,8 +413,18 @@
         .cal-vistas { position: absolute; left: 0; display: flex; background: #f1f5f9; border-radius: 8px; padding: 2px; }
         .cal-vistas button {
             border: none; background: none; cursor: pointer; font: inherit; font-size: 0.75rem; font-weight: 600;
-            color: var(--muted); padding: 4px 0; border-radius: 6px; width: 76px;
+            color: var(--muted); padding: 4px 0; border-radius: 6px; width: 64px;
         }
+        .cal-vistas button[data-vista="mes"] { width: 40px; }
+        /* E = evaluación ese día en esa clase (KB, opción A del PO) */
+        .cal-clase { display: flex; align-items: center; gap: 4px; }
+        .cal-clase-nom { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+        .cal-eval {
+            flex: 0 0 auto; background: #e6f1fb; color: #0c447c; border: 1px solid #b5d4f4; border-radius: 4px;
+            font-size: 0.68rem; font-weight: 700; line-height: 1.3; padding: 0 5px; cursor: pointer; text-decoration: none;
+        }
+        .cal-eval:hover { border-color: #0c447c; }
+        .cal-mes-clases .cal-clase { gap: 2px; }
         .cal-vistas button.activa { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
         #cal-evento {
             position: absolute; right: 0; background: #fff; border: 1px solid var(--border); border-radius: 8px;
@@ -1627,6 +1637,7 @@
                     <div class="cal-vistas" role="tablist">
                         <button type="button" data-vista="semanas">3 semanas</button>
                         <button type="button" data-vista="mes">Mes</button>
+                        <button type="button" data-vista="eventos" title="El mes con lo programado: feriados, evaluaciones, actividades… sin las clases que no tienen nada">Eventos</button>
                     </div>
                     <button id="cal-evento" type="button" title="Agendar un evento: evaluación, actividad, feriado, licencia…">＋ Evento</button>
                 </div>
@@ -2147,7 +2158,7 @@ function calDefaultTop() { const t = lunesDeSemana(new Date()); t.setDate(t.getD
 let dashWinTop = calDefaultTop();   // lunes de la semana superior (fila 0 de las 3)
 
 function dashSemNav(dir) {
-    if (dashCalVista === 'mes') {              // vista Mes: un mes por gesto (mar–dic)
+    if (dashCalVista !== 'semanas') {          // vistas Mes y Eventos: un mes por gesto (mar–dic)
         const m = Math.max(2, Math.min(11, dashMes + dir));
         if (m === dashMes) return;
         dashMes = m; renderCalSemanas(); return;
@@ -2161,9 +2172,9 @@ function dashSemNav(dir) {
 
 function dashVolverPresente() { dashWinTop = calDefaultTop(); dashMes = calMesDefault(); renderCalSemanas(); }
 
-// ── 📅 Calendario (deuda JZ): eventos del día, días sin clases y vista Mes ──
+// ── 📅 Calendario (deudas JZ y KB): eventos del día, días sin clases, vistas Mes y Eventos ──
 const calMesDefault = () => Math.max(2, Math.min(11, new Date().getMonth()));
-let dashCalVista = localStorage.getItem('profe_dash_cal_vista') === 'mes' ? 'mes' : 'semanas';
+let dashCalVista = (v => ['mes', 'eventos'].includes(v) ? v : 'semanas')(localStorage.getItem('profe_dash_cal_vista'));
 let dashMes = calMesDefault();
 document.querySelector('.cal-vistas')?.addEventListener('click', e => {
     const b = e.target.closest('button[data-vista]');
@@ -2181,29 +2192,38 @@ function calCursos() {
         .sort((a, b) => ordenContexto(a.nombre) - ordenContexto(b.nombre))
         .map(c => ({ id: c.id, texto: ctxDisplay(c.nombre) }));
 }
-function calNuevoEvento(fecha) { Calendario.editar({ fecha }, { cursos: calCursos }); }
+// Las clases de un día (media jornada, KB): las del horario de ese día de la semana
+function calClasesDelDia(iso) {
+    if (!iso) return [];
+    const off = (new Date(iso + 'T12:00:00').getDay() + 6) % 7;   // 0 = lunes
+    return (horarioDia[off] || []).map(h => contextos[h.contexto_id]).filter(Boolean).map(c => ({ id: c.id, texto: ctxDisplay(c.nombre) }));
+}
+const calOpc = { cursos: calCursos, clasesDelDia: calClasesDelDia };
+function calNuevoEvento(fecha) { Calendario.editar({ fecha }, calOpc); }
 
 function calAbrirLibro(nombre) {
     const src = `../LIBROS/index.html${nombre ? '?ctx=' + encodeURIComponent(nombre) : ''}`;
     const enviado = wsAbrir({ key: 'libros', titulo: 'Libros', ico: '📒', src, ir: nombre ? { ctx: nombre } : undefined });
     if (!enviado) window.open(src, '_blank');
 }
+const calCurso = e => e.contexto_id && contextos[e.contexto_id] ? contextos[e.contexto_id].nombre : null;
+const calAbrirEvento = e => e.libro ? calAbrirLibro(calCurso(e)) : Calendario.editar(e, calOpc);
 
 function calChipEvento(e) {
-    const t = Calendario.tipo(e.tipo);
-    const cur = e.contexto_id && contextos[e.contexto_id] ? contextos[e.contexto_id].nombre : null;
+    const t = Calendario.tipo(e.tipo), cur = calCurso(e);
     const el = document.createElement('div');
     el.className = 'cal-evento' + (e.libro ? ' libro' : '');
     el.style.background = t.fondo; el.style.color = t.texto; el.style.borderColor = t.borde;
-    el.textContent = (cur ? (typeof ctxMinimo === 'function' ? ctxMinimo(cur) : ctxIcono(cur)) + ' ' : '') + (e.titulo || t.nombre);
+    el.textContent = (cur ? (typeof ctxMinimo === 'function' ? ctxMinimo(cur) : ctxIcono(cur)) + ' ' : '') + Calendario.texto(e);
     el.title = t.nombre + (cur ? ' · ' + ctxNombreVisible(cur) : t.sinClases ? '' : ' · Todo el colegio')
-        + (e.titulo ? '\n' + e.titulo : '') + (e.nota ? '\n' + e.nota : '') + (e.libro ? '\n(del Libro: clic para abrirlo)' : '');
-    el.addEventListener('click', ev => { ev.stopPropagation(); e.libro ? calAbrirLibro(cur) : Calendario.editar(e, { cursos: calCursos }); });
+        + '\n' + Calendario.texto(e) + (e.nota ? '\n' + e.nota : '') + (e.libro ? '\n(del Libro: clic para abrirlo)' : '');
+    el.addEventListener('click', ev => { ev.stopPropagation(); calAbrirEvento(e); });
     return el;
 }
 
-// Eventos del día en la celda; si es un día sin clases, la pinta. Devuelve ese evento (o null).
-function calPonerEventos(celda, dStr, antesDe) {
+// Eventos del día en la celda. Un día sin clases completo pinta la celda. Las evaluaciones de un curso que ese día
+// tiene clase no van como chip: van como la E de su clase (KB). → { sc, evals: Map(cid → [evaluaciones]) }
+function calPonerEventos(celda, dStr, cids = [], antesDe = null) {
     const sc = Calendario.sinClases(dStr);
     if (sc) {
         const t = Calendario.tipo(sc.tipo);
@@ -2211,22 +2231,44 @@ function calPonerEventos(celda, dStr, antesDe) {
         celda.style.setProperty('--dia-fondo', t.fondo);
         celda.style.setProperty('--dia-borde', t.borde);
     }
-    Calendario.delDia(dStr).forEach(e => celda.insertBefore(calChipEvento(e), antesDe || null));
+    const evals = new Map();
+    Calendario.delDia(dStr).forEach(e => {
+        if (e.tipo === 'evaluacion' && e.contexto_id && cids.includes(e.contexto_id)) {
+            if (!evals.has(e.contexto_id)) evals.set(e.contexto_id, []);
+            evals.get(e.contexto_id).push(e);
+            return;
+        }
+        celda.insertBefore(calChipEvento(e), antesDe);
+    });
     // Clic en el espacio libre del día = evento nuevo ese día
     celda.addEventListener('click', ev => {
         if (ev.target === celda || ev.target.classList.contains('cal-celda-fecha') || ev.target.classList.contains('cal-mes-num')
             || ev.target.classList.contains('cal-mes-clases')) calNuevoEvento(dStr);
     });
-    return sc;
+    return { sc, evals };
 }
 
-function calChipClase(h, dStr, sc, corto) {
+function calChipClase(h, dStr, info, corto) {
     const ctx = contextos[h.contexto_id];
     if (!ctx) return null;
+    const sc = Calendario.sinClases(dStr, h.contexto_id);     // también media jornada (KB)
     const chip = document.createElement('div');
     chip.className = 'cal-clase' + (sc ? ' sin-clases' : '');
-    chip.textContent = corto && typeof ctxMinimo === 'function' ? ctxMinimo(ctx.nombre) : ctxDisplay(ctx.nombre);
-    chip.title = ctxNombreVisible(ctx.nombre) + (sc ? ' · sin clases (' + (sc.titulo || Calendario.tipo(sc.tipo).nombre) + ')' : '');
+    const nom = document.createElement('span');
+    nom.className = 'cal-clase-nom';
+    nom.textContent = corto && typeof ctxMinimo === 'function' ? ctxMinimo(ctx.nombre) : ctxDisplay(ctx.nombre);
+    chip.appendChild(nom);
+    chip.title = ctxNombreVisible(ctx.nombre) + (sc ? ' · sin clases (' + Calendario.texto(sc) + ')' : '');
+    // E = evaluación ese día (KB, opción A del PO): al pasar el mouse dice cuál; clic abre el Libro o la edita
+    const ev = info?.evals?.get(h.contexto_id) || [];
+    if (ev.length) {
+        const e = document.createElement('span');
+        e.className = 'cal-eval';
+        e.textContent = 'E';
+        e.title = 'Evaluación: ' + ev.map(x => x.titulo + (x.libro ? ' (del Libro)' : '')).join(' · ');
+        e.addEventListener('click', x => { x.stopPropagation(); calAbrirEvento(ev[0]); });
+        chip.appendChild(e);
+    }
     chip.addEventListener('click', e => abrirPlanEnWorkspace(h.contexto_id, dStr, ctx.nombre, e.ctrlKey || e.metaKey));
     // Clic con la rueda (o Ctrl + clic): se abre en su pestaña sin ir a ella (PO 2026-10-25)
     chip.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // sin el desplazamiento automático
@@ -2237,15 +2279,16 @@ function calChipClase(h, dStr, sc, corto) {
 function renderCalSemanas() {
     document.querySelectorAll('.cal-vistas button').forEach(b => b.classList.toggle('activa', b.dataset.vista === dashCalVista));
     const prev = document.getElementById('cal-prev'), next = document.getElementById('cal-next');
-    const mes = dashCalVista === 'mes';
+    const mes = dashCalVista !== 'semanas';
     if (prev) prev.title = mes ? 'Mes anterior' : 'Semana anterior';
     if (next) next.title = mes ? 'Mes siguiente' : 'Semana siguiente';
     const btnHoy = document.getElementById('cal-hoy');
     if (btnHoy) btnHoy.title = mes ? 'Volver al mes actual' : 'Volver a la semana actual';
-    mes ? renderCalMes() : renderCal3Semanas();
+    mes ? renderCalMes(dashCalVista === 'eventos') : renderCal3Semanas();
 }
 
-function renderCalMes() {
+// Mes de lunes a viernes. soloEventos (vista Eventos, KB): lo programado, sin las clases que no tienen nada
+function renderCalMes(soloEventos = false) {
     const cont = document.getElementById('cal-mensual');
     if (!cont) return;
     cont.classList.remove('con-actual');
@@ -2272,10 +2315,14 @@ function renderCalMes() {
             num.className = 'cal-mes-num' + (dStr === hoyStr ? ' hoy' : '');
             num.textContent = d.getDate();
             celda.appendChild(num);
-            const sc = calPonerEventos(celda, dStr);
+            const hs = off <= 3 ? horarioDia[off] || [] : [];
+            const info = calPonerEventos(celda, dStr, hs.map(h => h.contexto_id));
             const clases = document.createElement('div');
             clases.className = 'cal-mes-clases';
-            (off <= 3 ? horarioDia[off] || [] : []).forEach(h => { const c = calChipClase(h, dStr, sc, true); if (c) clases.appendChild(c); });
+            hs.forEach(h => {
+                if (soloEventos && !info.evals.has(h.contexto_id)) return;
+                const c = calChipClase(h, dStr, info, true); if (c) clases.appendChild(c);
+            });
             celda.appendChild(clases);
             grid.appendChild(celda);
         }
@@ -2348,9 +2395,10 @@ function renderCal3Semanas() {
             fechaEl.textContent = `${CAL_DIA_NOMBRE[off]} ${String(d.getDate()).padStart(2, '0')}`;
             celda.appendChild(fechaEl);
 
-            const sc = calPonerEventos(celda, dStr);   // 📅 eventos del día (JZ); sin clases → clases tachadas
-            (horarioDia[off] || []).forEach(h => {   // clases reales, identidad icónica, clic → Plan
-                const chip = calChipClase(h, dStr, sc, false);
+            const hs = horarioDia[off] || [];
+            const info = calPonerEventos(celda, dStr, hs.map(h => h.contexto_id));   // 📅 eventos del día (JZ, KB)
+            hs.forEach(h => {   // clases reales, identidad icónica, clic → Plan; sin clases → tachadas; E = evaluación
+                const chip = calChipClase(h, dStr, info, false);
                 if (chip) celda.appendChild(chip);
             });
 
@@ -2585,16 +2633,17 @@ async function destinoPendienteDashboard(cid, esGeneral) {
 }
 
 // 📅 La clase cae en un día sin clases del Calendario (JZ etapa 2): aviso junto al título, sin bloquear.
-async function marcarSinClases(fechaStr) {
+async function marcarSinClases(fechaStr, cid) {
     const el = document.getElementById('hdr-sin-clases');
     if (!el) return;
     el.hidden = true;
     const turno = el.dataset.turno = String(Date.now() + Math.random());
     let e = null;
-    try { e = await Calendario.buscarSinClases(fechaStr); } catch (_) {}
+    try { e = await Calendario.buscarSinClases(fechaStr, cid); } catch (_) {}
     if (!e || el.dataset.turno !== turno) return;   // ya se abrió otra clase
     const t = Calendario.tipo(e.tipo);
-    el.textContent = 'Sin clases · ' + t.nombre + (e.titulo && e.titulo !== t.nombre ? ': ' + e.titulo : '');
+    const tx = Calendario.texto(e);   // KB: "Administrativo (mañana)", "Navidad" — sin repetir el tipo
+    el.textContent = 'Sin clases · ' + (tx.startsWith(t.nombre) ? tx : t.nombre + ': ' + tx);
     el.title = el.textContent + (e.nota ? '\n' + e.nota : '');
     el.style.background = t.fondo; el.style.color = t.texto; el.style.borderColor = t.borde;
     el.hidden = false;
@@ -2608,7 +2657,7 @@ async function abrirSesion(cid, fechaStr, nombre) {
     document.getElementById('vista-sesion').classList.add('show');
     document.body.classList.add('sesion-activa');
     document.getElementById('hdr-ses-titulo').textContent = fmtTituloSesion(nombre, fechaStr);
-    marcarSinClases(fechaStr);
+    marcarSinClases(fechaStr, cid);
     document.getElementById('pane-plan').innerHTML  = '<div class="cargando">Cargando...</div>';
     document.getElementById('pane-curso').innerHTML = '';
     resetMateriales();   // MATERIALES: limpiar panel de la sesión/contexto previo (colapsado, vacío)
