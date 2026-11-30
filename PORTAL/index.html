@@ -221,6 +221,12 @@
             font-size: clamp(1.15rem, 1.4vw, 1.65rem); font-weight: 600; color: #fff; letter-spacing: 0.02em;
             white-space: nowrap;
         }
+        /* 📅 Día sin clases del Calendario (deuda JZ etapa 2): solo avisa, no bloquea */
+        #hdr-sin-clases {
+            font-size: 0.8rem; font-weight: 700; padding: 3px 10px; border-radius: 999px; border: 1px solid;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; margin-left: 10px;
+        }
+        #hdr-sin-clases[hidden] { display: none; }
 
         /* ── LAYOUT ── */
         #main { max-width: 960px; margin: 0 auto; padding: 20px 16px 110px; }
@@ -1575,6 +1581,7 @@
     <div id="hdr-ses">
         <div class="hdr-ses-left">
             <span id="hdr-ses-titulo"></span>
+            <span id="hdr-sin-clases" hidden></span>
             <span id="sync-label"></span>
         </div>
         <div class="hdr-ses-mid">
@@ -2577,6 +2584,22 @@ async function destinoPendienteDashboard(cid, esGeneral) {
     return Pendientes.proximaClase(cid);
 }
 
+// 📅 La clase cae en un día sin clases del Calendario (JZ etapa 2): aviso junto al título, sin bloquear.
+async function marcarSinClases(fechaStr) {
+    const el = document.getElementById('hdr-sin-clases');
+    if (!el) return;
+    el.hidden = true;
+    const turno = el.dataset.turno = String(Date.now() + Math.random());
+    let e = null;
+    try { e = await Calendario.buscarSinClases(fechaStr); } catch (_) {}
+    if (!e || el.dataset.turno !== turno) return;   // ya se abrió otra clase
+    const t = Calendario.tipo(e.tipo);
+    el.textContent = 'Sin clases · ' + t.nombre + (e.titulo && e.titulo !== t.nombre ? ': ' + e.titulo : '');
+    el.title = el.textContent + (e.nota ? '\n' + e.nota : '');
+    el.style.background = t.fondo; el.style.color = t.texto; el.style.borderColor = t.borde;
+    el.hidden = false;
+}
+
 // ═══════════════════════════════════════════════════════════
 // VISTA SESIÓN
 // ═══════════════════════════════════════════════════════════
@@ -2585,6 +2608,7 @@ async function abrirSesion(cid, fechaStr, nombre) {
     document.getElementById('vista-sesion').classList.add('show');
     document.body.classList.add('sesion-activa');
     document.getElementById('hdr-ses-titulo').textContent = fmtTituloSesion(nombre, fechaStr);
+    marcarSinClases(fechaStr);
     document.getElementById('pane-plan').innerHTML  = '<div class="cargando">Cargando...</div>';
     document.getElementById('pane-curso').innerHTML = '';
     resetMateriales();   // MATERIALES: limpiar panel de la sesión/contexto previo (colapsado, vacío)

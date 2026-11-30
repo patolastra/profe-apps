@@ -80,6 +80,44 @@
     function delDia(iso) { return eventos.filter(e => cubre(e, iso)).concat(libro.filter(e => cubre(e, iso))).sort(orden); }
     function sinClases(iso) { return eventos.find(e => cubre(e, iso) && tipo(e.tipo).sinClases) || null; }
 
+    // ── Etapa 2: un día sin clases recién anotado saca los pendientes de sus clases ──
+    // Los principales van a la siguiente clase real de su curso (Pendientes.proximaClase ya salta
+    // los días sin clases) y sus subpendientes con ellos. Al borrar el evento no vuelven.
+    async function moverPendientes(desde, hasta) {
+        if (!window.Pendientes?.proximaClase) return 0;
+        try {
+            const { data: ses } = await sb.from('sesiones').select('id').gte('fecha', desde).lte('fecha', hasta);
+            const ids = (ses || []).map(s => s.id);
+            if (!ids.length) return 0;
+            const { data: pend } = await sb.from('pendientes').select('id, contexto_id')
+                .in('sesion_id', ids).eq('categoria', 'tarea_proxima').eq('estado', 'activo').is('padre_id', null);
+            const porCurso = {};
+            (pend || []).forEach(p => (porCurso[p.contexto_id] ||= []).push(p.id));
+            let n = 0;
+            for (const [cid, lista] of Object.entries(porCurso)) {
+                const dest = await Pendientes.proximaClase(cid, { despuesDe: hasta });
+                if (!dest.sesion_id) continue;
+                const r = await sb.from('pendientes').update({ sesion_id: dest.sesion_id }).in('id', lista);
+                if (r.error) continue;
+                await sb.from('pendientes').update({ sesion_id: dest.sesion_id }).in('padre_id', lista);
+                n += lista.length;
+            }
+            return n;
+        } catch (e) { console.error(e); return 0; }
+    }
+    function mensaje(txt) {
+        if (window.TiempoReal?.aviso) TiempoReal.aviso(txt); else alert(txt);
+    }
+
+    // Un día sin clases que cubre la fecha (consulta directa: para el Plan, sin cargar el año)
+    async function buscarSinClases(iso) {
+        if (!sb) return null;
+        const { data, error } = await sb.from('calendario_eventos').select(COLS)
+            .in('tipo', TIPOS.filter(t => t.sinClases).map(t => t.id))
+            .lte('fecha', iso).or(`fecha_fin.gte.${iso},fecha.eq.${iso}`).limit(1);
+        return error ? null : (data || [])[0] || null;
+    }
+
     // ── Ventana del evento ────────────────────────────────────────────────
     let estilo = false;
     function ponerEstilo() {
@@ -192,6 +230,10 @@
             }
             eventos = eventos.filter(e => e.id !== r.data.id).concat(r.data);
             cerrar(); avisar();
+            if (ti.sinClases) {
+                const n = await moverPendientes(r.data.fecha, r.data.fecha_fin || r.data.fecha);
+                if (n) mensaje(`${n} pendiente${n === 1 ? '' : 's'} de esos días se ${n === 1 ? 'movió' : 'movieron'} a la siguiente clase.`);
+            }
         }
         $('.guardar').onclick = guardar;
         $('.borrar').onclick = async () => {
@@ -206,7 +248,7 @@
     }
 
     window.Calendario = {
-        TIPOS, tipo, conectar, cargar, delDia, sinClases, editar,
+        TIPOS, tipo, conectar, cargar, delDia, sinClases, buscarSinClases, editar,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };

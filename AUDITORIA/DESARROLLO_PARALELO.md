@@ -11100,7 +11100,7 @@ a HV/HW.*
   tiempo sin sonar; la Pizarra la pone y la quita.
 - **Deuda (PO, 30/11):** 🎭 Ensayo con las cuerdas (hoy: letra, cajón y metalófono).
 
-### JZ. 📅 Calendario dentro del Dashboard: eventos, días sin clases y vista Mes — ETAPA 1 HECHA (2026-11-30)
+### JZ. 📅 Calendario dentro del Dashboard: eventos, días sin clases y vista Mes — ETAPAS 1 Y 2 HECHAS (2026-11-30)
 - **Necesidad (PO, 30/11):** agendar en un solo lugar evaluaciones, actividades, feriados, licencias médicas, días
   administrativos y otros, para ver de un vistazo qué viene.
 - **Decidido (PO, 30/11):** **dentro del Dashboard**, no en una pestaña aparte (ya hay un calendario: no repetir).
@@ -11130,4 +11130,14 @@ a HV/HW.*
   el evento, oculta el curso en Licencia y lo muestra en Evaluación (15 opciones), Esc la cierra. Sin errores (solo los
   404 de la tabla que falta).
 - **Falta (PO):** correr `supabase/calendario_eventos.sql` en Supabase; probar guardar, editar y borrar de verdad.
-- **Etapa 2 (pendiente):** los días sin clases cambian el sistema (pendientes a la siguiente clase real, Plan avisa).
+- **Etapa 2 — aprobada (PO, 30/11, los cuatro puntos) y hecha:**
+  1. `Pendientes.proximaClase` (Dashboard, Plan, Cursos, ⌨ Anotar, celular, Apoderados) salta los días sin clases
+     (`calendario_eventos` tipo feriado / licencia / administrativo) y busca hasta 6 semanas.
+  2. Traspaso del jueves 18:00: `supabase/calendario_cierre.sql` (misma `pendientes_cierre_aplicar` de
+     `pendientes_paso2.sql`, saltando esos días y hasta 6 semanas) — **lo corre el PO**.
+  3. Al guardar un día sin clases, los pendientes principales de las clases de esos días (y sus subpendientes) pasan a
+     la siguiente clase real de su curso, con aviso de cuántos; al borrar el evento no vuelven.
+  4. Plan: junto al título, "Sin clases · Feriado: …" con el color del tipo (`Calendario.buscarSinClases`); no bloquea.
+- **Probado (30/11, sin guardar: escrituras interceptadas):** con un feriado simulado el martes 1/12, la próxima clase
+  de 5° pasó al 8/12; el Plan del 1/12 mostró el aviso; al guardar el feriado, los 6 pendientes de 3 cursos de ese día
+  iban a la clase siguiente de cada curso (con sus subpendientes).

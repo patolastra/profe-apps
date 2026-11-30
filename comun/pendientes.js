@@ -383,14 +383,27 @@
 
     // Próxima clase de un curso (hoy incluida); si aún no existe, la próxima fecha de su
     // horario (se crea la sesión). Sin horario (General, por ejemplo): sin clase.
+    // 📅 Días sin clases del Calendario (deuda JZ etapa 2): feriado, licencia y administrativo
+    // (los mismos tipos que `sinClases` en comun/calendario.js). Si la tabla falla, ninguno.
+    const TIPOS_SIN_CLASES = ['feriado', 'licencia', 'administrativo'];
+    async function diasSinClases(minimo) {
+        try {
+            const { data, error } = await sb.from('calendario_eventos').select('fecha, fecha_fin')
+                .in('tipo', TIPOS_SIN_CLASES).or(`fecha.gte.${minimo},fecha_fin.gte.${minimo}`);
+            if (error) return () => false;
+            return f => (data || []).some(e => e.fecha <= f && (e.fecha_fin || e.fecha) >= f);
+        } catch (_) { return () => false; }
+    }
+
     async function proximaClase(cid, { despuesDe = null, desde = null } = {}) {
         if (!cid) return { contexto_id: null, sesion_id: null };
         const hoy = hoyISO();
         const minimo = desde && desde > hoy ? desde : hoy;          // nunca una clase ya pasada
+        const sinClases = await diasSinClases(minimo);
         let q = sb.from('sesiones').select('id, fecha').eq('contexto_id', cid).gte('fecha', minimo);
         if (despuesDe) q = q.gt('fecha', despuesDe);                // la clase siguiente a la revisada
-        const { data } = await q.order('fecha', { ascending: true }).limit(2);
-        let cand = data || [];
+        const { data } = await q.order('fecha', { ascending: true }).limit(12);
+        let cand = (data || []).filter(s => !sinClases(s.fecha));   // un día sin clases no es "la próxima clase"
         // Desde un texto o una nota: la clase de hoy no cuenta si ya se dio (quedó su registro de
         // tiempos al terminarla) o está en curso; entonces va a la siguiente.
         let hoyDada = false;
@@ -407,9 +420,10 @@
         const d = new Date(minimo + 'T12:00:00');
         if (despuesDe && despuesDe >= minimo) { d.setTime(new Date(despuesDe + 'T12:00:00').getTime()); d.setDate(d.getDate() + 1); }
         else if (hoyDada && minimo === hoy) d.setDate(d.getDate() + 1);
-        for (let i = 0; i < 21; i++, d.setDate(d.getDate() + 1)) {
+        for (let i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) {   // 6 semanas: alcanza para unas vacaciones anotadas
             if (!dias.has(d.getDay())) continue;
             const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (sinClases(f)) continue;
             let { data: s } = await sb.from('sesiones').select('id').eq('contexto_id', cid).eq('fecha', f).maybeSingle();
             if (!s) ({ data: s } = await sb.from('sesiones').insert({ contexto_id: cid, fecha: f }).select('id').single());
             return { contexto_id: cid, sesion_id: s?.id || null, fecha: f };
