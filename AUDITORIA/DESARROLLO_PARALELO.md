@@ -10979,7 +10979,7 @@ a HV/HW.*
   Tab y Espacio; 2 acordes en un compás; La → Sol transporta todo con aviso; ▶ suena e ilumina; nueva en El Dinosaurio
   Anacleto: parte en Sol mayor (Ficha), ＋ Una por sección crea 5 partes con sus compases y Guardar (base falsa) la
   crea como `armonia` con su texto; Editor musical y Biblioteca la abren.
-- **Queda — DEUDA IMPORTANTE (PO, 30/11):** etapa 2, el ritmo de cada compás de la Armonía (cómo suenan los acordes; el
+- **~~Queda — DEUDA IMPORTANTE (PO, 30/11)~~ HECHA en KA:** etapa 2, el ritmo de cada compás de la Armonía (cómo suenan los acordes; el
   arreglo lo toma como punto de partida). Dejada para después el 25/11; el 30/11 el PO la marca como deuda importante.
 
 ### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — HECHA, PASOS 1 A 4 (2026-11-30)
@@ -11141,3 +11141,35 @@ a HV/HW.*
 - **Probado (30/11, sin guardar: escrituras interceptadas):** con un feriado simulado el martes 1/12, la próxima clase
   de 5° pasó al 8/12; el Plan del 1/12 mostró el aviso; al guardar el feriado, los 6 pendientes de 3 cursos de ese día
   iban a la clase siguiente de cada curso (con sus subpendientes).
+
+### KA. 🎶 Armonía: el ritmo de la parte y de cada compás — HECHA (2026-11-30)
+- **Necesidad (PO, 25/11 y 30/11, deuda importante):** que la Armonía diga cómo suenan sus acordes; el arreglo lo toma
+  como punto de partida.
+- **Boceto aprobado (PO, 30/11):** cada parte tiene un **ritmo de la parte** (lista de siempre: Todo el compás,
+  Blancas, Negras, Corcheas, Bajo + acorde / Vals, o uno propio en la cuadrícula Acordes / Bajo) que suena en todos sus
+  compases; cualquier compás puede tener **su propio ritmo** (menú del compás: "Ritmo de este compás…", borde punteado;
+  "Volver al ritmo de la parte"). Bajo cada acorde, una tira chica con su ritmo. ▶ por parte suena con el ritmo.
+- **Decidido (PO, 30/11):** la **misma ventana y el mismo modelo** del 🥁 Ritmo por secuencia del Arreglo (FM), en una
+  pieza común; con 2 o 4 acordes en un compás, cada golpe toca el acorde que suena en ese momento. **Arreglo:** una
+  secuencia sin ritmo propio en el arreglo suena con el de la parte de la Armonía (y lo sigue solo); si el arreglo le
+  pone otro, manda el del arreglo.
+- **Alcance:** pieza nueva `comun/ritmo-acordes.js` (`RitmoAcordes`: modelo + ventana), `ARMONIA/index.html`,
+  `ARREGLO/index.html` (usa la pieza; `desplegar` toma el ritmo de la Armonía). Contenido de la Armonía: cada parte
+  suma `ritmo?` y `ritmos?` (`{ <n° de compás desde 0>: ritmo }`); los arreglos guardados no cambian. Sin cambios en
+  Supabase.
+- **Hecho (30/11):** `comun/ritmo-acordes.js` (`RitmoAcordes`): el modelo (divisiones, patrones según la cifra,
+  acomodar, nombre, `golpes` de un compás, `tira`) y la ventana (cuadrícula Acordes / Bajo, patrón, copiar de, división,
+  1 o 2 compases —oculto para un compás—, con bajo, ▶ Escuchar, botón de quitar con texto propio). **Arreglo:** usa la
+  pieza (sus funciones quedan como envoltorios con la cifra del arreglo; la ventana vieja se quitó); `ritmoArmonia(s,
+  ci)` = el ritmo de la parte o el propio de ese compás, llevado a la cifra del arreglo; `desplegar` lo usa cuando la
+  secuencia no tiene ritmo propio; el botón dice "🎶 <ritmo>" y, al abrirlo, la secuencia parte con ese ritmo y "Usar el
+  ritmo de la Armonía" lo devuelve; si la Armonía cambia solo su ritmo, el editor abierto se repinta. **Armonía:**
+  "Ritmo de la parte" (Sin ritmo · patrones · Propio… y ✏️), tira verde (acordes) y azul (bajo) bajo cada compás, menú
+  del compás "Ritmo de este compás…" / "Volver al ritmo de la parte" (borde punteado ámbar); el ritmo de un compás viaja
+  con él al insertar, borrar, cambiar 1/2/4 o transportar; ▶ toca cada golpe con el acorde que suena en ese momento.
+- **Probado (30/11, sin guardar):** COQUETA (2/2): Bajo + acorde en "Acordes largos" pinta 8 tiras; compás 3 con
+  Corcheas (borde punteado, `ritmos: { 2 }`); ventana abre, ▶ suena (53 notas en la parte) y se detiene. Arreglo de
+  COQUETA: una secuencia con ritmo propio no cambia (manda el arreglo); sin ritmo propio pasa de 517 a 833 notas con el
+  de la Armonía, su botón dice "🎶 Bajo + acorde", abrirlo lo toma y "Usar el ritmo de la Armonía" lo devuelve; la
+  ventana del arreglo sigue igual (2 filas, 1 ⇄ 2 compases). Nada guardado ni borradores.
+

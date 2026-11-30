@@ -193,7 +193,7 @@ en el Plan y la Pizarra, JY). Deuda: el 🎭 Ensayo con las cuerdas.
 
 ## 5. Pendientes
 
-- ~~Un espacio propio para escribir y editar la 🎶 Armonía rápido~~ HECHO (JW, `ARMONIA/`); sigue el ritmo por compás — **deuda importante** (PO, 30/11).
+- ~~Un espacio propio para escribir y editar la 🎶 Armonía rápido~~ HECHO (JW, `ARMONIA/`); ~~el ritmo por compás~~ HECHO (KA, `comun/ritmo-acordes.js`).
 
 - Cerrar el detalle de dónde se elige la versión (§2, nivel 5).
 - Si en el futuro el arreglo debe poder **copiar** en vez de usar variantes.

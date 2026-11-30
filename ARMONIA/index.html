@@ -13,7 +13,9 @@
   escribe; Tab / Espacio / Enter pasa al siguiente (en el último agrega uno); clic derecho o ⋯ = 1, 2 o 4 acordes en el
   compás, insertar o borrar. ▶ toca la parte en bloques al tempo de la Ficha. Cambiar el tono transporta los acordes.
   Dirección: ?asset=<id> (editar) · ?cancion=<id> (nueva) · ?variante=<id>&nombre= (nueva a partir de otra).
-  Etapa siguiente (PO 25/11): el ritmo de cada compás.
+  🥁 Ritmo (deuda KA): cada parte puede llevar `ritmo` (suena en todos sus compases) y `ritmos` ({ <compás desde 0>:
+  ritmo }: el propio de un compás). Modelo y ventana de comun/ritmo-acordes.js, los mismos del Editor de arreglos; el
+  arreglo los toma cuando su secuencia no tiene ritmo propio.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
@@ -21,6 +23,7 @@
 <script src="../comun/un-sonido.js"></script>
 <script src="../comun/al-dia.js?v=jt"></script>
 <script src="../comun/ficha.js?v=js"></script>
+<script src="../comun/ritmo-acordes.js?v=ka"></script>
 <style>
     :root { --bg: #0f172a; --panel: #1e293b; --borde: #334155; --texto: #e2e8f0; --tenue: #94a3b8; --acento: #22d3ee; --linea: #94a3b8; }
     * { box-sizing: border-box; }
@@ -73,6 +76,13 @@
     .cm.nuevo { border-left-style: dashed; border-left-color: #475569; cursor: pointer; color: #475569; align-items: center; justify-content: center; font-size: 13px; }
     .cm.nuevo:hover { color: var(--tenue); }
     .cm.vacio { border-left-color: transparent; }
+    /* 🥁 Ritmo (KA): selector de la parte, tira bajo cada acorde y compás con ritmo propio */
+    .p-ritmo { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; font-size: 13px; color: var(--tenue); }
+    .p-ritmo select { height: 32px; width: 170px; background: #0f172a; border: 1px solid #475569; border-radius: 8px; }
+    .p-ritmo .btn { width: 34px; padding: 0; visibility: hidden; }
+    .p-ritmo .btn.ver { visibility: visible; }
+    .cm .tira { position: absolute; left: 22px; right: 24px; bottom: 4px; height: 12px; pointer-events: none; }
+    .cm.propio { outline: 2px dashed #f59e0b; outline-offset: -4px; border-radius: 4px; }
     .pie { display: flex; gap: 8px; align-items: center; margin-top: 6px; }
     .ayuda { font-size: 12px; color: var(--tenue); }
     #usada { margin-top: 18px; }
@@ -192,13 +202,23 @@ function aTexto(compases) {
 }
 function contenidoActual() {
     return JSON.stringify({ v: 1, tonica: H.tonica, modo: H.modo,
-        partes: H.partes.map(p => ({ id: p.id, nombre: p.nombre, acordes: aTexto(p.compases) })), ...extra });
+        partes: H.partes.map(p => {
+            const acordes = aTexto(p.compases), n = aCompases(acordes).length, ritmos = {};
+            p.compases.forEach((c, i) => { if (c.ritmo && i < n) ritmos[i] = c.ritmo; });
+            return { id: p.id, nombre: p.nombre, acordes, ...(p.ritmo ? { ritmo: p.ritmo } : {}), ...(Object.keys(ritmos).length ? { ritmos } : {}) };
+        }), ...extra });
 }
+// El ritmo propio de un compás viaja con el compás (insertar, borrar, transportar): va como propiedad de su lista
+const conRitmo = (nueva, vieja) => { if (vieja?.ritmo) nueva.ritmo = vieja.ritmo; return nueva; };
 const hayCambios = () => contenidoActual() !== contenidoBase || $('etiqueta').value.trim() !== etiquetaBase;
 function cargarContenido(txt) {
     const j = JSON.parse(txt || '{}');
     H.tonica = j.tonica || 'C'; H.modo = j.modo === 'menor' ? 'menor' : 'mayor';
-    H.partes = (j.partes || []).map(p => ({ id: p.id || genId(), nombre: p.nombre || 'Parte', compases: aCompases(p.acordes) }));
+    H.partes = (j.partes || []).map(p => {
+        const compases = aCompases(p.acordes);
+        if (p.ritmos) compases.forEach((c, i) => { if (p.ritmos[i]?.acordes) c.ritmo = p.ritmos[i]; });
+        return { id: p.id || genId(), nombre: p.nombre || 'Parte', compases, ritmo: p.ritmo?.acordes ? p.ritmo : null };
+    });
     H.partes.forEach(p => { if (!p.compases.length) p.compases = [[''], [''], [''], ['']]; });
     extra = {}; if (j.nacio) extra.nacio = j.nacio; if (j.de) extra.de = j.de;
 }
@@ -220,9 +240,10 @@ function infoParte(p) {
 }
 function htmlCompas(p, ci) {
     const c = p.compases[ci], ultimo = ci === p.compases.length - 1;
-    return `<div class="cm${ultimo ? ' ultimo' : ''}" data-c="${ci}">${c.map((t, k) =>
+    const r = c.ritmo || p.ritmo;
+    return `<div class="cm${ultimo ? ' ultimo' : ''}${c.ritmo ? ' propio' : ''}" data-c="${ci}"${c.ritmo ? ' title="Este compás tiene su propio ritmo"' : ''}>${c.map((t, k) =>
         `<input data-k="${k}" value="${esc(t)}" placeholder="${ci === 0 && k === 0 ? 'Acorde' : '%'}" class="${tokOk(t) ? '' : 'mal'}" spellcheck="false" autocomplete="off">`).join('')}
-        <span class="num">${ci + 1}</span><button class="mas" data-menu title="2 o 4 acordes en el compás, insertar o borrar">⋯</button></div>`;
+        <span class="num">${ci + 1}</span>${r ? `<div class="tira">${RitmoAcordes.tira(r, cifra(), ci)}</div>` : ''}<button class="mas" data-menu title="2 o 4 acordes en el compás, insertar o borrar">⋯</button></div>`;
 }
 function htmlParte(p, pi) {
     let h = '';
@@ -236,8 +257,20 @@ function htmlParte(p, pi) {
         <div class="p-cab"><button class="btn" data-play title="Escuchar esta parte">${tocando?.pi === pi ? '■' : '▶'}</button>
             <input class="p-nom" data-nom value="${esc(p.nombre)}" placeholder="Nombre de la parte">
             <span class="p-info">${infoParte(p)}</span>
+            <span class="p-ritmo">Ritmo de la parte ${htmlRitmoParte(p)}</span>
             <button class="btn" data-p-borrar title="Borrar esta parte">✕</button></div>
         ${h}</div>`;
+}
+// Selector del ritmo de la parte: sin ritmo (acordes en bloque), un patrón o uno propio (✏️ abre la cuadrícula)
+function htmlRitmoParte(p) {
+    const cif = cifra(), nom = p.ritmo ? RitmoAcordes.nombre(p.ritmo, cif) : '';
+    const pats = RitmoAcordes.patrones(cif);
+    const sel = !p.ritmo ? '' : (pats.find(([, n]) => n === nom)?.[0] || 'propio');
+    return `<select data-ritmo title="Cómo suenan los acordes en todos los compases de la parte">
+        <option value=""${sel === '' ? ' selected' : ''}>Sin ritmo</option>
+        ${pats.map(([v, n]) => `<option value="${v}"${sel === v ? ' selected' : ''}>${n}</option>`).join('')}
+        <option value="propio"${sel === 'propio' ? ' selected' : ''}>${sel === 'propio' ? 'Ritmo propio' : 'Propio…'}</option></select>
+        <button class="btn${p.ritmo ? ' ver' : ''}" data-ritmo-editar title="Editar el ritmo de la parte en la cuadrícula">✏️</button>`;
 }
 function pintar() {
     $('partes').innerHTML = H.partes.map(htmlParte).join('');
@@ -271,6 +304,15 @@ const donde = el => {
     const p = el.closest('.parte'), c = el.closest('.cm');
     return { pi: p ? +p.dataset.p : -1, ci: c && c.dataset.c !== undefined ? +c.dataset.c : -1, k: el.dataset?.k !== undefined ? +el.dataset.k : 0 };
 };
+$('partes').addEventListener('change', e => {
+    const t = e.target; if (!t.matches('[data-ritmo]')) return;
+    const { pi } = donde(t), p = H.partes[pi], v = t.value;
+    t.blur();
+    if (!v) p.ritmo = null;
+    else if (v === 'propio') { if (!p.ritmo) p.ritmo = RitmoAcordes.nuevo(cifra()); repintarParte(pi); ritmoParte(pi); return; }
+    else { p.ritmo = p.ritmo || RitmoAcordes.nuevo(cifra()); p.ritmo.compases = 1; RitmoAcordes.aplicarPatron(p.ritmo, v, cifra()); }
+    repintarParte(pi);
+});
 $('partes').addEventListener('input', e => {
     const t = e.target, { pi, ci, k } = donde(t);
     if (t.matches('[data-nom]')) { H.partes[pi].nombre = t.value; cambio(); return; }
@@ -312,6 +354,8 @@ $('partes').addEventListener('click', e => {
     if (t.closest('[data-nuevo]')) { H.partes[pi].compases.push(['']); repintarParte(pi, { c: H.partes[pi].compases.length - 1, k: 0 }); return; }
     if (t.closest('[data-menu]')) { e.stopPropagation(); abrirMenu(t.closest('.cm'), t.getBoundingClientRect()); return; }
     if (t.closest('[data-play]')) { t.closest('[data-play]').blur(); tocar(pi); return; }
+    if (t.closest('[data-ritmo-editar]')) { t.closest('[data-ritmo-editar]').blur(); ritmoParte(pi); return; }
+    if (t.closest('[data-ritmo]')) return;
     if (t.closest('[data-p-borrar]')) {
         const p = H.partes[pi];
         if (p.compases.flat().some(x => x.trim()) && !confirm(`¿Borrar la parte "${p.nombre || 'sin nombre'}"? Los arreglos que la tocan dejarán de tener esos acordes.`)) return;
@@ -333,6 +377,8 @@ function abrirMenu(cm, r) {
     m.innerHTML = `<button data-div="1" class="${n === 1 ? 'on' : ''}">1 acorde en el compás</button>
         <button data-div="2" class="${n === 2 ? 'on' : ''}">2 acordes en el compás</button>
         <button data-div="4" class="${n === 4 ? 'on' : ''}">4 acordes (uno por tiempo)</button><hr>
+        <button data-rit>Ritmo de este compás…</button>
+        ${H.partes[pi].compases[ci].ritmo ? '<button data-rit-quitar>Volver al ritmo de la parte</button>' : ''}<hr>
         <button data-ins>Insertar un compás antes</button>
         <button data-borrar ${H.partes[pi].compases.length > 1 ? '' : 'disabled'}>Borrar este compás</button>`;
     m.classList.add('on');
@@ -347,9 +393,11 @@ $('menu').addEventListener('click', e => {
     const { pi, ci } = menuDe, p = H.partes[pi];
     if (b.dataset.div) {
         const n = +b.dataset.div, c = p.compases[ci];
-        p.compases[ci] = n === 1 ? [c.find(t => t.trim()) || ''] : Array.from({ length: n }, (_, i) => c[i] || '');
+        p.compases[ci] = conRitmo(n === 1 ? [c.find(t => t.trim()) || ''] : Array.from({ length: n }, (_, i) => c[i] || ''), c);
         repintarParte(pi, { c: ci, k: n > 1 ? Math.min(c.filter(t => t.trim()).length, n - 1) : 0 });
-    } else if (b.dataset.ins !== undefined) { p.compases.splice(ci, 0, ['']); repintarParte(pi, { c: ci, k: 0 }); }
+    } else if (b.dataset.rit !== undefined) { cerrarMenu(); ritmoCompas(pi, ci); return; }
+    else if (b.dataset.ritQuitar !== undefined) { delete p.compases[ci].ritmo; repintarParte(pi); }
+    else if (b.dataset.ins !== undefined) { p.compases.splice(ci, 0, ['']); repintarParte(pi, { c: ci, k: 0 }); }
     else if (b.dataset.borrar !== undefined && p.compases.length > 1) { p.compases.splice(ci, 1); repintarParte(pi, { c: Math.max(0, ci - 1), k: 0 }); }
     cerrarMenu();
 });
@@ -385,7 +433,7 @@ $('b-ficha').onclick = e => {
 $('tonica').onchange = e => {
     e.target.blur();
     const nueva = e.target.value, antes = H.tonica, semis = pcDe(nueva) - pcDe(antes);
-    H.partes.forEach(p => { p.compases = p.compases.map(c => c.map(t => t.trim() && !REPITE.includes(t.trim()) ? transportar(t, semis, nueva, H.modo) : t)); });
+    H.partes.forEach(p => { p.compases = p.compases.map(c => conRitmo(c.map(t => t.trim() && !REPITE.includes(t.trim()) ? transportar(t, semis, nueva, H.modo) : t), c)); });
     H.tonica = nueva;
     pintar();
     if (semis && H.partes.some(p => p.compases.flat().some(t => t.trim()))) toast(`Se transportaron los acordes de ${nombreTon(antes)} a ${nombreTon(nueva)}`);
@@ -418,22 +466,34 @@ function voces(a) {     // bajo cerca de Mi2 y el acorde entre Sol3 y Fa♯4
     const b = 40 + ((a.bajo - 4 + 12) % 12);
     return [b, ...a.pcs.map(pc => 55 + ((pc - 7 + 12) % 12)).sort((x, y) => x - y)];
 }
+// Los acordes de cada casilla del compás ya resueltos ("%" o vacío = el anterior; "_" = se sostiene, no suena de nuevo)
+function acordesDe(p) {
+    let previo = null;
+    return p.compases.map(cm => cm.map(tok => {
+        const s = tok.trim();
+        const a = !s || REPITE.includes(s) ? previo : leerAcorde(s);
+        if (a) previo = a;
+        return { a, sostiene: s === '_' };
+    }));
+}
 function tocar(pi) {
     const era = tocando?.pi;
     detener();
     if (era === pi) return;
     const p = H.partes[pi]; if (!p) return;
-    const c = audio(), seg = cifra().n * 60 / tempo(), t0 = c.currentTime + 0.1;
+    const cif = cifra(), c = audio(), seg = cif.n * 60 / tempo(), t0 = c.currentTime + 0.1;
     tocando = { pi, osc: [], timers: [] };
-    let previo = null;
-    p.compases.forEach((cm, ci) => {
-        const n = cm.length;
-        cm.forEach((tok, k) => {
-            const s = tok.trim();
-            let a = null;
-            if (!s || REPITE.includes(s)) a = s === '_' ? null : previo; else a = leerAcorde(s);
-            if (a && s !== '_') { const t = t0 + ci * seg + k * seg / n; voces(a).forEach((m, i) => nota(c, m, t, seg / n * 0.95, i ? 0.1 : 0.14)); }
-            if (a) previo = a;
+    acordesDe(p).forEach((cas, ci) => {
+        const n = cas.length, r = p.compases[ci].ritmo || p.ritmo;
+        if (r) {
+            // 🥁 Con ritmo (KA): cada golpe toca el acorde que suena en su momento del compás
+            RitmoAcordes.golpes(r, cif, ci).forEach(g => {
+                const x = cas[Math.min(n - 1, Math.floor(g.t / cif.compas * n))]; if (!x?.a) return;
+                const v = voces(x.a), t = t0 + ci * seg + g.t / cif.compas * seg, d = g.d / cif.compas * seg * 0.95;
+                (g.fila === 'bajos' ? v.slice(0, 1) : v.slice(1)).forEach(m => nota(c, m, t, d, g.fila === 'bajos' ? 0.14 : 0.1));
+            });
+        } else cas.forEach((x, k) => {
+            if (x.a && !x.sostiene) { const t = t0 + ci * seg + k * seg / n; voces(x.a).forEach((m, i) => nota(c, m, t, seg / n * 0.95, i ? 0.1 : 0.14)); }
         });
         tocando.timers.push(setTimeout(() => marcar(pi, ci), (ci * seg + 0.1) * 1000));
     });
@@ -454,6 +514,65 @@ function detener() {
     UnSonido.suena('armonia', false);
     pintarPlay();
 }
+// ══ 🥁 Ritmo de la parte y de un compás (KA): la ventana de comun/ritmo-acordes.js ══════════════
+// Escuchar en la ventana: el ritmo con el primer acorde de la parte (o del compás) y el metrónomo
+function oirRitmo(pi, ci0) {
+    return r => {
+        detener();
+        const p = H.partes[pi], cas = acordesDe(p), cif = cifra();
+        const x = (ci0 !== null ? cas[ci0] : cas.flat()).find(y => y.a) || cas.flat().find(y => y.a);
+        if (!x) { toast('Escribe los acordes de la parte para escucharla.'); return null; }
+        const c = audio(), seg = cif.n * 60 / tempo(), t0 = c.currentTime + 0.1, v = voces(x.a);
+        tocando = { pi: -1, osc: [], timers: [] };
+        for (let ci = 0; ci < r.compases; ci++) {
+            for (let k = 0; k < cif.pulsos; k++) nota(c, k ? 84 : 96, t0 + ci * seg + k * seg / cif.pulsos, 0.04, 0.1);
+            RitmoAcordes.golpes(r, cif, ci).forEach(g => (g.fila === 'bajos' ? v.slice(0, 1) : v.slice(1))
+                .forEach(m => nota(c, m, t0 + ci * seg + g.t / cif.compas * seg, g.d / cif.compas * seg * 0.95, g.fila === 'bajos' ? 0.14 : 0.1)));
+        }
+        tocando.timers.push(setTimeout(() => { detener(); RitmoAcordes.terminoOir(); }, (r.compases * seg + 0.3) * 1000));
+        UnSonido.suena('armonia', true);
+        return detener;
+    };
+}
+const otrosRitmos = (yo) => {
+    const L = [];
+    H.partes.forEach(p => {
+        if (p.ritmo && p.ritmo !== yo) L.push({ id: 'p' + p.id, nombre: `${p.nombre || 'Parte'} (la parte)`, ritmo: p.ritmo });
+        p.compases.forEach((c, i) => { if (c.ritmo && c.ritmo !== yo) L.push({ id: `c${p.id}-${i}`, nombre: `${p.nombre || 'Parte'}, compás ${i + 1}`, ritmo: c.ritmo }); });
+    });
+    return L;
+};
+function ritmoParte(pi) {
+    const p = H.partes[pi];
+    if (!p.ritmo) { p.ritmo = RitmoAcordes.nuevo(cifra()); repintarParte(pi); }
+    RitmoAcordes.abrir({
+        ritmo: p.ritmo, cif: cifra(), titulo: `🥁 Ritmo de la parte · ${p.nombre || 'Parte'}`,
+        subAcordes: 'el acorde', subBajo: 'su bajo', copiar: otrosRitmos(p.ritmo),
+        quitarTexto: 'Sin ritmo', quitarTitulo: 'La parte vuelve a sonar con los acordes en bloque',
+        alCambiar: () => repintarParte(pi),
+        alQuitar: () => { p.ritmo = null; repintarParte(pi); },
+        escuchar: oirRitmo(pi, null),
+    });
+}
+function ritmoCompas(pi, ci) {
+    const p = H.partes[pi], c = p.compases[ci];
+    if (!c.ritmo) {      // parte del ritmo de la parte (su primer compás) o de todo el compás
+        const r = p.ritmo ? JSON.parse(JSON.stringify(p.ritmo)) : RitmoAcordes.nuevo(cifra());
+        if (r.compases > 1) { const N = RitmoAcordes.celdas(r, cifra()), k0 = (ci % 2) * N;
+            ['acordes', 'bajos'].forEach(f => { r[f] = r[f].filter(([a]) => a >= k0 && a < k0 + N).map(([a, l]) => [a - k0, Math.min(l, N - (a - k0))]); }); r.compases = 1; }
+        c.ritmo = r;
+        repintarParte(pi);
+    }
+    RitmoAcordes.abrir({
+        ritmo: c.ritmo, cif: cifra(), titulo: `🥁 Ritmo del compás ${ci + 1} · ${p.nombre || 'Parte'}`, conLargo: false,
+        subAcordes: 'el acorde', subBajo: 'su bajo', copiar: otrosRitmos(c.ritmo),
+        quitarTexto: 'Volver al ritmo de la parte', quitarTitulo: 'Este compás vuelve a sonar como los demás de la parte',
+        alCambiar: () => repintarParte(pi),
+        alQuitar: () => { delete p.compases[ci].ritmo; repintarParte(pi); },
+        escuchar: oirRitmo(pi, ci),
+    });
+}
+
 function pintarPlay() { document.querySelectorAll('.parte').forEach(el => { const b = el.querySelector('[data-play]'); if (b) b.textContent = tocando?.pi === +el.dataset.p ? '■' : '▶'; }); }
 UnSonido.alDetener(detener, () => !!tocando);
 
