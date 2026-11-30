@@ -11199,3 +11199,17 @@ a HV/HW.*
   la nota "Trámite notaría" guarda `jornada: manana`, 2 clases, título vacío; quedan tachadas solo esas dos, el chip
   dice "Administrativo (mañana)" y se moverían 4 pendientes. Nada guardado.
 
+### KC. 🐞 Mejoras chicas 8 y 9 (fechas) — HECHA (2026-11-30)
+- **Necesidad (PO, 🐞 Mejoras):** (9) en el Libro, al hacer clic en la fecha de una evaluación debería salir un
+  calendario chico; (8) en 📚 Estudios la fecha "Mié 25 nov" ocupa mucho: "25/11".
+- **Decidido (PO, 30/11):** hacerlas ya (mejoras chicas). Sobre la pregunta del PO: no hay un formato de fecha único
+  en el sistema; para las listas al margen se usa "25/11" (con la fecha completa al pasar el mouse).
+- **Hecho (30/11):** (9) `LIBRO/index.html`: clic en cualquier parte de un campo de fecha abre el calendario del
+  navegador (`showPicker`), en todas las fechas del Libro (evaluaciones, participaciones, entregas, observaciones); lo
+  mismo en Desde / Hasta de la ventana del 📅 Calendario. (8) `CURSOS/estudios.js`: la lista de Estudios con `diaMes`
+  ("25/11"), "editado Mié 25 nov" en el `title`; `estudios.js?v=kb`.
+- **Probado (30/11):** la lista de Estudios muestra "25/11" con la fecha completa al pasar el mouse. El calendario
+  del navegador no se puede abrir desde una prueba automática (pide un clic real): **falta que el PO lo pruebe**.
+- **Mejoras 2 y 6 (títulos del editor):** no se pudo reproducir: convertir "La conexión" en Título 2 cambia bien su
+  tamaño (prueba sin guardar); el triángulo desapareció porque ese título volvió a ser texto. Quedan anotadas.
+
