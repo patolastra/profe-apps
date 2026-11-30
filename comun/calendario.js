@@ -1,0 +1,213 @@
+// ═══════════════════════════════════════════════════════════════════════
+// Calendario — eventos con fecha del Dashboard (deuda JZ, 2026-11-30)
+// Evaluaciones, actividades, feriados, licencias, días administrativos y otros, de un curso o
+// de todo el colegio, de un día o varios (tabla `calendario_eventos`). Las evaluaciones del
+// Libro (`libro_evaluaciones`) se leen solas: no se escriben dos veces.
+// Etapa 1: solo se ven. Feriado, licencia y administrativo = días sin clases.
+//
+// Uso:
+//   Calendario.conectar(sb)
+//   await Calendario.cargar('2026-01-01', '2026-12-31')
+//   Calendario.delDia('2026-12-08')      → [evento…] (los del Libro con libro: true)
+//   Calendario.sinClases('2026-12-08')   → el evento que deja el día sin clases, o null
+//   Calendario.tipo('feriado')           → { id, nombre, fondo, texto, borde, sinClases }
+//   Calendario.editar(evento | { fecha }, { cursos: () => [{ id, texto }] })
+//   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
+// ═══════════════════════════════════════════════════════════════════════
+(function () {
+    'use strict';
+    const TIPOS = [
+        { id: 'evaluacion',     nombre: 'Evaluación',     fondo: '#e6f1fb', texto: '#0c447c', borde: '#b5d4f4' },
+        { id: 'actividad',      nombre: 'Actividad',      fondo: '#e1f5ee', texto: '#085041', borde: '#9fe1cb' },
+        { id: 'feriado',        nombre: 'Feriado',        fondo: '#fcebeb', texto: '#791f1f', borde: '#f7c1c1', sinClases: true },
+        { id: 'licencia',       nombre: 'Licencia',       fondo: '#faeeda', texto: '#633806', borde: '#fac775', sinClases: true },
+        { id: 'administrativo', nombre: 'Administrativo', fondo: '#eeedfe', texto: '#3c3489', borde: '#cecbf6', sinClases: true },
+        { id: 'otro',           nombre: 'Otro',           fondo: '#f1efe8', texto: '#444441', borde: '#d3d1c7' },
+    ];
+    const tipo = id => TIPOS.find(t => t.id === id) || TIPOS[TIPOS.length - 1];
+    const COLS = 'id, tipo, titulo, fecha, fecha_fin, contexto_id, nota, updated_at';
+
+    let sb = null;
+    let eventos = [];        // de calendario_eventos
+    let libro = [];          // de libro_evaluaciones (solo lectura)
+    let rango = null;
+    let falta = false;       // la tabla aún no existe en Supabase
+    const oyentes = [];
+    const avisar = () => oyentes.forEach(cb => { try { cb(); } catch (e) { console.error(e); } });
+
+    function conectar(cliente) {
+        if (sb || !cliente) return;
+        sb = cliente;
+        if (window.TiempoReal) TiempoReal.alVolver(() => { if (rango) cargar(rango[0], rango[1]).then(avisar); });
+    }
+    // Al instante entre equipos: solo cuando la tabla ya existe (un canal fallido haría que
+    // TiempoReal creyera la conexión cortada para siempre)
+    let escuchando = false;
+    function escuchar() {
+        if (escuchando || !window.TiempoReal) return;
+        escuchando = true;
+        {
+            TiempoReal.escuchar('calendario_eventos', ({ evento, nuevo, viejo }) => {
+                const id = (nuevo && nuevo.id) || (viejo && viejo.id);
+                eventos = eventos.filter(e => e.id !== id);
+                if (evento !== 'DELETE' && nuevo) eventos.push(nuevo);
+                avisar();
+            });
+        }
+    }
+
+    async function cargar(desde, hasta) {
+        rango = [desde, hasta];
+        if (!sb) return;
+        const [ev, lb] = await Promise.all([
+            sb.from('calendario_eventos').select(COLS).lte('fecha', hasta)
+                .or(`fecha.gte.${desde},fecha_fin.gte.${desde}`),
+            sb.from('libro_evaluaciones').select('id, nombre, fecha, contexto_id, estado')
+                .gte('fecha', desde).lte('fecha', hasta),
+        ]);
+        falta = !!ev.error;
+        if (!ev.error) { eventos = ev.data || []; escuchar(); }
+        if (!lb.error) libro = (lb.data || []).map(x => ({
+            id: 'libro:' + x.id, libro: true, tipo: 'evaluacion', titulo: x.nombre,
+            fecha: x.fecha, fecha_fin: null, contexto_id: x.contexto_id, nota: '',
+        }));
+    }
+
+    const cubre = (e, iso) => e.fecha <= iso && (e.fecha_fin || e.fecha) >= iso;
+    const orden = (a, b) => (tipo(b.tipo).sinClases ? 1 : 0) - (tipo(a.tipo).sinClases ? 1 : 0)
+        || TIPOS.indexOf(tipo(a.tipo)) - TIPOS.indexOf(tipo(b.tipo))
+        || String(a.titulo).localeCompare(String(b.titulo));
+    function delDia(iso) { return eventos.filter(e => cubre(e, iso)).concat(libro.filter(e => cubre(e, iso))).sort(orden); }
+    function sinClases(iso) { return eventos.find(e => cubre(e, iso) && tipo(e.tipo).sinClases) || null; }
+
+    // ── Ventana del evento ────────────────────────────────────────────────
+    let estilo = false;
+    function ponerEstilo() {
+        if (estilo) return; estilo = true;
+        const s = document.createElement('style');
+        s.textContent = `
+.calv-fondo{position:fixed;inset:0;background:rgba(15,23,42,.35);z-index:9000;display:flex;align-items:center;justify-content:center}
+.calv{background:#fff;border-radius:12px;width:min(440px,94vw);padding:16px 18px;box-shadow:0 12px 32px rgba(0,0,0,.18);font-size:.88rem;color:#1e293b;display:flex;flex-direction:column;gap:12px}
+.calv-tit{font-weight:800;font-size:.95rem}
+.calv-tipos{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.calv-tipos button{font:inherit;font-size:.8rem;font-weight:600;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:6px 4px;cursor:pointer;color:#475569}
+.calv-tipos button.activo{border-width:2px;padding:5px 3px}
+.calv label{display:flex;flex-direction:column;gap:4px;font-size:.72rem;font-weight:700;color:#64748b}
+.calv input,.calv select,.calv textarea{font:inherit;font-size:.88rem;font-weight:400;color:#1e293b;border:1px solid #e2e8f0;border-radius:8px;padding:7px 9px}
+.calv textarea{resize:vertical;min-height:48px}
+.calv-fechas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.calv-pie{display:flex;gap:8px;align-items:center}
+.calv-pie .esp{flex:1}
+.calv-pie button{font:inherit;font-size:.82rem;font-weight:600;border-radius:8px;padding:7px 14px;cursor:pointer;border:1px solid #e2e8f0;background:#fff;color:#334155}
+.calv-pie .guardar{background:#2563eb;border-color:#2563eb;color:#fff}
+.calv-pie .borrar{color:#b91c1c;border-color:transparent;background:none;padding-left:0}
+.calv-error{color:#b91c1c;font-size:.78rem;min-height:1em}
+.calv [hidden]{display:none!important}`;
+        document.head.appendChild(s);
+    }
+
+    function editar(ev, opc = {}) {
+        if (!sb) return;
+        ponerEstilo();
+        const nuevo = !ev.id;
+        const d = { tipo: 'actividad', titulo: '', fecha: ev.fecha, fecha_fin: null, contexto_id: null, nota: '', ...ev };
+        const cursos = (opc.cursos ? opc.cursos() : []);
+        const fondo = document.createElement('div');
+        fondo.className = 'calv-fondo';
+        fondo.innerHTML = `<div class="calv" role="dialog" aria-label="Evento">
+  <div class="calv-tit">${nuevo ? 'Nuevo evento' : 'Evento'}</div>
+  <div class="calv-tipos">${TIPOS.map(t => `<button type="button" data-t="${t.id}">${t.nombre}</button>`).join('')}</div>
+  <label>Título<input class="calv-titulo" maxlength="120"></label>
+  <label class="calv-curso">Curso<select>${['<option value="">Todo el colegio</option>']
+      .concat(cursos.map(c => `<option value="${c.id}">${c.texto}</option>`)).join('')}</select></label>
+  <div class="calv-fechas"><label>Desde<input type="date" class="calv-desde"></label><label>Hasta<input type="date" class="calv-hasta"></label></div>
+  <label>Nota<textarea class="calv-nota" rows="2"></textarea></label>
+  <div class="calv-error"></div>
+  <div class="calv-pie"><button type="button" class="borrar"${nuevo ? ' hidden' : ''}>Borrar</button><span class="esp"></span>
+    <button type="button" class="cancelar">Cancelar</button><button type="button" class="guardar">Guardar</button></div>
+</div>`;
+        const $ = s => fondo.querySelector(s);
+        const inTit = $('.calv-titulo'), selCurso = $('.calv-curso select'), inDesde = $('.calv-desde'),
+              inHasta = $('.calv-hasta'), inNota = $('.calv-nota'), err = $('.calv-error');
+        let t = d.tipo;
+        const pintarTipo = () => {
+            const ti = tipo(t);
+            fondo.querySelectorAll('.calv-tipos button').forEach(b => {
+                const on = b.dataset.t === t, bt = tipo(b.dataset.t);
+                b.classList.toggle('activo', on);
+                b.style.background = on ? bt.fondo : '#fff';
+                b.style.color = on ? bt.texto : '#475569';
+                b.style.borderColor = on ? bt.texto : '#e2e8f0';
+            });
+            $('.calv-curso').hidden = !!ti.sinClases;    // los días sin clases son de todo el colegio
+            inTit.placeholder = { evaluacion: 'Prueba de flauta', actividad: 'Acto de Navidad', feriado: 'Navidad',
+                licencia: 'Licencia médica', administrativo: 'Día administrativo', otro: '' }[t] || '';
+        };
+        fondo.querySelector('.calv-tipos').addEventListener('click', e => {
+            const b = e.target.closest('button[data-t]'); if (!b) return;
+            t = b.dataset.t; pintarTipo(); inTit.focus();
+        });
+        inTit.value = d.titulo || '';
+        selCurso.value = d.contexto_id || '';
+        inDesde.value = d.fecha || '';
+        inHasta.value = d.fecha_fin || d.fecha || '';
+        inNota.value = d.nota || '';
+        inDesde.addEventListener('change', () => { if (!inHasta.value || inHasta.value < inDesde.value) inHasta.value = inDesde.value; });
+        pintarTipo();
+
+        const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', teclas, true); };
+        const teclas = e => {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
+            else if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); guardar(); }
+        };
+        document.addEventListener('keydown', teclas, true);
+        fondo.addEventListener('mousedown', e => { if (e.target === fondo) cerrar(); });
+        $('.cancelar').onclick = cerrar;
+
+        let ocupado = false;
+        async function guardar() {
+            if (ocupado) return;
+            err.textContent = '';
+            if (!inDesde.value) { err.textContent = 'Falta la fecha.'; return; }
+            if (inHasta.value && inHasta.value < inDesde.value) { err.textContent = '"Hasta" no puede ser antes de "Desde".'; return; }
+            const ti = tipo(t);
+            const fila = {
+                tipo: t,
+                titulo: inTit.value.trim() || (ti.sinClases ? ti.nombre : ''),
+                fecha: inDesde.value,
+                fecha_fin: inHasta.value && inHasta.value !== inDesde.value ? inHasta.value : null,
+                contexto_id: ti.sinClases ? null : (selCurso.value || null),
+                nota: inNota.value.trim(),
+                updated_at: new Date().toISOString(),
+            };
+            if (!fila.titulo) { err.textContent = 'Escribe un título.'; inTit.focus(); return; }
+            ocupado = true;
+            const r = nuevo
+                ? await sb.from('calendario_eventos').insert(fila).select(COLS).single()
+                : await sb.from('calendario_eventos').update(fila).eq('id', d.id).select(COLS).single();
+            ocupado = false;
+            if (r.error) {
+                err.textContent = falta ? 'Falta crear la tabla del calendario en Supabase.' : 'No se pudo guardar. Revisa la conexión.';
+                return;
+            }
+            eventos = eventos.filter(e => e.id !== r.data.id).concat(r.data);
+            cerrar(); avisar();
+        }
+        $('.guardar').onclick = guardar;
+        $('.borrar').onclick = async () => {
+            if (!confirm('¿Borrar este evento?')) return;
+            const r = await sb.from('calendario_eventos').delete().eq('id', d.id);
+            if (r.error) { err.textContent = 'No se pudo borrar. Revisa la conexión.'; return; }
+            eventos = eventos.filter(e => e.id !== d.id);
+            cerrar(); avisar();
+        };
+        document.body.appendChild(fondo);
+        inTit.focus();
+    }
+
+    window.Calendario = {
+        TIPOS, tipo, conectar, cargar, delDia, sinClases, editar,
+        alCambiar: cb => oyentes.push(cb),
+        get falta() { return falta; },
+    };
+})();

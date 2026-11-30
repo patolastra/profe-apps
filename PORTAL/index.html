@@ -31,6 +31,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
+    <script src="../comun/calendario.js?v=jz"></script>
     <link rel="stylesheet" href="../comun/cuaderno.css">
     <script src="../comun/cuaderno.js"></script>
     <script src="../comun/fotos-clase.js?v=du4"></script>
@@ -400,6 +401,42 @@
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-celda .cal-clase:hover {
             filter: none; color: var(--text); background: #eef4ff; border-color: var(--accent);
         }
+
+        /* ── DASHBOARD · 📅 Calendario: eventos y vista Mes (deuda JZ) ──────── */
+        #cal-hdr { position: relative; }
+        .cal-vistas { position: absolute; left: 0; display: flex; background: #f1f5f9; border-radius: 8px; padding: 2px; }
+        .cal-vistas button {
+            border: none; background: none; cursor: pointer; font: inherit; font-size: 0.75rem; font-weight: 600;
+            color: var(--muted); padding: 4px 0; border-radius: 6px; width: 76px;
+        }
+        .cal-vistas button.activa { background: #fff; color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+        #cal-evento {
+            position: absolute; right: 0; background: #fff; border: 1px solid var(--border); border-radius: 8px;
+            padding: 4px 10px; font: inherit; font-size: 0.75rem; font-weight: 600; color: var(--text); cursor: pointer;
+        }
+        #cal-evento:hover { background: #f1f5f9; }
+        .cal-evento {
+            font-size: 0.74rem; font-weight: 600; padding: 2px 6px; border-radius: 5px; border: 1px solid;
+            cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
+        }
+        .cal-evento:hover { filter: brightness(0.96); }
+        .cal-evento.libro { border-style: dashed; }
+        .cal-clase.sin-clases { text-decoration: line-through; opacity: 0.55; }
+        #cal-mensual .cal-celda.sin-clases,
+        #cal-mensual .cal-sem-bloque .cal-celda.sin-clases:not(.vacia):hover { background: var(--dia-fondo); border-color: var(--dia-borde); }
+        #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-evento { filter: blur(0.9px) saturate(0.6); }
+        #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-celda:hover .cal-evento { filter: none; }
+        /* Vista Mes: lunes a viernes */
+        #cal-mensual.mes { display: flex; flex-direction: column; gap: 6px; }
+        .cal-mes-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+        .cal-mes-dias div { font-size: 0.66rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); padding-left: 4px; }
+        .cal-mes-grid { flex: 1; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; min-height: 0; }
+        .cal-mes-grid .cal-celda { min-height: 74px; overflow: hidden; gap: 3px; }
+        .cal-mes-num { font-size: 0.78rem; font-weight: 700; color: var(--muted); align-self: flex-start; }
+        .cal-mes-num.hoy { color: #fff; background: #b45309; border-radius: 6px; padding: 0 7px; }
+        .cal-mes-clases { display: flex; flex-wrap: wrap; gap: 3px; margin-top: auto; }
+        .cal-mes-clases .cal-clase { font-size: 0.85rem; padding: 0 4px; line-height: 1.4; background: none; border-color: transparent; }
+        .cal-mes-clases .cal-clase:hover { border-color: var(--accent); }
 
         /* ── DASHBOARD · Etapa 4B: panel de Pendientes ─────────────────────── */
         #dash-pend-body { display: flex; flex-direction: column; gap: 10px; }
@@ -1580,6 +1617,11 @@
                     <div id="cal-titulo"></div>
                     <button id="cal-next" class="cal-nav-btn" onclick="dashSemNav(1)" title="Semana siguiente">▼</button>
                     <button id="cal-hoy" onclick="dashVolverPresente()" title="Volver a la semana actual" hidden>Hoy</button>
+                    <div class="cal-vistas" role="tablist">
+                        <button type="button" data-vista="semanas">3 semanas</button>
+                        <button type="button" data-vista="mes">Mes</button>
+                    </div>
+                    <button id="cal-evento" type="button" title="Agendar un evento: evaluación, actividad, feriado, licencia…">＋ Evento</button>
                 </div>
                 <div id="cal-mensual"></div>
             </div>
@@ -1796,6 +1838,9 @@ document.addEventListener('DOMContentLoaded', async () => {
         await cierreSemanalPendientes();  // respaldo del cierre del jueves 18:00 (antes de leer pendientes)
         renderCalSemanas();               // Etapa 3: ventana de 3 semanas visible en #dash-cal
         initCalNav();                     // rueda/touch → ±1 semana
+        Calendario.conectar(sb);          // 📅 eventos del calendario (JZ)
+        Calendario.alCambiar(renderCalSemanas);
+        Calendario.cargar(`${CAL_ANIO}-01-01`, `${CAL_ANIO}-12-31`).then(renderCalSemanas);
         cargarPendientesDashboard();      // Etapa 4B: panel de pendientes en #dash-pend
         await asignarPendientesHuerfanos();
         setStatus('');
@@ -2095,6 +2140,11 @@ function calDefaultTop() { const t = lunesDeSemana(new Date()); t.setDate(t.getD
 let dashWinTop = calDefaultTop();   // lunes de la semana superior (fila 0 de las 3)
 
 function dashSemNav(dir) {
+    if (dashCalVista === 'mes') {              // vista Mes: un mes por gesto (mar–dic)
+        const m = Math.max(2, Math.min(11, dashMes + dir));
+        if (m === dashMes) return;
+        dashMes = m; renderCalSemanas(); return;
+    }
     const n = new Date(dashWinTop); n.setDate(n.getDate() + dir * 7);
     const c = calClampTop(n);
     if (c.getTime() === dashWinTop.getTime()) return;   // en el límite: no hacer nada
@@ -2102,7 +2152,137 @@ function dashSemNav(dir) {
     renderCalSemanas();
 }
 
-function dashVolverPresente() { dashWinTop = calDefaultTop(); renderCalSemanas(); }
+function dashVolverPresente() { dashWinTop = calDefaultTop(); dashMes = calMesDefault(); renderCalSemanas(); }
+
+// ── 📅 Calendario (deuda JZ): eventos del día, días sin clases y vista Mes ──
+const calMesDefault = () => Math.max(2, Math.min(11, new Date().getMonth()));
+let dashCalVista = localStorage.getItem('profe_dash_cal_vista') === 'mes' ? 'mes' : 'semanas';
+let dashMes = calMesDefault();
+document.querySelector('.cal-vistas')?.addEventListener('click', e => {
+    const b = e.target.closest('button[data-vista]');
+    if (!b || b.dataset.vista === dashCalVista) return;
+    dashCalVista = b.dataset.vista;
+    localStorage.setItem('profe_dash_cal_vista', dashCalVista);
+    renderCalSemanas();
+});
+document.getElementById('cal-evento')?.addEventListener('click', () => calNuevoEvento(isoDate(new Date())));
+
+// Cursos para el evento (sin General: "Todo el colegio" hace ese papel)
+function calCursos() {
+    return Object.values(contextos)
+        .filter(c => (c.nombre || '').toUpperCase() !== 'GENERAL')
+        .sort((a, b) => ordenContexto(a.nombre) - ordenContexto(b.nombre))
+        .map(c => ({ id: c.id, texto: ctxDisplay(c.nombre) }));
+}
+function calNuevoEvento(fecha) { Calendario.editar({ fecha }, { cursos: calCursos }); }
+
+function calAbrirLibro(nombre) {
+    const src = `../LIBROS/index.html${nombre ? '?ctx=' + encodeURIComponent(nombre) : ''}`;
+    const enviado = wsAbrir({ key: 'libros', titulo: 'Libros', ico: '📒', src, ir: nombre ? { ctx: nombre } : undefined });
+    if (!enviado) window.open(src, '_blank');
+}
+
+function calChipEvento(e) {
+    const t = Calendario.tipo(e.tipo);
+    const cur = e.contexto_id && contextos[e.contexto_id] ? contextos[e.contexto_id].nombre : null;
+    const el = document.createElement('div');
+    el.className = 'cal-evento' + (e.libro ? ' libro' : '');
+    el.style.background = t.fondo; el.style.color = t.texto; el.style.borderColor = t.borde;
+    el.textContent = (cur ? (typeof ctxMinimo === 'function' ? ctxMinimo(cur) : ctxIcono(cur)) + ' ' : '') + (e.titulo || t.nombre);
+    el.title = t.nombre + (cur ? ' · ' + ctxNombreVisible(cur) : t.sinClases ? '' : ' · Todo el colegio')
+        + (e.titulo ? '\n' + e.titulo : '') + (e.nota ? '\n' + e.nota : '') + (e.libro ? '\n(del Libro: clic para abrirlo)' : '');
+    el.addEventListener('click', ev => { ev.stopPropagation(); e.libro ? calAbrirLibro(cur) : Calendario.editar(e, { cursos: calCursos }); });
+    return el;
+}
+
+// Eventos del día en la celda; si es un día sin clases, la pinta. Devuelve ese evento (o null).
+function calPonerEventos(celda, dStr, antesDe) {
+    const sc = Calendario.sinClases(dStr);
+    if (sc) {
+        const t = Calendario.tipo(sc.tipo);
+        celda.classList.add('sin-clases');
+        celda.style.setProperty('--dia-fondo', t.fondo);
+        celda.style.setProperty('--dia-borde', t.borde);
+    }
+    Calendario.delDia(dStr).forEach(e => celda.insertBefore(calChipEvento(e), antesDe || null));
+    // Clic en el espacio libre del día = evento nuevo ese día
+    celda.addEventListener('click', ev => {
+        if (ev.target === celda || ev.target.classList.contains('cal-celda-fecha') || ev.target.classList.contains('cal-mes-num')
+            || ev.target.classList.contains('cal-mes-clases')) calNuevoEvento(dStr);
+    });
+    return sc;
+}
+
+function calChipClase(h, dStr, sc, corto) {
+    const ctx = contextos[h.contexto_id];
+    if (!ctx) return null;
+    const chip = document.createElement('div');
+    chip.className = 'cal-clase' + (sc ? ' sin-clases' : '');
+    chip.textContent = corto && typeof ctxMinimo === 'function' ? ctxMinimo(ctx.nombre) : ctxDisplay(ctx.nombre);
+    chip.title = ctxNombreVisible(ctx.nombre) + (sc ? ' · sin clases (' + (sc.titulo || Calendario.tipo(sc.tipo).nombre) + ')' : '');
+    chip.addEventListener('click', e => abrirPlanEnWorkspace(h.contexto_id, dStr, ctx.nombre, e.ctrlKey || e.metaKey));
+    // Clic con la rueda (o Ctrl + clic): se abre en su pestaña sin ir a ella (PO 2026-10-25)
+    chip.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // sin el desplazamiento automático
+    chip.addEventListener('auxclick', e => { if (e.button !== 1) return; e.preventDefault(); abrirPlanEnWorkspace(h.contexto_id, dStr, ctx.nombre, true); });
+    return chip;
+}
+
+function renderCalSemanas() {
+    document.querySelectorAll('.cal-vistas button').forEach(b => b.classList.toggle('activa', b.dataset.vista === dashCalVista));
+    const prev = document.getElementById('cal-prev'), next = document.getElementById('cal-next');
+    const mes = dashCalVista === 'mes';
+    if (prev) prev.title = mes ? 'Mes anterior' : 'Semana anterior';
+    if (next) next.title = mes ? 'Mes siguiente' : 'Semana siguiente';
+    const btnHoy = document.getElementById('cal-hoy');
+    if (btnHoy) btnHoy.title = mes ? 'Volver al mes actual' : 'Volver a la semana actual';
+    mes ? renderCalMes() : renderCal3Semanas();
+}
+
+function renderCalMes() {
+    const cont = document.getElementById('cal-mensual');
+    if (!cont) return;
+    cont.classList.remove('con-actual');
+    cont.classList.add('mes');
+    cont.innerHTML = '';
+    const hoyStr = isoDate(new Date());
+    const dias = document.createElement('div');
+    dias.className = 'cal-mes-dias';
+    dias.innerHTML = ['lun', 'mar', 'mié', 'jue', 'vie'].map(d => `<div>${d}</div>`).join('');
+    cont.appendChild(dias);
+    const grid = document.createElement('div');
+    grid.className = 'cal-mes-grid';
+    const primero = new Date(CAL_ANIO, dashMes, 1), ultimo = new Date(CAL_ANIO, dashMes + 1, 0);
+    let filas = 0;
+    for (let mon = lunesDeSemana(primero); mon <= ultimo; mon.setDate(mon.getDate() + 7)) {
+        filas++;
+        for (let off = 0; off < 5; off++) {
+            const d = new Date(mon); d.setDate(mon.getDate() + off);
+            const celda = document.createElement('div');
+            if (d.getMonth() !== dashMes) { celda.className = 'cal-celda vacia'; grid.appendChild(celda); continue; }
+            const dStr = isoDate(d);
+            celda.className = 'cal-celda' + (dStr === hoyStr ? ' hoy' : '');
+            const num = document.createElement('div');
+            num.className = 'cal-mes-num' + (dStr === hoyStr ? ' hoy' : '');
+            num.textContent = d.getDate();
+            celda.appendChild(num);
+            const sc = calPonerEventos(celda, dStr);
+            const clases = document.createElement('div');
+            clases.className = 'cal-mes-clases';
+            (off <= 3 ? horarioDia[off] || [] : []).forEach(h => { const c = calChipClase(h, dStr, sc, true); if (c) clases.appendChild(c); });
+            celda.appendChild(clases);
+            grid.appendChild(celda);
+        }
+    }
+    grid.style.gridTemplateRows = `repeat(${filas}, minmax(0, 1fr))`;
+    cont.appendChild(grid);
+    const titulo = document.getElementById('cal-titulo');
+    if (titulo) titulo.textContent = primero.toLocaleDateString('es-CL', { month: 'long' }).toUpperCase() + ' ' + CAL_ANIO;
+    const prev = document.getElementById('cal-prev'), next = document.getElementById('cal-next');
+    if (prev) prev.disabled = dashMes <= 2;
+    if (next) next.disabled = dashMes >= 11;
+    const btnHoy = document.getElementById('cal-hoy');
+    if (btnHoy) btnHoy.hidden = dashMes === calMesDefault();
+}
 
 function calRangoSemana(mon) {
     const ju = new Date(mon); ju.setDate(mon.getDate() + 3);
@@ -2112,9 +2292,10 @@ function calRangoSemana(mon) {
         : `${mon.getDate()} ${CAL_MES_ABBR[mon.getMonth()]}–${ju.getDate()} ${CAL_MES_ABBR[ju.getMonth()]}`.toUpperCase();
 }
 
-function renderCalSemanas() {
+function renderCal3Semanas() {
     const cont = document.getElementById('cal-mensual');
     if (!cont) return;
+    cont.classList.remove('mes');
     const hoy = new Date(); hoy.setHours(0, 0, 0, 0);
     const hoyStr = isoDate(hoy);
     const curMon = lunesDeSemana(hoy);          // lunes de la semana actual
@@ -2160,18 +2341,10 @@ function renderCalSemanas() {
             fechaEl.textContent = `${CAL_DIA_NOMBRE[off]} ${String(d.getDate()).padStart(2, '0')}`;
             celda.appendChild(fechaEl);
 
+            const sc = calPonerEventos(celda, dStr);   // 📅 eventos del día (JZ); sin clases → clases tachadas
             (horarioDia[off] || []).forEach(h => {   // clases reales, identidad icónica, clic → Plan
-                const ctx = contextos[h.contexto_id];
-                if (!ctx) return;
-                const chip = document.createElement('div');
-                chip.className = 'cal-clase';
-                chip.textContent = ctxDisplay(ctx.nombre);
-                chip.title = ctxNombreVisible(ctx.nombre);
-                chip.addEventListener('click', e => abrirPlanEnWorkspace(h.contexto_id, dStr, ctx.nombre, e.ctrlKey || e.metaKey));
-                // Clic con la rueda (o Ctrl + clic): se abre en su pestaña sin ir a ella (PO 2026-10-25)
-                chip.addEventListener('mousedown', e => { if (e.button === 1) e.preventDefault(); });   // sin el desplazamiento automático
-                chip.addEventListener('auxclick', e => { if (e.button !== 1) return; e.preventDefault(); abrirPlanEnWorkspace(h.contexto_id, dStr, ctx.nombre, true); });
-                celda.appendChild(chip);
+                const chip = calChipClase(h, dStr, sc, false);
+                if (chip) celda.appendChild(chip);
             });
 
             fila.appendChild(celda);
