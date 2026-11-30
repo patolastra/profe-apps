@@ -10981,7 +10981,7 @@ a HV/HW.*
   crea como `armonia` con su texto; Editor musical y Biblioteca la abren.
 - **Queda:** etapa 2, el ritmo de cada compás (PO 25/11).
 
-### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — PASOS 1 A 3 HECHOS (2026-11-25)
+### JX. 🎸 Cuerdas en el arreglo: guitarra, ukelele y bajo en el Lector — HECHA, PASOS 1 A 4 (2026-11-30)
 - **Necesidad (PO, 25/11):** etapa 6 del diseño JO: que el arreglo tenga filas de cuerdas y que el estudiante las
   toque en tablatura, con la grabación.
 - **Boceto (PO, 25/11):** pantalla Guitarra (igual Ukelele y Bajo, con su afinación): por sección **Acordes ·
@@ -11060,4 +11060,16 @@ a HV/HW.*
   da lo mismo que antes (38 notas).
 - **Nota:** la melodía suena como está escrita en el Editor de Melodías (igual que en el metalófono y el piano): si el
   arreglo cambia de tono, no se transporta.
-- **Queda:** paso 4 (bajo); los chips del arreglo en el Plan (IQ) aún no muestran guitarra / ukelele.
+- **Paso 4 — boceto aprobado (PO, 25/11):** pestaña **Bajo** (y fila en el Mapa); por sección Acordes · Melodía ·
+  Silencio; con Acordes, la fundamental de cada acorde (o el bajo de E/G#) con un patrón: Una por acorde · En cada
+  tiempo · **Fundamental y quinta** (el que viene elegido) · Con octava; la app elige cuerda y traste; en el Lector,
+  tablatura de 4 cuerdas con sonido de bajo y la grabación; link del estudiante como la guitarra.
+- **Hecho paso 4 (30/11):** pestaña 🎸 Bajo y su fila en el Mapa (`CUERDAS.bajo`); patrones `BAJOS` (uno · tiempo ·
+  quinta · octava; "Fundamental y quinta" parte elegido); `notasBajo(id, n, acordes)` da las notas en la octava grave (Mi1
+  a Re♯2), cada acorde parte en la fundamental o en el bajo de E/G#, una nota por pulso; van como `notas` del compás y
+  el Lector las reparte en las 4 cuerdas como la melodía (y se corrigen con clic). Sin posiciones de acordes en el bajo.
+  Biblioteca: botón 🎸B para compartir el bajo (`t/?r=&i=bajo`).
+- **Probado (30/11, sin guardar; borrador borrado):** COQUETA (2/2): Bm → Si en la cuerda La traste 2 y Fa♯ en la Re
+  traste 4; E → Mi al aire; 240 notas, sonido de bajo, sigue la grabación; los cuatro patrones dan lo esperado (E/G# toca
+  Sol♯); Mapa con la fila Bajo.
+- **Queda:** los chips del arreglo en el Plan (IQ) aún no muestran las cuerdas; la prueba de Pato con la grabación.
