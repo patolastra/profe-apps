@@ -11073,3 +11073,28 @@ a HV/HW.*
   traste 4; E → Mi al aire; 240 notas, sonido de bajo, sigue la grabación; los cuatro patrones dan lo esperado (E/G# toca
   Sol♯); Mapa con la fila Bajo.
 - **Queda:** los chips del arreglo en el Plan (IQ) aún no muestran las cuerdas; la prueba de Pato con la grabación.
+
+### JY. 🎸 Cuerdas del arreglo en el Plan (chips) y en la Pizarra — HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** abrir en clase la guitarra, el ukelele o el bajo de un arreglo vinculado a una actividad,
+  como hoy el cajón y el metalófono (IQ).
+- **Boceto aprobado (PO, 30/11):** chips 🎸 Guitarra · 🪕 Ukelele · 🎸 Bajo junto a los de siempre (solo los que el
+  arreglo tiene); clic = la tablatura en el Lector, en el panel del Plan, la canción completa con la grabación en su ✂
+  versión; ▾ = una sección, que se repite con precuenta; funciona aunque el link del estudiante haya vencido.
+  **Decidido (PO, 30/11):** con la clase en curso, la tablatura va **también a la Pizarra** (copia que sigue al panel,
+  sin sonar); **la card no se desborda** aunque haya muchos chips. **🎭 Ensayo:** queda como está (letra, cajón y
+  metalófono); sumarle las cuerdas queda como **deuda** para después.
+- **Alcance:** Plan (`PORTAL/`, `arrPartes` / `arrPartesHTML` y el clic de los chips), Lector (`?r=&i=` con `prof`,
+  `s` = sección que se repite, `mini` y copia a la Pizarra por el canal `profe-espejo-lector`), Pizarra (la copia del
+  Lector también para un arreglo). Sin cambios en Supabase.
+- **Hecho (30/11):** **Plan:** `arrPartes` lee del archivo público las cuerdas y sus secciones con algo (`cuerdas`);
+  `arrPartesHTML` suma un chip por instrumento (`ARR_CUERDAS`) con ▾ de secciones; el clic abre en el panel
+  `tabs/?r=&i=&n=&prof=1&mini=1[&s=][&pizarra=1&sesion=]`. Los chips no se salen de la card: `.arr-partes` con ancho
+  máximo, `.arr-chip` con `max-width: 100%` y el texto cortado con "…". **Lector:** `prof=1` abre aunque haya vencido;
+  `s` = `arrRepetir(nombre)` (loop IN/OUT del Lector sobre la sección, con precuenta); en el panel con la clase en curso
+  avisa a la Pizarra (`espejoLectorEmitir(…, { r, i })`); la copia (`?espejo=1&r=&i=`) no carga la grabación.
+  **Pizarra:** la copia del Lector también para un arreglo (`r` + `i`).
+- **Probado (30/11, sin guardar):** COQUETA (lo que guardó Pato: guitarra en Estrofa 1 y Coro 1): chips Letra · Piano ·
+  🎸 Guitarra con ▾ Estrofa 1 / Coro 1; 9 chips en una card de 130 px bajan de renglón sin salirse; el Lector con
+  `s=Coro 1` repite los compases 25–40 con precuenta y la grabación a la par; avisa a la Pizarra; la copia sigue el
+  tiempo sin sonar; la Pizarra la pone y la quita.
+- **Deuda (PO, 30/11):** 🎭 Ensayo con las cuerdas (hoy: letra, cajón y metalófono).

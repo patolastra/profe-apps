@@ -8399,7 +8399,7 @@ async function arrCargar(d) {
     tabSyncBuilt = null; audioSyncMode = false;
     ARR.semis = d.audio?.semitonos || 0; ARR.saltos = tabSyncData.saltos;
     const url = d.audio?.melodia || d.audio?.karaoke || null;
-    if (url) {
+    if (url && !LECTOR_ESPEJO) {
         if (tabAudioEl.src !== url) tabAudioEl.src = url;
         mostrarBarraAudio(true); arrAudioPreparar(url);
     } else { tabAudioEl.removeAttribute('src'); mostrarBarraAudio(false); }
@@ -8422,6 +8422,14 @@ function arrTocarDesde(seg) {
     seekTab(seg);
     toggleTabAudio();
 }
+// ▾ de una sección en el Plan (JY): esa sección en bucle, con su precuenta (el loop IN/OUT del Lector)
+function arrRepetir(nombre) {
+    const i = measureData.findIndex(m => m.rehearsalText === nombre); if (i < 0) return;
+    let j = measureData.length;
+    for (let k = i + 1; k < measureData.length; k++) if (measureData[k].rehearsalText) { j = k; break; }
+    loopIn = measureData[i].tStart; loopOut = measureData[j - 1].tEnd; loopActive = true;
+    moverTablaA(loopIn);
+}
 async function arrIniciar(p) {
     ocultarWelcome();
     if (ARR.vista) {
@@ -8439,8 +8447,12 @@ async function arrIniciar(p) {
         const r = await fetch(`${SB_URL}/storage/v1/object/public/repertorio-assets/arreglo/${encodeURIComponent(p.get('r'))}.json?t=${Date.now()}`, { cache: 'no-store' });
         const j = r.ok ? await r.json() : null;
         const C = j?.cuerdas || {}, inst = C[p.get('i')] ? p.get('i') : Object.keys(C)[0];
-        if (!inst || (j.hasta && new Date().toISOString().slice(0, 10) > j.hasta)) { mostrarAccesoNoDisponible(); return; }
+        // prof=1 (el profe desde el Plan, JY): se abre aunque haya vencido para los estudiantes
+        if (!inst || (j.hasta && !p.get('prof') && new Date().toISOString().slice(0, 10) > j.hasta)) { mostrarAccesoNoDisponible(); return; }
         await arrCargar(C[inst]);
+        if (p.get('s')) arrRepetir(p.get('s'));
+        // En el panel del Plan con la clase en curso: una copia en la Pizarra (canal 'profe-espejo-lector', DZ)
+        if (LECTOR_MINI && p.get('pizarra') === '1') espejoLectorEmitir(null, null, p.get('s'), p.get('sesion'), { r: p.get('r'), i: inst });
     } catch (_) { mostrarAccesoNoDisponible(); }
 }
 
@@ -8742,9 +8754,9 @@ if (LECTOR_MINI) document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && !document.querySelector('.rep-modal.open, #modalAcordes.open, #modalAfinador.open')) lectorCerrarMini();
 });
 const espejoLectorCanal = ('BroadcastChannel' in window) ? new BroadcastChannel('profe-espejo-lector') : null;
-function espejoLectorEmitir(storage, nombre, seccion, sesionId) {
+function espejoLectorEmitir(storage, nombre, seccion, sesionId, extra = {}) {   // extra (JY): { r, i } = cuerdas de un arreglo
     if (!espejoLectorCanal) return;
-    const on = { tipo: 'on', sesionId, storage, nombre, seccion: seccion || null };
+    const on = { tipo: 'on', sesionId, storage, nombre, seccion: seccion || null, ...extra };
     espejoLectorCanal.postMessage(on);
     try { localStorage.setItem('profe_espejo_lector', JSON.stringify(on)); } catch (_) {}
     const timer = setInterval(() => espejoLectorCanal.postMessage({ tipo: 'estado', t: currentTime, sonando: !!isPlaying, enviado: Date.now() }), 50);
