@@ -11099,3 +11099,35 @@ a HV/HW.*
   `s=Coro 1` repite los compases 25–40 con precuenta y la grabación a la par; avisa a la Pizarra; la copia sigue el
   tiempo sin sonar; la Pizarra la pone y la quita.
 - **Deuda (PO, 30/11):** 🎭 Ensayo con las cuerdas (hoy: letra, cajón y metalófono).
+
+### JZ. 📅 Calendario dentro del Dashboard: eventos, días sin clases y vista Mes — ETAPA 1 HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** agendar en un solo lugar evaluaciones, actividades, feriados, licencias médicas, días
+  administrativos y otros, para ver de un vistazo qué viene.
+- **Decidido (PO, 30/11):** **dentro del Dashboard**, no en una pestaña aparte (ya hay un calendario: no repetir).
+  - En las **3 semanas** de siempre (lun–jue) cada día muestra sus eventos; un feriado, licencia o día administrativo
+    pinta el día y sus clases se ven tachadas ("sin clases"), siguen abriendo el Plan.
+  - Botón **3 semanas / Mes**: el mes completo de lunes a viernes, para mirar más adelante.
+  - **＋ Evento** en la cabecera y clic en el espacio libre de un día; clic en un evento = editarlo o borrarlo.
+  - **Tipos fijos:** Evaluación · Actividad · Feriado · Licencia · Administrativo · Otro; un curso o "todo el
+    colegio"; puede durar varios días (desde–hasta).
+  - **Evaluaciones del Libro** aparecen solas (no se escriben dos veces); además se puede anotar una evaluación
+    "anunciada" de un curso que aún no existe en el Libro.
+  - **Etapa 1 = solo se ven.** Etapa 2 (después): los días sin clases cambian el resto del sistema (los pendientes
+    saltan a la siguiente clase real, el Plan avisa "sin clases").
+- **Alcance:** `PORTAL/index.html` (calendario del Dashboard), pieza nueva **`comun/calendario.js`** (`Calendario`:
+  tipos y colores, cargar eventos y evaluaciones del Libro, ventana del evento, al instante entre equipos).
+  **Supabase:** tabla nueva `calendario_eventos` (`supabase/calendario_eventos.sql`, la corre el PO).
+- **Hecho (30/11):** `comun/calendario.js` (`Calendario`: `TIPOS` con colores, `cargar` del año —eventos + evaluaciones
+  del Libro, borde punteado, clic abre la pestaña Libros en su curso—, `delDia`, `sinClases`, `editar` = ventana con
+  tipo, título, curso —oculto en los días sin clases—, desde / hasta, nota, Borrar; Esc cierra, Enter guarda; al
+  instante entre equipos solo cuando la tabla ya existe). Dashboard: `renderCalSemanas` elige entre `renderCal3Semanas`
+  y `renderCalMes` (se recuerda en el equipo, `profe_dash_cal_vista`); ▲ ▼ y la rueda pasan de mes en la vista Mes
+  (marzo–diciembre); un día sin clases se pinta con el color de su tipo y sus clases van tachadas (siguen abriendo el
+  Plan); clic en el espacio libre de un día = evento nuevo ese día.
+- **Probado (30/11, sin guardar; tabla aún sin crear):** 3 evaluaciones del Libro aparecen solas; con eventos
+  simulados: licencia de 2 días, feriado y día administrativo (viernes, solo en Mes) pintan el día y tachan las clases;
+  actividad de 5° con su ícono; Mes de diciembre bien armado (el 1 en martes), ▼ se apaga en diciembre; la ventana abre
+  el evento, oculta el curso en Licencia y lo muestra en Evaluación (15 opciones), Esc la cierra. Sin errores (solo los
+  404 de la tabla que falta).
+- **Falta (PO):** correr `supabase/calendario_eventos.sql` en Supabase; probar guardar, editar y borrar de verdad.
+- **Etapa 2 (pendiente):** los días sin clases cambian el sistema (pendientes a la siguiente clase real, Plan avisa).
