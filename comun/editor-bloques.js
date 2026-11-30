@@ -175,7 +175,7 @@
     }
 
     // ── Bloques en pantalla ─────────────────────────────────────────────
-    const esObjetivo = b => b.t === 'p' && /^\s*OA?:/.test(mdAPlano(b.x));   // "O:" u "OA:" (PO 2026-10-24)
+    const esObjetivo = b => b.t === 'p' && /^\s*OA?:/i.test(mdAPlano(b.x));   // "O:" u "OA:", también en minúscula (PO 2026-10-24, mejora 30/11)
     function htmlBloque(b, num, editable, vacio, op, pl) {
         let marca = '';
         if (NIVEL[b.t]) marca = `<button class="eb-marca eb-pleg" tabindex="-1" contenteditable="false" title="Plegar o desplegar lo que va bajo este título">▶&#xFE0E;</button>`;
@@ -192,7 +192,8 @@
         const objCls = op?.objetivo && esObjetivo(b) ? ' eb-objetivo' : '';
         const pegCls = b.t === 'p' && b.pegar ? ' eb-pegar' : '';
         const plCls = (pl?.pleg ? ' eb-plegado' : '') + (pl?.oculto ? ' eb-oculto' : '');
-        return `<div class="eb-blq eb-t-${b.t}${b.t === 'todo' && b.c ? ' eb-hecho' : ''}${vaciaCls}${objCls}${pegCls}${plCls}" data-id="${b.id}">${asas}${marca}${cuerpo}</div>`;
+        const prof = pl?.prof ? ` style="--eb-prof:${pl.prof}"` : '';   // dentro de un título: más a la derecha (mejora 30/11)
+        return `<div class="eb-blq eb-t-${b.t}${b.t === 'todo' && b.c ? ' eb-hecho' : ''}${vaciaCls}${objCls}${pegCls}${plCls}" data-id="${b.id}"${prof}>${asas}${marca}${cuerpo}</div>`;
     }
     function html(texto, op) {
         let num = 0;
@@ -213,18 +214,22 @@
         return plegSet;
     }
     const clavePleg = (t, txt) => NIVEL[t] && (txt || '').trim() ? NIVEL[t] + ':' + txt.trim() : null;
-    // items = [{ t, txt }] en orden → [{ pleg, oculto }]
+    // items = [{ t, txt }] en orden → [{ pleg, oculto, prof }]; prof = cuántos títulos lo contienen (sangría, mejora 30/11)
     function plegado(items) {
         const set = plegados();
         let tope = 0;   // nivel del título plegado que tapa lo de abajo (0 = nada)
+        const pila = [];   // niveles de los títulos abiertos arriba de este bloque
         return items.map(it => {
             const n = NIVEL[it.t] || 0;
+            if (n) while (pila.length && pila[pila.length - 1] >= n) pila.pop();
+            const prof = pila.length;
+            if (n) pila.push(n);
             if (tope && n && n <= tope) tope = 0;
             const oculto = !!tope;
             const k = clavePleg(it.t, it.txt);
             const pleg = !!(k && set.has(k));
             if (!oculto && pleg) tope = n;
-            return { pleg, oculto };
+            return { pleg, oculto, prof };
         });
     }
     function aplicarPlegado(cont) {
@@ -234,6 +239,7 @@
         els.forEach((el, k) => {
             el.classList.toggle('eb-plegado', pl[k].pleg);
             el.classList.toggle('eb-oculto', pl[k].oculto);
+            if (pl[k].prof) el.style.setProperty('--eb-prof', pl[k].prof); else el.style.removeProperty('--eb-prof');
         });
     }
     function aplicarPlegadoTodo() { document.querySelectorAll('.eb-bloques').forEach(aplicarPlegado); }

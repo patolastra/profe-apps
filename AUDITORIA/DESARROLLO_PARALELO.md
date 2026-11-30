@@ -11228,3 +11228,25 @@ a HV/HW.*
   texto nuevo en `libro_evaluacion_adecuaciones` (interceptado) y cambia en sus 22 selectores. Workspace: la lista sale
   encima del cuadro (que no crece), "/m" deja /msj y /mejora, Tab escribe "/msj " y la pista dice "✉️ Mensaje".
 
+
+### KE. 🐞 Mejoras chicas del 30/11 (Plan en clase, editor y Calendario) — HECHA (2026-11-30)
+- **Necesidad (PO, 🐞 Mejoras del 30/11):** (13) "oa:" en minúscula también es objetivo; (8) cerrar con Ctrl + Enter lo
+  que se escribe en la vista de clase; (15) el día sin clases (administrativo, feriado, licencia) en gris y las clases
+  que no se hacen en cursiva, no tachadas; (14) en la vista Eventos, ver el detalle de cada evaluación (no solo la E);
+  (11-12) la card de una canción en la vista de clase mide distinto que las diapositivas (a veces más chica, a veces
+  más grande); (10) lo que va dentro de un título desplegable, más a la derecha que el título.
+- **Decidido (PO, 30/11):** hacer las chicas ya.
+- **Hecho (30/11):** (13) `comun/editor-bloques.js` `esObjetivo` sin distinguir mayúsculas. (8) `PORTAL`: Ctrl + Enter =
+  Listo en la diapositiva (✏️ / ＋), en la bitácora de la actividad y en la de un grupo. (15) `PORTAL`: la celda del día
+  sin clases completo va en gris (el chip del evento conserva su color); `.cal-clase.sin-clases` en cursiva. (14) vista
+  Eventos: las evaluaciones van como chip con curso y nombre (la vista Mes y las 3 semanas siguen con la E). (11-12) la
+  card de canción (`.cl-canc`) toma el alto de una diapositiva de la grilla (`altoArreglos`), como la del arreglo: las
+  diapositivas siguen la forma de la ventana de la Pizarra y la canción estaba fija en 16:9. (10) `editor-bloques`:
+  cada bloque lleva `--eb-prof` = cuántos títulos lo contienen y se corre 40 px por cada uno (editor y lectura).
+- **Lugares de uso:** editor por bloques (Plan, bitácora, Historial, Cursos PC y celular, Estudios, Pizarra): sangría
+  y "oa:" en todos; Calendario: Dashboard.
+- **Probado (30/11, escrituras interceptadas):** Dashboard: martes 01 (administrativo) en gris con sus clases en
+  cursiva; vista Eventos de noviembre con "6️⃣ Karaoke" y las demás evaluaciones con su nombre. Plan de 3° (vista de
+  clase simulada): con 4 por fila la card de Backrooms medía 120 px contra 96 de las diapositivas, ahora 96 (si el texto
+  no cabe se corta abajo, el nombre siempre arriba); Ctrl + Enter cierra la edición de una diapositiva y la bitácora de
+  la actividad; la bitácora "### Backrooms" con su texto 40 px a la derecha del título y "oa:" destacado.

@@ -437,7 +437,7 @@
         }
         .cal-evento:hover { filter: brightness(0.96); }
         .cal-evento.libro { border-style: dashed; }
-        .cal-clase.sin-clases { text-decoration: line-through; opacity: 0.55; }
+        .cal-clase.sin-clases { font-style: italic; opacity: 0.55; }   /* clases que no se hacen: cursiva, no tachadas (mejora 30/11) */
         #cal-mensual .cal-celda.sin-clases,
         #cal-mensual .cal-sem-bloque .cal-celda.sin-clases:not(.vacia):hover { background: var(--dia-fondo); border-color: var(--dia-borde); }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-evento { filter: blur(0.9px) saturate(0.6); }
@@ -752,8 +752,8 @@
         .cl-cols { flex-shrink: 0; display: flex; align-items: center; gap: 4px; font-size: 0.75rem; color: var(--muted); }
         .cl-cols button { width: 30px; height: 28px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; font-weight: 700; color: #475569; }
         .cl-cols button.on { background: #1e293b; color: #fff; border-color: #1e293b; }
-        .cl-canc { aspect-ratio: 16/9; border: 2px solid #a78bfa; background: #ede9fe; color: #4c1d95; border-radius: 8px; cursor: pointer;
-            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 8px 12px; text-align: center; font: inherit; }
+        .cl-canc { aspect-ratio: 16/9; border: 2px solid #a78bfa; background: #ede9fe; color: #4c1d95; border-radius: 8px; cursor: pointer; overflow: hidden; min-height: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: safe center; gap: 4px; padding: 8px 12px; text-align: center; font: inherit; }
         .cl-canc:hover { background: #ddd6fe; border-color: #7c3aed; }
         .cl-canc-ico { font-size: 2.2rem; line-height: 1; }
         .cl-canc-nom { font-size: 1.15rem; font-weight: 800; line-height: 1.2; }
@@ -2226,10 +2226,9 @@ function calChipEvento(e) {
 function calPonerEventos(celda, dStr, cids = [], antesDe = null) {
     const sc = Calendario.sinClases(dStr);
     if (sc) {
-        const t = Calendario.tipo(sc.tipo);
-        celda.classList.add('sin-clases');
-        celda.style.setProperty('--dia-fondo', t.fondo);
-        celda.style.setProperty('--dia-borde', t.borde);
+        celda.classList.add('sin-clases');   // en gris, sea feriado, licencia o administrativo (mejora 30/11); el chip lleva su color
+        celda.style.setProperty('--dia-fondo', '#eef0f3');
+        celda.style.setProperty('--dia-borde', '#d6dae0');
     }
     const evals = new Map();
     Calendario.delDia(dStr).forEach(e => {
@@ -2316,7 +2315,8 @@ function renderCalMes(soloEventos = false) {
             num.textContent = d.getDate();
             celda.appendChild(num);
             const hs = off <= 3 ? horarioDia[off] || [] : [];
-            const info = calPonerEventos(celda, dStr, hs.map(h => h.contexto_id));
+            // Eventos: cada evaluación con su detalle (curso + nombre), no como E en la clase (mejora 30/11)
+            const info = calPonerEventos(celda, dStr, soloEventos ? [] : hs.map(h => h.contexto_id));
             const clases = document.createElement('div');
             clases.className = 'cal-mes-clases';
             hs.forEach(h => {
@@ -6401,12 +6401,16 @@ function pintarClaseDer() {
     requestAnimationFrame(() => { grid.querySelectorAll('.cl-slide').forEach(autoFitSlide); altoArreglos(); });
 }
 
-// La card del arreglo (IT) mide lo mismo que una diapositiva de la grilla (su alto depende del ancho de la columna)
+// La card del arreglo (IT) y la de una canción miden lo mismo que una diapositiva de la grilla (su alto depende del
+// ancho de la columna y de la forma de la ventana de la Pizarra; la de la canción ya no queda fija en 16:9, mejora 30/11)
 function altoArreglos() {
     const grid = document.querySelector('#clase-panel .cl-grid'); if (!grid) return;
     const ref = grid.querySelector('.cl-slide, .cl-nueva');
     const h = ref ? ref.getBoundingClientRect().height : 0;
-    grid.querySelectorAll('.cl-arr').forEach(a => { a.style.height = h ? h + 'px' : ''; });
+    grid.querySelectorAll('.cl-arr, .cl-canc').forEach(a => {
+        a.style.height = h ? h + 'px' : '';
+        if (a.classList.contains('cl-canc')) a.style.aspectRatio = h ? 'auto' : '';
+    });
 }
 if (window.ResizeObserver) document.addEventListener('DOMContentLoaded', () => {
     const p = document.getElementById('clase-panel'); if (p) new ResizeObserver(() => altoArreglos()).observe(p);
@@ -7243,6 +7247,18 @@ document.getElementById('pane-clase')?.addEventListener('click', e => {
     const c = e.target.closest('.cl-card');
     if (c) claseElegir(c.dataset.id);
 });
+// Ctrl + Enter = Listo en lo que se está escribiendo: diapositiva (✏️ / ＋), bitácora de la actividad o de un grupo (mejora 30/11).
+document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey)) return;
+    const a = document.activeElement;
+    if (!a) return;
+    const listo = a.closest('.cl-edit-box')?.querySelector('.cl-ok')
+        || a.closest('.cl-bit')?.querySelector('.cl-bit-listo')
+        || a.closest('.pgr-caja')?.querySelector('.pgr-listo');
+    if (!listo) return;
+    e.preventDefault(); e.stopPropagation();
+    listo.click();
+}, true);
 document.getElementById('clase-panel')?.addEventListener('click', e => {
     const n = e.target.closest('.cl-cols button');
     if (n) { try { localStorage.setItem('profe_clase_cols', n.dataset.n); } catch (_) {} pintarClaseDer(); return; }
