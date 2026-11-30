@@ -11173,7 +11173,7 @@ a HV/HW.*
   de la Armonía, su botón dice "🎶 Bajo + acorde", abrirlo lo toma y "Usar el ritmo de la Armonía" lo devuelve; la
   ventana del arreglo sigue igual (2 filas, 1 ⇄ 2 compases). Nada guardado ni borradores.
 
-### KB. 📅 Calendario: mejoras anotadas por el PO (🐞 Mejoras 11–14) — EN CURSO (2026-11-30)
+### KB. 📅 Calendario: mejoras anotadas por el PO (🐞 Mejoras 11–14) — HECHA (2026-11-30)
 - **Necesidad (PO, 30/11, al probar JZ en 🐞 Mejoras):** (11) una evaluación de un curso no debe repetirse como chip si
   ese día ya está su clase: un distintivo "Evaluación" igual en toda la app; (12) el día administrativo no necesita
   título, sí la jornada (completa o media; mañana o tarde); (13) una vista con todo lo programado, sin las clases
@@ -11187,4 +11187,15 @@ a HV/HW.*
   programado, sin las clases que no tienen nada. (14) "Sin clases · Administrativo (mañana)".
 - **Alcance:** `comun/calendario.js`, `PORTAL/index.html`, `comun/pendientes.js`. **Supabase:**
   `supabase/calendario_jornada.sql` (columnas `jornada` y `clases`, y el traspaso del jueves por curso; lo corre el PO).
+- **Hecho (30/11):** `Calendario.texto(e)` (licencia y administrativo sin título: "Administrativo (mañana)");
+  `sinClases(iso, cid)` por curso (sin cid: solo un día completo pinta la celda); la ventana muestra Jornada y, con
+  media jornada, las clases de ese día (`clasesDelDia` del Portal) y oculta "Hasta"; sin columnas en Supabase se lee
+  sin ellas. `moverPendientes` solo de los cursos marcados; `Pendientes.proximaClase` y el traspaso del jueves, por
+  curso. Dashboard: `calPonerEventos(celda, día, cursos con clase)` deja las evaluaciones de esos cursos para la E de
+  `calChipClase`; vista **Eventos** = `renderCalMes(true)` (solo clases con E). Plan: `marcarSinClases(fecha, cid)`.
+- **Probado (30/11, escrituras interceptadas):** las 5 evaluaciones del Libro de estas semanas van como E; vista
+  Eventos de noviembre con 2 clases con E y la actividad de 6°; el día administrativo real del 1/12: sin título,
+  Jornada → Mañana muestra Enlaces · Sexto · Recreo · Quinto y oculta "Hasta"; sin marcar avisa; con Enlaces y Sexto y
+  la nota "Trámite notaría" guarda `jornada: manana`, 2 clases, título vacío; quedan tachadas solo esas dos, el chip
+  dice "Administrativo (mañana)" y se moverían 4 pendientes. Nada guardado.
 
