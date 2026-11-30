@@ -46,8 +46,8 @@ const Estudios = (() => {
     }
     function pintarLista() {
         $('lista-ent').innerHTML = `<div class="fila est-nuevo" data-est="__nuevo" title="Empezar un estudio nuevo"><span class="nom">＋ Nuevo estudio</span></div>` +
-            (lista.length ? lista.map(x => `<div class="fila${actual?.id === x.id ? ' activa' : ''}" data-est="${x.id}" title="${esc(x.titulo || 'Sin título')}">
-                <span class="nom">${esc(x.titulo || 'Sin título')}</span><span class="est-lf">${esc(cortoFecha(isoLocal(x.updated_at)))}</span></div>`).join('')
+            (lista.length ? lista.map(x => `<div class="fila${actual?.id === x.id ? ' activa' : ''}" data-est="${x.id}" title="${esc(x.titulo || 'Sin título')} · editado ${esc(cortoFecha(isoLocal(x.updated_at)))}">
+                <span class="nom">${esc(x.titulo || 'Sin título')}</span><span class="est-lf">${esc(diaMes(isoLocal(x.updated_at)))}</span></div>`).join('')
             : '<div class="lat-vacio">Todavía no hay estudios.</div>');
     }
     function pintarVacio() {

@@ -237,6 +237,7 @@
         inDesde.value = d.fecha || '';
         inHasta.value = d.fecha_fin || d.fecha || '';
         inNota.value = d.nota || '';
+        [inDesde, inHasta].forEach(f => f.addEventListener('click', () => { try { f.showPicker(); } catch (_) {} }));   // Mejora 9
         inDesde.addEventListener('change', () => { if (!inHasta.value || inHasta.value < inDesde.value) inHasta.value = inDesde.value; pintarClases(); });
         fondo.querySelector('.calv-jornada').addEventListener('click', e => {
             const b = e.target.closest('button[data-j]'); if (!b) return;
