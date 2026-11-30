@@ -11213,3 +11213,18 @@ a HV/HW.*
 - **Mejoras 2 y 6 (títulos del editor):** no se pudo reproducir: convertir "La conexión" en Título 2 cambia bien su
   tamaño (prueba sin guardar); el triángulo desapareció porque ese título volvió a ser texto. Quedan anotadas.
 
+### KD. 🐞 Mejoras chicas 10 y 3 (adecuaciones y comandos) — HECHA (2026-11-30)
+- **Necesidad (PO, 🐞 Mejoras):** (10) en el Libro, editar un OA (adecuación) ya creado en vez de borrarlo y crearlo
+  de nuevo; (3) en ⌨ Anotar rápido (Ctrl + Shift + Ñ), ver los comandos en una lista hacia arriba, con sombra, sin
+  agrandar el cuadro.
+- **Decidido (PO, 30/11):** hacerlas ya (mejoras chicas).
+- **Hecho (30/11):** (10) `LIBRO/index.html`: ✏️ en cada adecuación (al pasar el mouse, solo con la evaluación
+  abierta): el texto se edita ahí mismo, Enter guarda (Mayús+Enter, salto de línea), Esc cancela; se actualizan los
+  selectores de los estudiantes y la tarjeta Objetivo → instrumento; quien la usa la sigue usando. (3)
+  `comun/anotar.js`: lista `/pdte` `/msj` `/ensayo` `/prueba` `/apod` `/rep` `/bug` `/mejora` con lo que va después,
+  encima del cuadro, mientras está vacío o se escribe "/…" (filtra); ↑ ↓ eligen, Tab (o Enter) o clic completa
+  "/comando ".
+- **Probado (30/11, escrituras interceptadas):** "Juego de manos" (1°): la adecuación "OA 4: …" se edita y guarda el
+  texto nuevo en `libro_evaluacion_adecuaciones` (interceptado) y cambia en sus 22 selectores. Workspace: la lista sale
+  encima del cuadro (que no crece), "/m" deja /msj y /mejora, Tab escribe "/msj " y la pista dice "✉️ Mensaje".
+

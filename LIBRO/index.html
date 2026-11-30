@@ -119,6 +119,9 @@
   .adec-list li .ix{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.03em;margin-right:8px}
   .adec-list li.adec-li{display:flex;align-items:flex-start;gap:8px}
   .adec-list li.adec-li .adec-txt{flex:1}
+  .adec-list li.adec-li .adec-inp{flex:1;font:inherit;resize:vertical;min-height:36px}
+  .adec-list li.adec-li .adec-ed{opacity:0;transition:opacity .12s}
+  .adec-list li.adec-li:hover .adec-ed{opacity:1}
   .hint{color:var(--mut);font-size:12px}
   .sec-title{font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin:0 0 10px}
   .subsec{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
@@ -2790,8 +2793,40 @@ async function eliminarOA(){
 
 // Fila de la lista de adecuaciones (con ✕ si la evaluación está abierta).
 function adecLiHTML(a, i, cerrada){
-  return `<li class="adec-li"><span class="ix">Adec ${i + 1}</span><span class="adec-txt">${esc(a.texto)}</span>${cerrada ? ''
-    : `<button class="btn mini danger" onclick="eliminarAdecuacion('${a.id}')" title="Eliminar adecuación">✕</button>`}</li>`;
+  return `<li class="adec-li" data-adec="${a.id}"><span class="ix">Adec ${i + 1}</span><span class="adec-txt">${esc(a.texto)}</span>${cerrada ? ''
+    : `<button class="btn mini adec-ed" onclick="editarAdecuacion('${a.id}')" title="Editar el texto de esta adecuación">✏️</button><button class="btn mini danger" onclick="eliminarAdecuacion('${a.id}')" title="Eliminar adecuación">✕</button>`}</li>`;
+}
+
+// ✏️ Editar una adecuación ya creada (🐞 Mejora 10, PO 30/11): el texto se cambia ahí mismo; Enter guarda, Esc cancela.
+// Los estudiantes y grupos que la usan la siguen usando (es la misma adecuación).
+function editarAdecuacion(id){
+  const ev = evalActual; if (!ev || ev.estado === 'cerrado') return;
+  const a = adecs.find(x => x.id === id); if (!a) return;
+  const li = document.querySelector(`li.adec-li[data-adec="${id}"]`); if (!li) return;
+  const span = li.querySelector('.adec-txt'); if (!span || li.querySelector('.adec-inp')) return;
+  const inp = document.createElement('textarea');
+  inp.className = 'adec-inp'; inp.value = a.texto; inp.rows = 2;
+  span.replaceWith(inp);
+  li.querySelector('.adec-ed').style.visibility = 'hidden';
+  inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+  let listo = false;
+  const volver = () => { inp.replaceWith(span); li.querySelector('.adec-ed').style.visibility = ''; };
+  const guardar = async () => {
+    if (listo) return; listo = true;
+    const texto = inp.value.trim();
+    if (!texto || texto === a.texto) { volver(); return; }
+    const { error } = await sb.from('libro_evaluacion_adecuaciones').update({ texto }).eq('id', id);
+    if (error) { toast(avisoFallo(error), 'err'); volver(); return; }
+    a.texto = texto; span.textContent = texto; volver();
+    document.querySelectorAll(`select option[value="${id}"]`).forEach(o => { o.textContent = texto; });
+    renderInstrCard();
+    toast('Adecuación actualizada', 'ok');
+  };
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); guardar(); }
+    else if (e.key === 'Escape') { e.preventDefault(); listo = true; volver(); }
+  });
+  inp.addEventListener('blur', guardar);
 }
 
 async function eliminarAdecuacion(id){

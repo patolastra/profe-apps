@@ -125,6 +125,15 @@
 #anotar .an-sug div { padding: 6px 8px; border-radius: 6px; cursor: pointer; font-size: .88rem; display: flex; gap: 8px; }
 #anotar .an-sug div .c { flex: 0 0 auto; opacity: .8; }
 #anotar .an-sug div.on, #anotar .an-sug div:hover { background: #eff6ff; }
+/* Lista de comandos hacia arriba (🐞 Mejora 3, PO 30/11): no agranda el cuadro */
+#anotar .an-cmds { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); background: #ffffff; border: 1px solid #cbd5e1;
+    border-radius: 10px; box-shadow: 0 -10px 30px rgba(15,23,42,.18); padding: 4px; }
+#anotar .an-cmds[hidden] { display: none; }
+#anotar .an-cmds div { display: flex; gap: 10px; align-items: baseline; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: .86rem; }
+#anotar .an-cmds div.on, #anotar .an-cmds div:hover { background: #eff6ff; }
+#anotar .an-cmds b { flex: 0 0 72px; font-weight: 600; color: #1d4ed8; font-family: ui-monospace, Consolas, monospace; font-size: .82rem; }
+#anotar .an-cmds span { flex: 1; min-width: 0; color: #334155; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#anotar .an-cmds i { font-style: normal; color: #94a3b8; font-size: .78rem; white-space: nowrap; }
 #anotar-aviso { position: fixed; right: 16px; bottom: 16px; z-index: 9001; max-width: min(460px, calc(100vw - 32px));
     background: #14532d; border: 1px solid #22c55e; color: #dcfce7; border-radius: 12px; padding: 10px 14px;
     font-family: system-ui, -apple-system, sans-serif; font-size: .9rem; font-weight: 600; cursor: pointer;
@@ -142,11 +151,16 @@
         caja.innerHTML = `<div class="an-fila"><select title="Curso"></select>
             <input type="text" autocomplete="off" spellcheck="true" placeholder="Pendiente, /msj, /ensayo, /prueba, /apod, /rep, /bug, /mejora…">
             <button type="button" class="an-x" title="Cerrar (Esc)">✕</button></div>
-            <div class="an-sug" hidden></div><div class="an-pista"></div>
+            <div class="an-cmds" hidden></div><div class="an-sug" hidden></div><div class="an-pista"></div>
             <div class="an-lugar" hidden><span class="t"></span><button type="button" class="an-x" title="No guardar dónde estaba">✕</button></div>`;
         document.body.appendChild(caja);
         sel = caja.querySelector('select'); inp = caja.querySelector('input');
         pista = caja.querySelector('.an-pista'); sug = caja.querySelector('.an-sug');
+        cmdsEl = caja.querySelector('.an-cmds');
+        cmdsEl.addEventListener('mousedown', e => {
+            const d = e.target.closest('[data-c]'); if (!d) return;
+            e.preventDefault(); ponerCmd(d.dataset.c);
+        });
         lugar = caja.querySelector('.an-lugar');
         lugar.querySelector('.an-x').onclick = () => { ctxQuitado = true; refrescar(); inp.focus(); };
         aviso = document.createElement('div');
@@ -157,6 +171,16 @@
         inp.addEventListener('input', () => { refrescar(); });
         inp.addEventListener('keydown', e => {
             if (e.key === 'Escape') { e.preventDefault(); cerrar(); return; }
+            if (!cmdsEl.hidden && cmdsVis.length) {
+                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    cmdI = (cmdI + (e.key === 'ArrowDown' ? 1 : -1) + cmdsVis.length) % cmdsVis.length;
+                    pintarCmds(); return;
+                }
+                if (e.key === 'Tab' || (e.key === 'Enter' && cmdI >= 0 && inp.value.trim().startsWith('/'))) {
+                    e.preventDefault(); ponerCmd(cmdsVis[Math.max(0, cmdI)].c); return;
+                }
+            }
             if (!sug.hidden && sugs.length && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
                 e.preventDefault();
                 sugI = (sugI + (e.key === 'ArrowDown' ? 1 : -1) + sugs.length) % sugs.length;
@@ -174,10 +198,46 @@
         caja.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); cerrar(); } });
     }
 
+    // ── Comandos (🐞 Mejora 3): lista hacia arriba mientras el cuadro está vacío o se escribe "/…" ──
+    const COMANDOS = [
+        { c: 'pdte', d: '☑ Pendiente', f: 'qué (sin comando también)' },
+        { c: 'msj', d: '✉️ Mensaje', f: 'quién: mensaje' },
+        { c: 'ensayo', d: '🎭 Ensayo', f: 'quién: qué' },
+        { c: 'prueba', d: '📝 Prueba', f: 'quién: qué' },
+        { c: 'apod', d: '👪 Cita con apoderado', f: 'estudiante: motivo' },
+        { c: 'rep', d: '🙋 Canción pedida', f: 'canción - artista' },
+        { c: 'bug', d: '🐞 Bug de la app', f: 'qué falla' },
+        { c: 'mejora', d: '✨ Mejora de la app', f: 'qué mejorar' },
+    ];
+    let cmdsEl = null, cmdsVis = [], cmdI = -1;
+    function refrescarCmds() {
+        if (!cmdsEl) return;
+        // Lo escrito, sin el curso del comienzo ("5° /ms" → "/ms")
+        const v = inp.value.replace(/^\s*\S+°\s*/, '').trimStart();
+        const m = !v ? '' : (v.match(/^\/(\w*)$/) || [])[1];
+        if (m === undefined) { cmdsEl.hidden = true; cmdsVis = []; cmdI = -1; return; }
+        const nuevos = COMANDOS.filter(x => x.c.startsWith(m.toLowerCase()));
+        if (nuevos.map(x => x.c).join() !== cmdsVis.map(x => x.c).join()) cmdI = v ? 0 : -1;
+        cmdsVis = nuevos;
+        pintarCmds();
+    }
+    function pintarCmds() {
+        cmdsEl.hidden = !cmdsVis.length;
+        cmdsEl.innerHTML = cmdsVis.map((x, i) => `<div data-c="${x.c}" class="${i === cmdI ? 'on' : ''}"><b>/${x.c}</b><span>${esc(x.d)}</span><i>${esc(x.f)}</i></div>`).join('');
+    }
+    function ponerCmd(c) {
+        const pre = (inp.value.match(/^\s*\S+°\s*/) || [''])[0];
+        inp.value = `${pre}/${c} `;
+        cmdsVis = []; cmdI = -1; cmdsEl.hidden = true;
+        refrescar();
+        inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length);
+    }
+
     const NOMBRE_TIPO = { pdte: '☑ Pendiente', msj: '✉️ Mensaje', ensayo: '🎭 Ensayo', prueba: '📝 Prueba',
         bug: '🐞 Bug de la app', mejora: '✨ Mejora de la app', apod: '👪 Cita con apoderado', rep: '🙋 Canción pedida' };
     let pedidoAlumnos = 0;
     async function refrescar() {
+        refrescarCmds();
         const r = leer();
         sel.value = r.curso;
         if (r.cmd !== 'apod') elegido = null;
