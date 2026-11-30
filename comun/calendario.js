@@ -11,7 +11,10 @@
 //   Calendario.delDia('2026-12-08')      → [evento…] (los del Libro con libro: true)
 //   Calendario.sinClases('2026-12-08')   → el evento que deja el día sin clases, o null
 //   Calendario.tipo('feriado')           → { id, nombre, fondo, texto, borde, sinClases }
-//   Calendario.editar(evento | { fecha }, { cursos: () => [{ id, texto }] })
+//   Calendario.sinClases('2026-12-08', cid) → el evento que deja sin clases a ese curso ese día (media jornada: solo
+//                                           los cursos marcados en `clases`; sin cid: solo un día completo)
+//   Calendario.texto(evento)             → "Navidad" · "Administrativo (mañana)" · "Licencia"
+//   Calendario.editar(evento | { fecha }, { cursos: () => [{ id, texto }], clasesDelDia: iso => [{ id, texto }] })
 //   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -25,7 +28,18 @@
         { id: 'otro',           nombre: 'Otro',           fondo: '#f1efe8', texto: '#444441', borde: '#d3d1c7' },
     ];
     const tipo = id => TIPOS.find(t => t.id === id) || TIPOS[TIPOS.length - 1];
-    const COLS = 'id, tipo, titulo, fecha, fecha_fin, contexto_id, nota, updated_at';
+    // KB: jornada ('completa' | 'manana' | 'tarde') y clases (cursos sin clase ese día; null = todos). Si las columnas
+    // aún no existen en Supabase, se lee sin ellas (todo es jornada completa).
+    let COLS = 'id, tipo, titulo, fecha, fecha_fin, contexto_id, nota, jornada, clases, updated_at';
+    const COLS_BASE = 'id, tipo, titulo, fecha, fecha_fin, contexto_id, nota, updated_at';
+    let conJornada = true;
+    const JORNADA = { manana: 'mañana', tarde: 'tarde' };
+    const conTitulo = t => !['licencia', 'administrativo'].includes(t);   // KB: licencia y administrativo no piden título
+    function texto(e) {
+        const t = tipo(e.tipo);
+        const base = (conTitulo(e.tipo) && e.titulo) || (t.sinClases ? t.nombre : e.titulo || t.nombre);
+        return base + (JORNADA[e.jornada] ? ` (${JORNADA[e.jornada]})` : '');
+    }
 
     let sb = null;
     let eventos = [];        // de calendario_eventos
@@ -59,12 +73,16 @@
     async function cargar(desde, hasta) {
         rango = [desde, hasta];
         if (!sb) return;
-        const [ev, lb] = await Promise.all([
-            sb.from('calendario_eventos').select(COLS).lte('fecha', hasta)
-                .or(`fecha.gte.${desde},fecha_fin.gte.${desde}`),
+        const leer = cols => sb.from('calendario_eventos').select(cols).lte('fecha', hasta).or(`fecha.gte.${desde},fecha_fin.gte.${desde}`);
+        let [ev, lb] = await Promise.all([
+            leer(COLS),
             sb.from('libro_evaluaciones').select('id, nombre, fecha, contexto_id, estado')
                 .gte('fecha', desde).lte('fecha', hasta),
         ]);
+        if (ev.error && conJornada) {        // aún sin las columnas de la jornada (KB)
+            const ev2 = await leer(COLS_BASE);
+            if (!ev2.error) { ev = ev2; conJornada = false; COLS = COLS_BASE; }
+        }
         falta = !!ev.error;
         if (!ev.error) { eventos = ev.data || []; escuchar(); }
         if (!lb.error) libro = (lb.data || []).map(x => ({
@@ -78,15 +96,19 @@
         || TIPOS.indexOf(tipo(a.tipo)) - TIPOS.indexOf(tipo(b.tipo))
         || String(a.titulo).localeCompare(String(b.titulo));
     function delDia(iso) { return eventos.filter(e => cubre(e, iso)).concat(libro.filter(e => cubre(e, iso))).sort(orden); }
-    function sinClases(iso) { return eventos.find(e => cubre(e, iso) && tipo(e.tipo).sinClases) || null; }
+    // Un día sin clases para un curso (cid) o, sin cid, el día completo (todos los cursos)
+    const afecta = (e, cid) => !Array.isArray(e.clases) || !e.clases.length ? true : cid ? e.clases.includes(cid) : false;
+    function sinClases(iso, cid) { return eventos.find(e => cubre(e, iso) && tipo(e.tipo).sinClases && afecta(e, cid)) || null; }
 
     // ── Etapa 2: un día sin clases recién anotado saca los pendientes de sus clases ──
     // Los principales van a la siguiente clase real de su curso (Pendientes.proximaClase ya salta
     // los días sin clases) y sus subpendientes con ellos. Al borrar el evento no vuelven.
-    async function moverPendientes(desde, hasta) {
+    async function moverPendientes(desde, hasta, clases) {
         if (!window.Pendientes?.proximaClase) return 0;
         try {
-            const { data: ses } = await sb.from('sesiones').select('id').gte('fecha', desde).lte('fecha', hasta);
+            let q = sb.from('sesiones').select('id').gte('fecha', desde).lte('fecha', hasta);
+            if (Array.isArray(clases) && clases.length) q = q.in('contexto_id', clases);
+            const { data: ses } = await q;
             const ids = (ses || []).map(s => s.id);
             if (!ids.length) return 0;
             const { data: pend } = await sb.from('pendientes').select('id, contexto_id')
@@ -110,12 +132,14 @@
     }
 
     // Un día sin clases que cubre la fecha (consulta directa: para el Plan, sin cargar el año)
-    async function buscarSinClases(iso) {
+    async function buscarSinClases(iso, cid) {
         if (!sb) return null;
-        const { data, error } = await sb.from('calendario_eventos').select(COLS)
+        const q = cols => sb.from('calendario_eventos').select(cols)
             .in('tipo', TIPOS.filter(t => t.sinClases).map(t => t.id))
-            .lte('fecha', iso).or(`fecha_fin.gte.${iso},fecha.eq.${iso}`).limit(1);
-        return error ? null : (data || [])[0] || null;
+            .lte('fecha', iso).or(`fecha_fin.gte.${iso},fecha.eq.${iso}`);
+        let r = await q(COLS);
+        if (r.error && COLS !== COLS_BASE) r = await q(COLS_BASE);
+        return r.error ? null : (r.data || []).find(e => afecta(e, cid || null) || (!cid && afecta(e))) || null;
     }
 
     // ── Ventana del evento ────────────────────────────────────────────────
@@ -140,6 +164,11 @@
 .calv-pie .guardar{background:#2563eb;border-color:#2563eb;color:#fff}
 .calv-pie .borrar{color:#b91c1c;border-color:transparent;background:none;padding-left:0}
 .calv-error{color:#b91c1c;font-size:.78rem;min-height:1em}
+.calv-jornada{display:flex;gap:6px}
+.calv-jornada button{font:inherit;font-size:.8rem;font-weight:600;border:1px solid #e2e8f0;background:#fff;border-radius:8px;padding:5px 12px;cursor:pointer;color:#475569}
+.calv-jornada button.activo{border:2px solid #3c3489;padding:4px 11px;color:#3c3489;background:#eeedfe}
+.calv-clases{display:flex;flex-direction:column;gap:3px;font-size:.85rem;font-weight:400;color:#1e293b}
+.calv-clases label{flex-direction:row;align-items:center;gap:6px;font-size:.85rem;font-weight:400;color:#1e293b}
 .calv [hidden]{display:none!important}`;
         document.head.appendChild(s);
     }
@@ -155,7 +184,9 @@
         fondo.innerHTML = `<div class="calv" role="dialog" aria-label="Evento">
   <div class="calv-tit">${nuevo ? 'Nuevo evento' : 'Evento'}</div>
   <div class="calv-tipos">${TIPOS.map(t => `<button type="button" data-t="${t.id}">${t.nombre}</button>`).join('')}</div>
-  <label>Título<input class="calv-titulo" maxlength="120"></label>
+  <label class="calv-l-titulo">Título<input class="calv-titulo" maxlength="120"></label>
+  <div class="calv-l-jornada"><label>Jornada</label><div class="calv-jornada"><button type="button" data-j="completa">Completa</button><button type="button" data-j="manana">Mañana</button><button type="button" data-j="tarde">Tarde</button></div></div>
+  <div class="calv-l-clases"><label>Clases que no haces ese día</label><div class="calv-clases"></div></div>
   <label class="calv-curso">Curso<select>${['<option value="">Todo el colegio</option>']
       .concat(cursos.map(c => `<option value="${c.id}">${c.texto}</option>`)).join('')}</select></label>
   <div class="calv-fechas"><label>Desde<input type="date" class="calv-desde"></label><label>Hasta<input type="date" class="calv-hasta"></label></div>
@@ -167,7 +198,21 @@
         const $ = s => fondo.querySelector(s);
         const inTit = $('.calv-titulo'), selCurso = $('.calv-curso select'), inDesde = $('.calv-desde'),
               inHasta = $('.calv-hasta'), inNota = $('.calv-nota'), err = $('.calv-error');
-        let t = d.tipo;
+        let t = d.tipo, jornada = d.jornada || 'completa';
+        const clasesSel = new Set(Array.isArray(d.clases) ? d.clases : []);
+        // Media jornada (KB): las clases de ese día, para marcar las que no se hacen
+        const pintarClases = () => {
+            const ti = tipo(t), media = ti.sinClases && t !== 'feriado' && jornada !== 'completa' && conJornada;
+            $('.calv-l-jornada').hidden = !(ti.sinClases && t !== 'feriado' && conJornada);
+            $('.calv-l-clases').hidden = !media;
+            fondo.querySelectorAll('.calv-jornada button').forEach(b => b.classList.toggle('activo', b.dataset.j === jornada));
+            if (media) {
+                const L = opc.clasesDelDia ? opc.clasesDelDia(inDesde.value) : [];
+                $('.calv-clases').innerHTML = L.length ? L.map(c => `<label><input type="checkbox" value="${c.id}"${clasesSel.has(c.id) ? ' checked' : ''}> ${c.texto}</label>`).join('')
+                    : '<span style="color:#64748b">Ese día no tiene clases en el horario.</span>';
+            }
+            $('.calv-fechas label:last-child').hidden = media;     // media jornada = un solo día
+        };
         const pintarTipo = () => {
             const ti = tipo(t);
             fondo.querySelectorAll('.calv-tipos button').forEach(b => {
@@ -178,6 +223,8 @@
                 b.style.borderColor = on ? bt.texto : '#e2e8f0';
             });
             $('.calv-curso').hidden = !!ti.sinClases;    // los días sin clases son de todo el colegio
+            $('.calv-l-titulo').hidden = !conTitulo(t);  // licencia y administrativo: sin título, con su jornada (KB)
+            pintarClases();
             inTit.placeholder = { evaluacion: 'Prueba de flauta', actividad: 'Acto de Navidad', feriado: 'Navidad',
                 licencia: 'Licencia médica', administrativo: 'Día administrativo', otro: '' }[t] || '';
         };
@@ -190,7 +237,15 @@
         inDesde.value = d.fecha || '';
         inHasta.value = d.fecha_fin || d.fecha || '';
         inNota.value = d.nota || '';
-        inDesde.addEventListener('change', () => { if (!inHasta.value || inHasta.value < inDesde.value) inHasta.value = inDesde.value; });
+        inDesde.addEventListener('change', () => { if (!inHasta.value || inHasta.value < inDesde.value) inHasta.value = inDesde.value; pintarClases(); });
+        fondo.querySelector('.calv-jornada').addEventListener('click', e => {
+            const b = e.target.closest('button[data-j]'); if (!b) return;
+            jornada = b.dataset.j; pintarClases();
+        });
+        fondo.querySelector('.calv-clases').addEventListener('change', e => {
+            if (e.target.type !== 'checkbox') return;
+            if (e.target.checked) clasesSel.add(e.target.value); else clasesSel.delete(e.target.value);
+        });
         pintarTipo();
 
         const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', teclas, true); };
@@ -209,16 +264,19 @@
             if (!inDesde.value) { err.textContent = 'Falta la fecha.'; return; }
             if (inHasta.value && inHasta.value < inDesde.value) { err.textContent = '"Hasta" no puede ser antes de "Desde".'; return; }
             const ti = tipo(t);
+            const media = ti.sinClases && t !== 'feriado' && jornada !== 'completa' && conJornada;
             const fila = {
                 tipo: t,
-                titulo: inTit.value.trim() || (ti.sinClases ? ti.nombre : ''),
+                titulo: conTitulo(t) ? inTit.value.trim() || (ti.sinClases ? ti.nombre : '') : '',
                 fecha: inDesde.value,
-                fecha_fin: inHasta.value && inHasta.value !== inDesde.value ? inHasta.value : null,
+                fecha_fin: !media && inHasta.value && inHasta.value !== inDesde.value ? inHasta.value : null,
                 contexto_id: ti.sinClases ? null : (selCurso.value || null),
                 nota: inNota.value.trim(),
                 updated_at: new Date().toISOString(),
+                ...(conJornada ? { jornada: ti.sinClases && t !== 'feriado' ? jornada : 'completa', clases: media ? [...clasesSel] : null } : {}),
             };
-            if (!fila.titulo) { err.textContent = 'Escribe un título.'; inTit.focus(); return; }
+            if (conTitulo(t) && !fila.titulo) { err.textContent = 'Escribe un título.'; inTit.focus(); return; }
+            if (media && !fila.clases.length) { err.textContent = 'Marca las clases que no haces ese día.'; return; }
             ocupado = true;
             const r = nuevo
                 ? await sb.from('calendario_eventos').insert(fila).select(COLS).single()
@@ -231,7 +289,7 @@
             eventos = eventos.filter(e => e.id !== r.data.id).concat(r.data);
             cerrar(); avisar();
             if (ti.sinClases) {
-                const n = await moverPendientes(r.data.fecha, r.data.fecha_fin || r.data.fecha);
+                const n = await moverPendientes(r.data.fecha, r.data.fecha_fin || r.data.fecha, r.data.clases);
                 if (n) mensaje(`${n} pendiente${n === 1 ? '' : 's'} de esos días se ${n === 1 ? 'movió' : 'movieron'} a la siguiente clase.`);
             }
         }
@@ -248,7 +306,7 @@
     }
 
     window.Calendario = {
-        TIPOS, tipo, conectar, cargar, delDia, sinClases, buscarSinClases, editar,
+        TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };
