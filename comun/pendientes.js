@@ -383,9 +383,9 @@
 
     // Próxima clase de un curso (hoy incluida); si aún no existe, la próxima fecha de su
     // horario (se crea la sesión). Sin horario (General, por ejemplo): sin clase.
-    // 📅 Días sin clases del Calendario (deuda JZ etapa 2): feriado, licencia y administrativo
-    // (los mismos tipos que `sinClases` en comun/calendario.js). Si la tabla falla, ninguno.
-    const TIPOS_SIN_CLASES = ['feriado', 'licencia', 'administrativo'];
+    // 📅 Días sin clases del Calendario (deuda JZ etapa 2): feriado y licencia. El administrativo NO (deuda KG): esa
+    // clase la hace un colega con la planificación del profe, así que sigue siendo "la próxima clase". Si la tabla falla, ninguno.
+    const TIPOS_SIN_CLASES = ['feriado', 'licencia'];
     // Media jornada (KB): `clases` = los cursos sin clase ese día (null = todos)
     async function diasSinClases(minimo, cid) {
         try {

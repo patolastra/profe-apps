@@ -23,7 +23,7 @@
     <script src="../comun/editor-bloques.js"></script>
     <script src="../comun/emojis.js"></script>
     <link rel="stylesheet" href="../comun/pendientes.css">
-    <script src="../comun/pendientes.js"></script>
+    <script src="../comun/pendientes.js?v=kg"></script>
     <link rel="stylesheet" href="../comun/apoderados.css">
     <script src="../comun/apoderados.js"></script>
     <link rel="stylesheet" href="../comun/mensajes.css">
@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=kf"></script>
+    <script src="../comun/calendario.js?v=kg"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
     <link rel="stylesheet" href="../comun/cuaderno.css">
@@ -229,6 +229,8 @@
             white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 320px; margin-left: 10px;
         }
         #hdr-sin-clases[hidden] { display: none; }
+        #hdr-sin-clases.rz { cursor: pointer; }
+        .cal-rz { flex: 0 0 auto; font-size: 0.72rem; line-height: 1; }   /* KG: clase del administrativo con link activo */
 
         /* ── LAYOUT ── */
         #main { max-width: 960px; margin: 0 auto; padding: 20px 16px 110px; }
@@ -1614,7 +1616,7 @@
     <div id="hdr-ses">
         <div class="hdr-ses-left">
             <span id="hdr-ses-titulo"></span>
-            <span id="hdr-sin-clases" hidden></span>
+            <span id="hdr-sin-clases" hidden onclick="if (this.classList.contains('rz')) abrirReemplazo(sesionActual?.id, document.getElementById('hdr-ses-titulo').textContent)"></span>
             <span id="sync-label"></span>
         </div>
         <div class="hdr-ses-mid">
@@ -1883,6 +1885,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         Calendario.conectar(sb);          // 📅 eventos del calendario (JZ)
         Calendario.alCambiar(renderCalSemanas);
         Calendario.cargar(`${CAL_ANIO}-01-01`, `${CAL_ANIO}-12-31`).then(renderCalSemanas);
+        cargarReemplazos().then(renderCalSemanas);   // 🔗 clases con link de reemplazo activo (KG)
         cargarPendientesDashboard();      // Etapa 4B: panel de pendientes en #dash-pend
         await asignarPendientesHuerfanos();
         setStatus('');
@@ -2225,6 +2228,15 @@ function calClasesDelDia(iso) {
 const calOpc = { cursos: calCursos, clasesDelDia: calClasesDelDia, alGuardar: (ev, nuevo) => { if (nuevo) ofrecerReemplazos(ev); } };
 function calNuevoEvento(fecha) { Calendario.editar({ fecha }, calOpc); }
 
+// 🔗 Links de reemplazo activos, "contexto|fecha" (KG: el Calendario los marca en las clases del administrativo)
+var calReemplazos = new Set();
+async function cargarReemplazos() {
+    try {
+        const { data } = await sb.from('plan_cards').select('sesiones!inner(fecha, contexto_id)').eq('titulo', '@reemplazo')
+            .gte('sesiones.fecha', `${CAL_ANIO}-01-01`);
+        calReemplazos = new Set((data || []).map(r => r.sesiones && r.sesiones.contexto_id + '|' + r.sesiones.fecha).filter(Boolean));
+    } catch (_) {}
+}
 // ── 🔗 Clase de reemplazo (deuda KF) ──
 // La nota para el colega es una fila de plan_cards con título reservado "@reemplazo" (orden −2): mientras exista, el link
 // REEMPLAZO/?s=<sesión> funciona (solo el día de la clase). Quitarla lo apaga. No es actividad (no se ve en el Plan).
@@ -2249,6 +2261,7 @@ async function abrirReemplazo(sesionId, titulo) {
     async function cerrar() {
         if (timer) { clearTimeout(timer); timer = null; if (fila) await guardar(); }
         m.remove(); document.removeEventListener('keydown', teclas, true);
+        cargarReemplazos().then(() => { try { renderCalSemanas(); } catch (_) {} });   // 🔗 en el Calendario (KG)
     }
     document.addEventListener('keydown', teclas, true);
     m.addEventListener('mousedown', e => { if (e.target === m) cerrar(); });
@@ -2399,14 +2412,23 @@ function calPonerEventos(celda, dStr, cids = [], antesDe = null) {
 function calChipClase(h, dStr, info, corto) {
     const ctx = contextos[h.contexto_id];
     if (!ctx) return null;
-    const sc = Calendario.sinClases(dStr, h.contexto_id);     // también media jornada (KB)
+    const sc0 = Calendario.sinClases(dStr, h.contexto_id);    // también media jornada (KB)
+    const rz = !!(sc0 && Calendario.tipo(sc0.tipo).reemplazo);   // KG: administrativo = la clase la hace un colega
+    const sc = rz ? null : sc0;
     const chip = document.createElement('div');
     chip.className = 'cal-clase' + (sc ? ' sin-clases' : '');
     const nom = document.createElement('span');
     nom.className = 'cal-clase-nom';
     nom.textContent = corto && typeof ctxMinimo === 'function' ? ctxMinimo(ctx.nombre) : ctxDisplay(ctx.nombre);
     chip.appendChild(nom);
-    chip.title = ctxNombreVisible(ctx.nombre) + (sc ? ' · sin clases (' + Calendario.texto(sc) + ')' : '');
+    chip.title = ctxNombreVisible(ctx.nombre) + (sc ? ' · sin clases (' + Calendario.texto(sc) + ')' : '')
+        + (rz ? ' · clase de reemplazo' + (calReemplazos.has(h.contexto_id + '|' + dStr) ? ' (link activo)' : ' (sin link)') : '');
+    if (rz && calReemplazos.has(h.contexto_id + '|' + dStr)) {
+        const l = document.createElement('span');
+        l.className = 'cal-rz';
+        l.textContent = '🔗';
+        chip.appendChild(l);
+    }
     // E = evaluación ese día (KB, opción A del PO): al pasar el mouse dice cuál; clic abre el Libro o la edita
     const ev = info?.evals?.get(h.contexto_id) || [];
     if (ev.length) {
@@ -2792,8 +2814,10 @@ async function marcarSinClases(fechaStr, cid) {
     if (!e || el.dataset.turno !== turno) return;   // ya se abrió otra clase
     const t = Calendario.tipo(e.tipo);
     const tx = Calendario.texto(e);   // KB: "Administrativo (mañana)", "Navidad" — sin repetir el tipo
-    el.textContent = 'Sin clases · ' + (tx.startsWith(t.nombre) ? tx : t.nombre + ': ' + tx);
-    el.title = el.textContent + (e.nota ? '\n' + e.nota : '');
+    // KG: el administrativo es una clase que hace un colega; el aviso abre la ventana 🔗 de reemplazo
+    el.classList.toggle('rz', !!t.reemplazo);
+    el.textContent = t.reemplazo ? tx + ' · clase de reemplazo' : 'Sin clases · ' + (tx.startsWith(t.nombre) ? tx : t.nombre + ': ' + tx);
+    el.title = el.textContent + (t.reemplazo ? '\nClic: preparar el link para el colega' : '') + (e.nota ? '\n' + e.nota : '');
     el.style.background = t.fondo; el.style.color = t.texto; el.style.borderColor = t.borde;
     el.hidden = false;
 }

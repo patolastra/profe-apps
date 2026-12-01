@@ -10,7 +10,8 @@
 //   await Calendario.cargar('2026-01-01', '2026-12-31')
 //   Calendario.delDia('2026-12-08')      → [evento…] (los del Libro con libro: true)
 //   Calendario.sinClases('2026-12-08')   → el evento que deja el día sin clases, o null
-//   Calendario.tipo('feriado')           → { id, nombre, fondo, texto, borde, sinClases }
+//   Calendario.tipo('feriado')           → { id, nombre, fondo, texto, borde, sinClases, reemplazo }
+//                                          reemplazo (KG): el administrativo; el día se pinta, pero la clase existe (la hace un colega)
 //   Calendario.sinClases('2026-12-08', cid) → el evento que deja sin clases a ese curso ese día (media jornada: solo
 //                                           los cursos marcados en `clases`; sin cid: solo un día completo)
 //   Calendario.texto(evento)             → "Navidad" · "Administrativo (mañana)" · "Licencia"
@@ -25,7 +26,7 @@
         { id: 'actividad',      nombre: 'Actividad',      fondo: '#e1f5ee', texto: '#085041', borde: '#9fe1cb' },
         { id: 'feriado',        nombre: 'Feriado',        fondo: '#fcebeb', texto: '#791f1f', borde: '#f7c1c1', sinClases: true },
         { id: 'licencia',       nombre: 'Licencia',       fondo: '#faeeda', texto: '#633806', borde: '#fac775', sinClases: true },
-        { id: 'administrativo', nombre: 'Administrativo', fondo: '#eeedfe', texto: '#3c3489', borde: '#cecbf6', sinClases: true },
+        { id: 'administrativo', nombre: 'Administrativo', fondo: '#eeedfe', texto: '#3c3489', borde: '#cecbf6', sinClases: true, reemplazo: true },   // KG: la clase la hace un colega (no se saltan pendientes)
         { id: 'otro',           nombre: 'Otro',           fondo: '#f1efe8', texto: '#444441', borde: '#d3d1c7' },
     ];
     const tipo = id => TIPOS.find(t => t.id === id) || TIPOS[TIPOS.length - 1];
@@ -291,7 +292,7 @@
             eventos = eventos.filter(e => e.id !== r.data.id).concat(r.data);
             cerrar(); avisar();
             if (opc.alGuardar) try { opc.alGuardar(r.data, nuevo); } catch (_) {}   // 🔗 reemplazos (KF)
-            if (ti.sinClases) {
+            if (ti.sinClases && !ti.reemplazo) {   // KG: el administrativo se entrega planificado: sus pendientes se quedan
                 const n = await moverPendientes(r.data.fecha, r.data.fecha_fin || r.data.fecha, r.data.clases);
                 if (n) mensaje(`${n} pendiente${n === 1 ? '' : 's'} de esos días se ${n === 1 ? 'movió' : 'movieron'} a la siguiente clase.`);
             }
