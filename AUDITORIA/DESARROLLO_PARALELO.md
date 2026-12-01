@@ -11291,8 +11291,8 @@ a HV/HW.*
   al cerrarla vuelve la lista.
 - **Entrenador del colega (PO 30/11, "para este modo esconder"):** `REPERTORIO/?mini=1&reemplazo=1` (body.reemplazo)
   oculta 📋 Ficha, ⟳ Loops, 🎤 Karaoke, Sync, Editar, 🔎 buscar letra, 🎵 Marcar 2ª voz, ⌨ Atajos y su ✕ propio, y
-  bloquea sus funciones y la edición de un verso con clic derecho. Quedan: Ver en YouTube, 🌙, Pitch, 🎸 Bajo, 📖
-  Lectura, Letra (esconder), Scroll / Diapositiva, reproducir, saltos y volumen (los versos coloreados quedan solo en
-  ese equipo). Esc dentro del Entrenador vuelve al plan. Probado: la barra solo muestra esos botones; Editar, Sync y
+  bloquea sus funciones y la edición de un verso con clic derecho; tampoco Pitch, 🎸 Bajo, 🌙 modo oscuro ni colorear
+  versos (PO 30/11). Quedan: Ver en YouTube, 📖 Lectura, Letra (esconder), Scroll / Diapositiva, reproducir, saltos y
+  volumen. Esc dentro del Entrenador vuelve al plan. Probado: la barra solo muestra esos botones; Editar, Sync y
   clic derecho no hacen nada.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
