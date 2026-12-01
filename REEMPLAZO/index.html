@@ -48,6 +48,13 @@
     .canc-art { display: block; font-size: .84rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .canc-abrir { display: flex; align-items: center; justify-content: center; gap: 6px; height: 34px; border-radius: 8px; background: #534ab7; color: #fff; font-weight: 700; font-size: .92rem; }
     .canc:hover { border-color: #534ab7; }
+    /* 🧩 Partes de una melodía de metalófono (KM): debajo de su card, cada una abre el Metalófono en esa parte */
+    .canc-grupo { display: flex; flex-direction: column; gap: 8px; max-width: 100%; }
+    .partes { display: flex; flex-wrap: wrap; gap: 6px; max-width: 760px; }
+    .parte { font: inherit; font-size: .92rem; font-weight: 600; padding: 6px 12px; border-radius: 999px; cursor: pointer;
+        border: 1.5px solid #afa9ec; background: #f5f3ff; color: #3c3489; }
+    .parte:hover { border-color: #534ab7; background: #eeedfe; }
+    .parte small { font-weight: 500; color: #6b65b8; }
     .canc:hover .canc-abrir { background: #3c3489; }
     /* En un grupo (opción B, PO 30/11): la canción como franja a todo el ancho */
     .grupo .fila-canc { flex-direction: column; gap: 8px; }
@@ -262,12 +269,26 @@ async function cargarExtras(ses, ctxNombre, acts) {
     if (cards.some(c => (Array.isArray(c.grupos) && c.grupos.length) || c.evaluacion_id))
         tareas.push(PedidosCancion.pendientesDeGrupos(sb, ses.contexto_id).then(ps => { d.pedidas = ps; }).catch(() => {}));
     await Promise.all(tareas);
+    // 🧩 Partes de las melodías del Editor vinculadas (KM): del mismo archivo público que lee el Metalófono
+    const mels = [...d.recursos.values()].filter(r => r.tipo === 'melodia');
+    d.partes = new Map();
+    await Promise.all(mels.map(r => fetch(`${PUB}melodia/${encodeURIComponent(r.id)}.json?t=${Date.now()}`, { cache: 'no-store' })
+        .then(x => x.ok ? x.json() : null).then(f => {
+            const L = (f?.secciones || []).filter(x => Number.isFinite(x.compas) && x.compas >= 1).sort((a, b) => a.compas - b.compas);
+            const ids = L.map((x, i) => String(x.id || x.nombre || i));
+            const ig = f?.iguales || {};
+            d.partes.set(r.id, L.map((x, i) => {
+                const k = ig[ids[i]] != null ? ids.indexOf(String(ig[ids[i]])) : -1;
+                return { nombre: String(x.nombre || 'Parte'), igual: k >= 0 && k !== i ? String(L[k].nombre || 'Parte') : '' };
+            }));
+        }).catch(() => {})));
     // Canciones que solo aparecen en los grupos de una evaluación
     const faltan = [...new Set([...d.evals.values()].flat().flatMap(g => g.tipicos.map(x => x.cancion_id)).filter(id => id && !d.canciones.has(id)))];
     if (faltan.length) { const r = await sb.from('repertorio_canciones').select('id, nombre, artista').in('id', faltan); (r.data || []).forEach(c => d.canciones.set(c.id, c)); }
     return d;
 }
 
+const PUB = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
 const pedidaHTML = x => `<span class="pedida">🙋 Pedida: ${esc([x.nombre, x.artista].filter(Boolean).join(' - '))}</span>`;
 
 function botonCancion(x, d) {
@@ -288,9 +309,13 @@ function botonCancion(x, d) {
         : r?.tipo === 'ritmo' ? { ico: '🥁', pal: ' Ritmo', abrir: '▶ Abrir ritmo' }
         : { ico: '🎵', pal: ' Canción', abrir: '▶ Abrir canción' };
     const sub = asset ? [(r.etiqueta || '').trim(), c.artista || ''].filter(Boolean).join(' · ') : (c.artista || '');
-    return `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" title="${esc(c.nombre)}${sub ? ' · ' + esc(sub) : ''}">
+    const card = `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" title="${esc(c.nombre)}${sub ? ' · ' + esc(sub) : ''}">
         <span><span class="canc-tipo"><span class="canc-ico">${tipo.ico}</span><span class="canc-pal">${tipo.pal}</span></span><span class="canc-txt"><span class="canc-nom">${esc(c.nombre)}</span><span class="canc-art">${esc(sub)}</span></span></span>
         <span class="canc-abrir">${tipo.abrir}</span></button>`;
+    const partes = metal && d.partes?.get(asset) || [];
+    if (!partes.length) return card;
+    return `<div class="canc-grupo">${card}<div class="partes">${partes.map((x, i) =>
+        `<button class="parte" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" data-parte="${i}" title="Abrir el metalófono en ${esc(x.nombre)}">🔁 ${esc(x.nombre)}${x.igual ? ` <small>= ${esc(x.igual)}</small>` : ''}</button>`).join('')}</div></div>`;
 }
 
 function gruposHTML(card, d) {
@@ -366,12 +391,12 @@ $lista.addEventListener('click', e => {
     const c = e.target.closest('.canc'); if (!c) return;
     abrirCancion(c.dataset.cid, c.dataset.asset, true);
 });
-function abrirCancion(cid, asset, deLista) {
+function abrirCancion(cid, asset, deLista, parte) {
     soltarFoco();
     desdeLista = !!deLista;
     $capa.classList.remove('lista');
     $volver.textContent = desdeLista ? '← Volver a las canciones' : '← Volver al plan';
-    $appF.src = `../REPERTORIO/index.html?mini=1&reemplazo=1&cancion=${encodeURIComponent(cid)}${asset ? '&asset=' + encodeURIComponent(asset) : ''}`;
+    $appF.src = `../REPERTORIO/index.html?mini=1&reemplazo=1&cancion=${encodeURIComponent(cid)}${asset ? '&asset=' + encodeURIComponent(asset) : ''}${asset && parte != null ? '&parte=' + parte : ''}`;
     $capa.classList.add('on', 'app'); pantallaCompleta();
 }
 function cerrar() {
@@ -388,6 +413,7 @@ function cerrar() {
 }
 $app.addEventListener('click', e => {
     const m = e.target.closest('.mini'); if (m) { abrirDiapo(+m.dataset.i); return; }
+    const pt = e.target.closest('.parte'); if (pt) { abrirCancion(pt.dataset.cid, pt.dataset.asset, false, pt.dataset.parte); return; }
     const c = e.target.closest('.canc');
     if (c) { if (c.dataset.rep) abrirLista(); else abrirCancion(c.dataset.cid, c.dataset.asset); return; }
     const pb = e.target.closest('.pedir');
