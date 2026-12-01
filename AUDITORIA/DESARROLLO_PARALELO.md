@@ -11388,3 +11388,11 @@ a HV/HW.*
 - **Probado (30/11, escrituras interceptadas):** Sexto 1/12: el selector ofrece 19 canciones y guarda `{ repertorio: true }`;
   el botón abre la sesión del curso. Página del colega: lista de 19 canciones, A Tu Lado se abre y vuelve a la lista, y
   de la lista al plan.
+
+### KL. Página del colega: melodía de metalófono vinculada — HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** Quinto 1/12, actividad "Melodía: Tetris" con su melodía del Editor vinculada: el colega
+  la veía como "Canción" y "Abrir canción" mostraba la letra (vacía), no el metalófono.
+- **Hecho (30/11):** `REEMPLAZO`: una melodía del Editor para metalófono (o un MIDI de metalófono) se muestra como
+  "Metalófono" (dibujo `Iconos.metal`) con "▶ Abrir metalófono" y abre el Entrenador en ese recurso (`&asset=`);
+  un ritmo, como "🥁 Ritmo". Sin cambios en Supabase.
+- **Probado (30/11):** Quinto 1/12 en vista previa: la card dice Metalófono y abre el Metalófono de Tetris listo para tocar.

@@ -19,6 +19,7 @@
 <script src="../supabase/contextos.js"></script>
 <script src="../comun/asistencia.js"></script>
 <script src="../comun/pedidos-cancion.js?v=kh"></script>
+<script src="../comun/iconos.js?v=jr"></script>
 <link rel="stylesheet" href="../comun/diapo.css">
 <script src="../comun/diapo.js"></script>
 <link rel="stylesheet" href="../comun/editor-bloques.css">
@@ -236,7 +237,7 @@ async function cargarExtras(ses, ctxNombre, acts) {
         }).catch(() => {}));
     if (cids.length) tareas.push(sb.from('repertorio_canciones').select('id, nombre, artista').in('id', cids)
         .then(r => (r.data || []).forEach(c => d.canciones.set(c.id, c))));
-    if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo').in('id', aids)
+    if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo, etiqueta').in('id', aids)
         .then(r => (r.data || []).forEach(a => d.recursos.set(a.id, a))));
     if (conPropios) tareas.push(Asistencia.poblacion({ sesionId: ses.id, ctxNombre, anio: String(ses.fecha).slice(0, 4), fecha: ses.fecha })
         .then(lista => {
@@ -280,10 +281,16 @@ function botonCancion(x, d) {
     const c = d.canciones.get(x.cancion_id);
     if (!c) return '';
     const r = x.asset_id && d.recursos.get(x.asset_id);
-    const asset = r && ['metalofono', 'ritmo'].includes(r.tipo) ? x.asset_id : '';   // lo demás: la letra de la canción
-    return `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" title="${esc(c.nombre)}${c.artista ? ' · ' + esc(c.artista) : ''}">
-        <span><span class="canc-tipo"><span class="canc-ico">🎵</span><span class="canc-pal"> Canción</span></span><span class="canc-txt"><span class="canc-nom">${esc(c.nombre)}</span><span class="canc-art">${esc(c.artista || '')}</span></span></span>
-        <span class="canc-abrir">▶ Abrir canción</span></button>`;
+    // Melodía para metalófono (la del Editor o un MIDI) y ritmo: el Entrenador abre ese recurso (KL); lo demás, la letra
+    const metal = !!r && (r.tipo === 'metalofono' || (r.tipo === 'melodia' && x.inst !== 'piano'));
+    const asset = metal || r?.tipo === 'ritmo' ? x.asset_id : '';
+    const tipo = metal ? { ico: Iconos.metal, pal: ' Metalófono', abrir: '▶ Abrir metalófono' }
+        : r?.tipo === 'ritmo' ? { ico: '🥁', pal: ' Ritmo', abrir: '▶ Abrir ritmo' }
+        : { ico: '🎵', pal: ' Canción', abrir: '▶ Abrir canción' };
+    const sub = asset ? [(r.etiqueta || '').trim(), c.artista || ''].filter(Boolean).join(' · ') : (c.artista || '');
+    return `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" title="${esc(c.nombre)}${sub ? ' · ' + esc(sub) : ''}">
+        <span><span class="canc-tipo"><span class="canc-ico">${tipo.ico}</span><span class="canc-pal">${tipo.pal}</span></span><span class="canc-txt"><span class="canc-nom">${esc(c.nombre)}</span><span class="canc-art">${esc(sub)}</span></span></span>
+        <span class="canc-abrir">${tipo.abrir}</span></button>`;
 }
 
 function gruposHTML(card, d) {
