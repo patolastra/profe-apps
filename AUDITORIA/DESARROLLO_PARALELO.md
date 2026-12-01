@@ -11308,7 +11308,7 @@ a HV/HW.*
   los grupos sigue la card 240 × 128.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
 
-### KG. 📅 Día administrativo = clase con reemplazo — HECHA (falta el SQL del PO) (2026-11-30)
+### KG. 📅 Día administrativo = clase con reemplazo — HECHA (2026-11-30)
 - **Necesidad (PO, 30/11):** al marcar un día administrativo, los pendientes de esas clases se iban a la clase
   siguiente; pero el administrativo se pide con anticipación y se **entrega planificado** (lo hace un colega). La
   licencia no: nadie planea enfermarse.
@@ -11322,7 +11322,8 @@ a HV/HW.*
   las 5 páginas que lo cargan; el celular lo encuentra igual sin señal, `ignoreSearch`). `PORTAL`: en el Calendario las
   clases del administrativo se ven normales (sin cursiva) con 🔗 si su link está activo (`calReemplazos`, se relee al
   cerrar la ventana 🔗); el aviso del Plan dice "Administrativo · clase de reemplazo" y con clic abre la ventana 🔗.
-  `supabase/calendario_administrativo.sql`: el traspaso del jueves deja de saltar el administrativo (**lo corre el PO**).
+  `supabase/calendario_administrativo.sql`: el traspaso del jueves deja de saltar el administrativo (**corrido por el PO
+  el 30/11**). Falta: el PO revisa a mano los pendientes de Sexto y Quinto movidos antes del administrativo del 1/12.
 - **Probado (30/11):** martes 1/12 (administrativo): Enlaces, Sexto, Recreo y Quinto sin cursiva, Sexto con 🔗 (link
   simulado); `Pendientes.proximaClase(Sexto, desde 1/12)` → 1/12 (antes 8/12); Plan de Sexto 1/12 con el aviso nuevo,
   que abre la ventana de reemplazo de esa clase.
