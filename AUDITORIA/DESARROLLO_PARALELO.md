@@ -11416,3 +11416,18 @@ a HV/HW.*
   "🎯 Práctica nota por nota" (melodía sin ritmo; "■ Salir de la práctica" mientras dura). El profe no cambia.
 - **Probado (1/12):** Quinto 1/12, Tetris Parte 1 desde la página del colega: barra sin esos botones, ▶ REPRODUCIR
   a la vista, la práctica entra directo en la parte elegida (0/7) y sale con el mismo botón.
+
+### KO. ⏱ Entrenador de velocidad para el colega — HECHA (2026-12-01)
+- **Necesidad (PO, 1/12):** simplificar la experiencia del colega: un Entrenador de velocidad con valores que fija el profe.
+- **Decidido (PO, 1/12):** los valores (desde / hasta, en BPM) se fijan **en el Plan, por actividad**, en la melodía de
+  metalófono vinculada. Prendido: parte en "desde", sube 5 por vuelta hasta "hasta", **repite 2 veces al máximo y se
+  detiene**. Apagado: hay control de velocidad, pero no sube ni baja sola.
+- **Hecho (1/12):** `plan_cards.canciones[]` admite `vel: { desde, hasta }` (sin cambios en Supabase). `PORTAL`: botón ⏱ en
+  la melodía de metalófono de la actividad (al pasar el mouse; con valores queda a la vista "⏱ 90→130") y ventanita
+  Desde / hasta · Guardar / Quitar. `REEMPLAZO` → `&vel=<desde>-<hasta>` al Entrenador → `abrirMetalofono` al Metalófono.
+  `METAL21` (`?colega=1&vel=`): el +5 pasa a "⏱ Entrenador de velocidad" sin "hasta" editable; sin `vel` no aparece.
+- **Probado (1/12):** Plan de Quinto 1/12 (escritura interceptada): guarda `vel` y el botón muestra "⏱ 90→130".
+  Metalófono del colega con 200-210: 200 → 205 → 210, dos vueltas a 210 y se detiene, vuelve a la velocidad de antes.
+- **PENDIENTE (deuda KO-2, pedida por el PO):** "2 vueltas al máximo y se detiene" debe pasar también a las otras
+  instancias donde la velocidad sube sola (🔁 +5 del Metalófono del profe y de la Biblioteca, versión estudiante,
+  Metrónomo de Ritmos, Piano, Cajón…), que hoy siguen repitiendo al máximo sin detenerse.

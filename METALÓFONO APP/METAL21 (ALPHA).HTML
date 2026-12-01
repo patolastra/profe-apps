@@ -359,6 +359,8 @@
         html.colega #btn-llegada, html.colega #sel-igual, html.colega #btn-cambiar-cifrado, html.colega #colores-wrap,
         html.colega #btn-practice-wrap, html.colega #btn-nuevo-midi, html.colega #sel-hasta, html.colega #fullscreen-group { display: none !important; }
         html.colega #btn-alumno-practica { display: revert; }
+        html.colega #repetir-tope-wrap { display: none !important; }
+        html.colega:not(.con-vel) #repetir-wrap { display: none !important; }
         html.colega #btn-alumno-practica.on { background: var(--orange); color: #fff; }
         html.modo-alumno #btn-nuevo-midi,
         html.modo-alumno #btn-practice-wrap,
@@ -736,8 +738,15 @@
         let countingIn = false;
 
         // Repetir +5 (deuda AF n°1, solo modo profesor): preferencia y tope persistidos.
-        let repetirOn = window.MEL_ARREGLO ? true : !MODO_ALUMNO && localStorage.getItem('metal_repetir') === 'true';   // HT: siempre en bucle
+        let repetirOn = window.MEL_ARREGLO ? true : !MODO_ALUMNO && !COLEGA && localStorage.getItem('metal_repetir') === 'true';   // HT: siempre en bucle
         let repetirTope = parseInt(localStorage.getItem('metal_repetir_tope')) || 140;
+        // ⏱ Entrenador de velocidad del colega (KO): ?vel=<desde>-<hasta> (lo fija el profe en el Plan). Prendido, parte en
+        // "desde", sube 5 por vuelta hasta "hasta", da 2 vueltas ahí y se detiene; apagado, la velocidad no cambia sola.
+        const VEL_COLEGA = (() => { const m = COLEGA && (new URLSearchParams(location.search).get('vel') || '').match(/^(\d+)-(\d+)$/);
+            return m ? { desde: +m[1], hasta: +m[2] } : null; })();
+        if (VEL_COLEGA) { repetirTope = VEL_COLEGA.hasta; document.documentElement.classList.add('con-vel'); }
+        const velColega = () => !!(VEL_COLEGA && repetirOn);
+        let vueltasAlTope = 0;
         let bpmInicial = null;   // velocidad con que se partió; se recupera al detener
         let playSeq = 0;         // cada reproducción tiene su número (evita detener una nueva con un aviso viejo)
 
@@ -924,7 +933,10 @@
             isPlaying = true;
             btnPlay.innerText = "⏹ DETENER";
             Tone.Transport.stop(); Tone.Transport.cancel();
-            bpmInicial = globalBPM;
+            const previa = globalBPM;
+            if (velColega()) updateInterfaceBPM(VEL_COLEGA.desde);   // KO: parte en "desde"; al detener vuelve a la de antes
+            vueltasAlTope = 0;
+            bpmInicial = previa;
             playSeq++;
 
             if (preroll > 0) agendarPrecuenta(compas);
@@ -991,6 +1003,11 @@
             // La vuelta siguiente se agenda recién cuando empieza ésta (nunca todas de una vez).
             Tone.Transport.scheduleOnce(() => {
                 if (!isPlaying) return;
+                if (velColega() && globalBPM >= repetirTope && ++vueltasAlTope >= 2) {   // KO: 2 vueltas al máximo y se detiene
+                    const seq = playSeq;
+                    Tone.Transport.scheduleOnce((t2) => alTiempo(t2, () => { if (seq === playSeq && isPlaying) stopAudio(); }), fin + "i");
+                    return;
+                }
                 if (compas) agendarPrecuenta(compas, fin);
                 agendarVuelta(fin + pre, vuelta + 1);
             }, inicio + "i");
@@ -1079,9 +1096,10 @@
         const btnRepetir = document.getElementById('btn-repetir');
         const repetirTopeInput = document.getElementById('repetir-tope');
         function renderRepetir() { btnRepetir.classList.toggle('on', repetirOn); repetirTopeInput.value = repetirTope; }
+        if (COLEGA) { btnRepetir.textContent = '⏱ Entrenador de velocidad'; btnRepetir.title = VEL_COLEGA ? `Sube 5 BPM por vuelta, de ${VEL_COLEGA.desde} a ${VEL_COLEGA.hasta}; da 2 vueltas a ${VEL_COLEGA.hasta} y se detiene` : ''; }
         btnRepetir.onclick = () => {
             repetirOn = !repetirOn;
-            localStorage.setItem('metal_repetir', repetirOn ? 'true' : 'false');
+            if (!COLEGA) localStorage.setItem('metal_repetir', repetirOn ? 'true' : 'false');
             renderRepetir();
             if (isPlaying) stopAudio();   // el cambio aplica desde la próxima reproducción
         };
