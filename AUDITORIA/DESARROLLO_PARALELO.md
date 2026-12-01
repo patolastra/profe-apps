@@ -11406,3 +11406,13 @@ a HV/HW.*
   `?parte=<i>` elige esa parte al cargar, una sola vez (aditivo, autorizado por el PO). Sin cambios en Supabase.
 - **Probado (1/12):** Quinto 1/12 en vista previa: Tetris con Parte 1…6 (Parte 6 = Parte 3); Parte 2 abre el
   Metalófono con "Parte 2" elegida y lista para tocar.
+
+### KN. Metalófono del colega de reemplazo — HECHA (2026-12-01)
+- **Necesidad (PO, 1/12):** el Metalófono que abre el colega tenía cosas que no son para él.
+- **Decidido (PO, 1/12):** fuera 🔚 Llegada y ＝ Igual (cambian la melodía guardada), la ✕ de arriba (repite "Volver
+  al plan"), 🔤 Cifrado y 🎨 Colores; el Modo Práctica solo nota por nota y directo (un clic entra y sale).
+- **Hecho (1/12):** `REPERTORIO`: con `reemplazo=1`, sin `#metal-btn-cerrar` y el Metalófono se abre con `&colega=1`.
+  `METAL21`: `?colega=1` (modo profesor) oculta Llegada, Igual, Cifrado, Colores, Modo Práctica y Nuevo MIDI, y muestra
+  "🎯 Práctica nota por nota" (melodía sin ritmo; "■ Salir de la práctica" mientras dura). El profe no cambia.
+- **Probado (1/12):** Quinto 1/12, Tetris Parte 1 desde la página del colega: barra sin esos botones, ▶ REPRODUCIR
+  a la vista, la práctica entra directo en la parte elegida (0/7) y sale con el mismo botón.
