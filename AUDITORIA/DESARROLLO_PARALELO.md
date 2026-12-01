@@ -11299,6 +11299,10 @@ a HV/HW.*
   teclado y Espacio lo volvía a apretar (recargaba el Entrenador). Ahora al abrir una canción o diapositiva el botón
   suelta el teclado, el Entrenador lo toma al cargar y una tecla que llegue a la página va al Entrenador (Espacio =
   reproducir / pausar). Probado: Espacio reproduce (2,7 s) sin recargar.
+- **Ajustes (PO 30/11):** con una canción abierta, arriba una franja con "← Volver al plan" y el Entrenador debajo (la ✕
+  tapaba su botón Scroll); el grupo con sus integrantes en la misma línea; la canción como card de tamaño fijo
+  (240 × 128) con "🎵 Canción", nombre, artista y el botón "▶ Abrir canción" (opción B elegida por el PO entre tres
+  dibujadas). Probado: tres cards 240 × 128 en 8° (19/11); la franja no tapa la barra del Entrenador.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
 
 ### KG. 📅 Día administrativo = clase con reemplazo — HECHA (falta el SQL del PO) (2026-11-30)
