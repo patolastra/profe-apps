@@ -11296,3 +11296,22 @@ a HV/HW.*
   volumen. Esc dentro del Entrenador vuelve al plan. Probado: la barra solo muestra esos botones; Editar, Sync y
   clic derecho no hacen nada.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
+
+### KG. 📅 Día administrativo = clase con reemplazo — HECHA (falta el SQL del PO) (2026-11-30)
+- **Necesidad (PO, 30/11):** al marcar un día administrativo, los pendientes de esas clases se iban a la clase
+  siguiente; pero el administrativo se pide con anticipación y se **entrega planificado** (lo hace un colega). La
+  licencia no: nadie planea enfermarse.
+- **Decidido (PO, 30/11):** el administrativo cuenta como clase con reemplazo: (1) es "la próxima clase" para los
+  pendientes y para el traspaso del jueves; (2) al anotarlo no se mueven pendientes (solo se ofrecen los links 🔗);
+  (3) el Plan dice "Administrativo · clase de reemplazo" y abre la ventana 🔗; (4) en el Calendario el día sigue gris,
+  pero sus clases se ven normales y con 🔗 si el link está activo; (5) SQL del traspaso para que lo corra el PO.
+  Feriado y licencia, como antes. Lo ya movido del martes 1/12 no vuelve solo.
+- **Hecho (30/11):** `comun/calendario.js`: el administrativo lleva `reemplazo: true` (el día se sigue pintando) y al
+  guardarlo ya no mueve pendientes. `comun/pendientes.js`: `proximaClase` salta solo feriado y licencia (`?v=kg` en
+  las 5 páginas que lo cargan; el celular lo encuentra igual sin señal, `ignoreSearch`). `PORTAL`: en el Calendario las
+  clases del administrativo se ven normales (sin cursiva) con 🔗 si su link está activo (`calReemplazos`, se relee al
+  cerrar la ventana 🔗); el aviso del Plan dice "Administrativo · clase de reemplazo" y con clic abre la ventana 🔗.
+  `supabase/calendario_administrativo.sql`: el traspaso del jueves deja de saltar el administrativo (**lo corre el PO**).
+- **Probado (30/11):** martes 1/12 (administrativo): Enlaces, Sexto, Recreo y Quinto sin cursiva, Sexto con 🔗 (link
+  simulado); `Pendientes.proximaClase(Sexto, desde 1/12)` → 1/12 (antes 8/12); Plan de Sexto 1/12 con el aviso nuevo,
+  que abre la ventana de reemplazo de esa clase.
