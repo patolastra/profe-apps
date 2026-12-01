@@ -11326,3 +11326,27 @@ a HV/HW.*
 - **Probado (30/11):** martes 1/12 (administrativo): Enlaces, Sexto, Recreo y Quinto sin cursiva, Sexto con 🔗 (link
   simulado); `Pendientes.proximaClase(Sexto, desde 1/12)` → 1/12 (antes 8/12); Plan de Sexto 1/12 con el aviso nuevo,
   que abre la ventana de reemplazo de esa clase.
+
+### KH. 🙋 Anotar la canción que pidió un grupo — HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** en la clase de reemplazo (y en la propia), un grupo pide una canción que no está; quien
+  hace la clase la anota ahí mismo, en el grupo.
+- **Decidido (PO, 30/11):** el botón sale en **todos los grupos** (página del colega y grupos del Plan del profe, en el
+  Plan y en la vista de clase); se anotan **canción y artista** (el grupo y sus integrantes quedan como "quién la
+  pidió"); al **cargarla** en la Biblioteca (página de pedidos) **se suma sola al repertorio de ese grupo** en esa
+  actividad, además de la sesión del curso.
+- **Auditoría (30/11):** los pedidos de un curso viven en `repertorio_sesiones_entrenamiento.pedidos` (JSON, una sesión
+  por curso; "Cargar" en la Biblioteca crea la canción, la deja en la sesión y marca el pedido `cargada`). El pedido
+  suma `card_id` y `grupo_id`; al cargarlo, la canción va a `plan_cards.grupos[].canciones` (grupos armados en la
+  actividad) o a `libro_evaluacion_grupos.tipicos` (grupos de una evaluación). Sin sesión del curso, va a la lista
+  general sin curso (`pendientes` `pedido_cancion`) con el curso y el grupo en el texto. Sin cambios en Supabase.
+  Escribe el colega: es la primera escritura desde la página de reemplazo (decisión del PO).
+- **Hecho (30/11):** `comun/pedidos-cancion.js` (`?v=kh` en Biblioteca, Libro, Workspace, Plan y Reemplazo):
+  `pedirDeGrupo`, `pendientesDeGrupos`, `alGrupo` y la ventana "🙋 Canción que pidió el grupo" (canción y artista).
+  `REEMPLAZO`: en cada grupo, "🙋 Anotar la canción que pidió el grupo" (botón ancho, punteado) y las ya pedidas
+  ("🙋 Pedida: …"). `PORTAL`: 🙋 en la fila de cada grupo (Plan y vista de clase; los dos tipos de grupo) y la pedida
+  como etiqueta amarilla hasta que se carga. `REPERTORIO`: al cargar un pedido de grupo, la canción se suma también a ese
+  grupo y el aviso lo dice.
+- **Probado (30/11, escrituras interceptadas):** 8° 19/11 en la página del colega: anotar "Tusa - Karol G" en el
+  Grupo 1 guarda el pedido con `card_id` y `grupo_id` y lo muestra como pedida; `alGrupo` suma la canción a los grupos de
+  la actividad (`plan_cards.grupos`) y a un grupo del Libro (`libro_evaluacion_grupos.tipicos`). Plan de 8° 19/11: 🙋 en
+  los dos grupos, la ventana muestra el grupo con sus integrantes y la pedida aparece en la fila.

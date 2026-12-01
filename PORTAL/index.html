@@ -34,6 +34,7 @@
     <script src="../comun/calendario.js?v=kg"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
+    <script src="../comun/pedidos-cancion.js?v=kh"></script>
     <link rel="stylesheet" href="../comun/cuaderno.css">
     <script src="../comun/cuaderno.js"></script>
     <script src="../comun/fotos-clase.js?v=du4"></script>
@@ -1083,6 +1084,10 @@
         button.pgr-tip { cursor: pointer; font-family: inherit; }
         button.pgr-tip:hover { background: #dcfce7; }
         .pgr-mie { font-size: 0.74rem; color: #4b5563; padding: 1px 0 0 33px; }
+        /* 🙋 Canción que pidió el grupo (KH) */
+        .pgr-pedida { font-size: 0.72rem; background: #fef3c7; color: #78350f; border: 1px solid #fcd34d; border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+        .pgr-pedir { border: none; background: none; cursor: pointer; font-size: 0.85rem; padding: 0 2px; opacity: .45; }
+        .pgr:hover .pgr-pedir, .pgr-pedir:focus-visible { opacity: 1; }
         .pgr-mie-n { cursor: pointer; border-radius: 3px; }
         .pgr-mie-n:hover { color: #4f46e5; text-decoration: underline; }
         .pgr-box.plegados .pgr-mie-n { cursor: inherit; }
@@ -6772,7 +6777,7 @@ function gruposPropiosHTML(c, d) {
                     <button class="pgr-bit${bit ? ' con' : ''}" title="Escribir en la bitácora de ${g.individual ? 'este estudiante' : 'este grupo'}">✍🏼</button>
                     ${g.individual ? `<span class="pgr-nom" hidden>${esc(g.nombre)}</span>${alu(g.ids[0], ' pgr-alu-nom')}` : `<span class="pgr-nom">${esc(g.nombre)}</span>`}
                     ${rep(g)}
-                    <button class="pgr-add" title="Agregar repertorio: canción, melodía o ritmo">＋ Repertorio</button>
+                    <button class="pgr-add" title="Agregar repertorio: canción, melodía o ritmo">＋ Repertorio</button>${pedGrHTML(c, g)}
                     <button class="pgr-borrar" title="${g.individual ? 'Quitar (vuelve a Disponibles)' : 'Deshacer el grupo (sus integrantes vuelven a Disponibles)'}">🗑</button></div>
                 ${g.individual ? '' : `<div class="pgr-mie pgr-mie-alu">${mie}</div>`}
                 <div class="pgr-plan-ed"></div>
@@ -7035,7 +7040,7 @@ function gruposHTML(c) {
             const bit = bitDeGrupo(c, d, g);
             return `<div class="pgr" data-g="${g.id}"><div class="pgr-fila"><span class="pgr-asa" draggable="true" data-eb-no-marco title="Arrastra para ordenar">⋮⋮</span>
                     <button class="pgr-bit${bit ? ' con' : ''}" title="Escribir en la bitácora de este grupo">✍🏼</button>
-                    <span class="pgr-nom">${esc(g.nombre)}</span>${tips(g)}</div>
+                    <span class="pgr-nom">${esc(g.nombre)}</span>${tips(g)}${pedGrHTML(c, g)}</div>
                 <div class="pgr-mie">${g.miembros.map(m => `<span class="pgr-mie-n" data-eb-no-marco title="Escribir sobre ${esc(m)} en la bitácora del grupo">${esc(m)}</span>`).join(' · ') || 'Sin integrantes'}</div>
                 <div class="pgr-plan-ed"></div>
                 <div class="pgr-caja" hidden></div></div>`;
@@ -7080,6 +7085,37 @@ function soltarPlanesGrupos(box) {
     (box._eds || []).forEach(E => { if (E.sucio) guardarGPlan(E); E.ed?.destruir(); });
     box._eds = [];
 }
+// 🙋 Canción que pidió un grupo (deuda KH): pedidos de la sesión del curso en el Entrenador con su actividad y grupo
+// (comun/pedidos-cancion.js). Se ven como "🙋 Pedida" en el grupo hasta que se cargan en la Biblioteca.
+var pedGr = { cid: null, lista: [], prom: null };
+function cargarPedGr(forzar) {
+    const cid = sesionActual?.contexto_id;
+    if (!cid || typeof PedidosCancion === 'undefined') return Promise.resolve();
+    if (pedGr.cid !== cid) pedGr = { cid, lista: [], prom: null };
+    if (pedGr.prom && !forzar) return pedGr.prom;
+    pedGr.prom = PedidosCancion.pendientesDeGrupos(sb, cid).then(ls => { if (pedGr.cid === cid) pedGr.lista = ls; }).catch(() => {});
+    return pedGr.prom;
+}
+function pedGrHTML(c, g) {
+    const ps = pedGr.cid === sesionActual?.contexto_id ? pedGr.lista.filter(x => x.card_id === c.id && x.grupo_id === g.id) : [];
+    return ps.map(x => `<span class="pgr-pedida" title="Canción pedida por el grupo: se carga en la Biblioteca (＋ Canción → pedidos)">🙋 ${esc([x.nombre, x.artista].filter(Boolean).join(' - '))}</span>`).join('')
+        + `<button class="pgr-pedir" title="Anotar la canción que pidió el grupo">🙋</button>`;
+}
+document.addEventListener('click', e => {
+    const b = e.target.closest?.('.pgr-pedir'); if (!b) return;
+    e.stopPropagation();
+    const box = b.closest('.pgr-box'), pgr = b.closest('.pgr');
+    const c = planCards.find(x => x.id === box?.dataset.card); if (!c || !pgr) return;
+    const nom = pgr.querySelector('.pgr-nom')?.textContent.trim() || 'Grupo';
+    const mie = [...pgr.querySelectorAll('.pgr-mie-n, .pgr-mie-alu .pgr-alu')].map(x => x.textContent.trim()).filter(Boolean);
+    const quien = nom + (mie.length ? ' · ' + mie.join(', ') : '');
+    PedidosCancion.ventana({ titulo: quien, alGuardar: async ({ nombre, artista }) => {
+        await PedidosCancion.pedirDeGrupo(sb, { contextoId: sesionActual.contexto_id, ctxNombre: ctxNombreVisible(contextos[sesionActual.contexto_id]?.nombre || ''),
+            nombre, artista, pidio: quien, cardId: c.id, grupoId: pgr.dataset.g });
+        await cargarPedGr(true);
+        repintarGrupos(); if (claseAqui()) pintarClaseIzq();
+    } });
+}, true);
 function pintarGrupos(c, box) {
     if (!box) return;
     if (box.dataset.card && box.dataset.card !== c.id) soltarPlanesGrupos(box);
@@ -7088,6 +7124,7 @@ function pintarGrupos(c, box) {
     if (box.isConnected && gruposOcupado(box)) { box._pend = true; return; }   // se está escribiendo aquí: después
     box._pend = false;
     box.hidden = false;
+    if (pedGr.cid !== sesionActual?.contexto_id) cargarPedGr().then(() => { repintarGrupos(); if (claseAqui()) pintarClaseIzq(); });   // 🙋 (KH)
     const d = datosGr(c);
     if (!d && esPropios(c)) cargarPobGr().then(() => { repintarGrupos(); if (claseAqui()) pintarClaseIzq(); });
     else if (!d) cargarGrupos(c.evaluacion_id).then(() => { repintarGrupos(); if (claseAqui()) pintarClaseIzq(); migrarBitGrupos(); });
