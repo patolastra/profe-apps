@@ -11396,3 +11396,13 @@ a HV/HW.*
   "Metalófono" (dibujo `Iconos.metal`) con "▶ Abrir metalófono" y abre el Entrenador en ese recurso (`&asset=`);
   un ritmo, como "🥁 Ritmo". Sin cambios en Supabase.
 - **Probado (30/11):** Quinto 1/12 en vista previa: la card dice Metalófono y abre el Metalófono de Tetris listo para tocar.
+
+### KM. Página del colega: las 🧩 partes de la melodía de metalófono — HECHA (2026-12-01)
+- **Necesidad (PO, 1/12):** las partes que el Metalófono ofrece en su menú (Parte 1… "Parte 6 = Parte 3") se ven ya
+  en la página del colega y se abren desde ahí.
+- **Hecho (1/12):** `REEMPLAZO`: bajo la card de una melodía del Editor para metalófono, un botón 🔁 por parte (de
+  `melodia/<id>.json`, con "= otra" si es igual), que abre el Metalófono en esa parte. `REPERTORIO` (abrirMetalofono)
+  pasa `?parte=<i>` cuando el Entrenador se abrió con `&asset=<esa melodía>&parte=<i>`. `METAL21` (modo profesor):
+  `?parte=<i>` elige esa parte al cargar, una sola vez (aditivo, autorizado por el PO). Sin cambios en Supabase.
+- **Probado (1/12):** Quinto 1/12 en vista previa: Tetris con Parte 1…6 (Parte 6 = Parte 3); Parte 2 abre el
+  Metalófono con "Parte 2" elegida y lista para tocar.
