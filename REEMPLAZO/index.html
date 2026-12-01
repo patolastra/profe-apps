@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clase de reemplazo</title>
+<!--
+  🔗 Clase de reemplazo (deuda KF, 2026-11-30)
+  Un colega hace la clase del profe con este link (REEMPLAZO/?s=<sesión>): ve la nota que le dejó el profe, las
+  actividades del Plan (texto con los "O:" destacados), sus diapositivas y canciones y los grupos de trabajo con sus
+  integrantes. Solo mirar y proyectar: no escribe nada ni comienza la clase. Todo en una sola ventana (proyector
+  duplicado): las diapositivas y las canciones se abren a pantalla completa en esta misma ventana.
+  El link funciona solo el día de la clase y mientras exista la nota de reemplazo (card "@reemplazo" del Plan).
+  Con la clave del profe abierta en este navegador se ve cualquier día (vista previa).
+-->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase/config.js"></script>
+<script src="../supabase/contextos.js"></script>
+<script src="../comun/asistencia.js"></script>
+<link rel="stylesheet" href="../comun/diapo.css">
+<script src="../comun/diapo.js"></script>
+<link rel="stylesheet" href="../comun/editor-bloques.css">
+<script src="../comun/editor-bloques.js"></script>
+<style>
+    :root { --texto: #1e293b; --suave: #64748b; --borde: #e2e8f0; --fondo: #f6f7f9; --acento: #2563eb; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+    #app { max-width: 1180px; margin: 0 auto; padding: 28px 28px 80px; }
+    .cab { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+    .cab h1 { margin: 0; font-size: 2rem; }
+    .cab .fecha { font-size: 1.15rem; color: var(--suave); }
+    .previa { background: #fef3c7; border: 1px solid #fcd34d; color: #78350f; border-radius: 10px; padding: 8px 14px; margin-bottom: 16px; font-size: .95rem; }
+    .nota { background: #fffbeb; border: 2px solid #fbbf24; border-radius: 14px; padding: 14px 20px; margin-bottom: 22px; font-size: 1.1rem; }
+    .nota-tit { font-weight: 800; color: #92400e; margin-bottom: 4px; }
+    .nota .eb { font-size: 1.1rem; }
+    .act { background: #fff; border: 1px solid var(--borde); border-radius: 14px; padding: 18px 22px; margin-bottom: 18px; }
+    .act-tit { font-size: 1.45rem; font-weight: 800; margin: 0 0 8px; }
+    .act-txt .eb { font-size: 1.05rem; }
+    .fila-canc { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 4px; }
+    .canc { border: 2px solid #a78bfa; background: #ede9fe; color: #4c1d95; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 700; font-size: 1.05rem; cursor: pointer; }
+    .canc small { display: block; font-weight: 500; font-size: .82rem; color: #6d28d9; }
+    .canc:hover { background: #ddd6fe; border-color: #7c3aed; }
+    .diapos { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin-top: 12px; }
+    .mini { position: relative; border-radius: 8px; overflow: hidden; background: var(--slide-bg, #fff); border: 1px solid var(--borde); aspect-ratio: 16/9; cursor: pointer; }
+    .mini:hover { outline: 3px solid var(--acento); outline-offset: 1px; }
+    .mini .n { position: absolute; right: 6px; bottom: 5px; font-size: .7rem; font-weight: 700; background: rgba(0,0,0,.12); color: rgba(0,0,0,.55); border-radius: 3px; padding: 0 5px; }
+    .grupos { margin-top: 14px; border-top: 1px dashed var(--borde); padding-top: 12px; }
+    .grupos-tit { font-weight: 800; color: var(--suave); margin-bottom: 8px; }
+    .grupo { border: 1px solid var(--borde); border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; background: #fafbfc; }
+    .grupo-nom { font-weight: 800; font-size: 1.08rem; }
+    .grupo-mie { color: #334155; margin-top: 3px; }
+    .grupo-tip { display: inline-block; margin: 6px 6px 0 0; font-size: .9rem; color: #4c1d95; }
+    .grupo .eb { font-size: .98rem; margin-top: 6px; }
+    .aviso { max-width: 560px; margin: 18vh auto; text-align: center; font-size: 1.25rem; color: var(--suave); }
+    .aviso b { display: block; font-size: 1.6rem; color: var(--texto); margin-bottom: 8px; }
+
+    /* Pantalla completa (diapositivas y canciones) */
+    #capa { position: fixed; inset: 0; z-index: 50; background: #000; display: none; }
+    #capa.on { display: block; }
+    body:has(#capa.on) { overflow: hidden; }
+    #escena { position: absolute; inset: 0; background: var(--slide-bg, #fff); }
+    #escena .slide-youtube, #escena .slide-metal { position: absolute; inset: 0; }
+    #escena iframe { width: 100%; height: 100%; border: 0; display: block; }
+    #capa-app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; display: none; }
+    #capa.app #capa-app { display: block; }
+    #capa.app #escena, #capa.app .nav { display: none; }
+    .barra { position: absolute; top: 10px; right: 12px; z-index: 3; display: flex; gap: 8px; align-items: center; opacity: .35; transition: opacity .15s; }
+    .barra:hover, #capa.app .barra { opacity: 1; }
+    .barra button { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 10px; min-width: 44px; height: 40px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+    .barra .cont { background: rgba(255,255,255,.9); border-radius: 8px; padding: 4px 10px; font-weight: 700; color: #334155; font-variant-numeric: tabular-nums; min-width: 72px; text-align: center; }
+    #capa.app .cont { display: none; }
+</style>
+</head>
+<body>
+<div id="app"><div class="aviso">Cargando…</div></div>
+<div id="capa">
+    <div id="escena"></div>
+    <iframe id="capa-app" allow="autoplay; fullscreen"></iframe>
+    <div class="barra">
+        <button class="nav" id="b-ant" title="Anterior (←)">◀</button>
+        <span class="cont nav" id="b-cont"></span>
+        <button class="nav" id="b-sig" title="Siguiente (→)">▶</button>
+        <button id="b-cerrar" title="Volver al plan (Esc)">✕</button>
+    </div>
+</div>
+<script>
+'use strict';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+Asistencia.iniciar(sb);
+const $app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const hoyISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const fechaLarga = iso => { const [a, m, d] = iso.split('-').map(Number);
+    const t = new Date(a, m - 1, d).toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' });
+    return t.charAt(0).toUpperCase() + t.slice(1); };
+const aviso = (tit, txt) => { $app.innerHTML = `<div class="aviso"><b>${esc(tit)}</b>${esc(txt || '')}</div>`; };
+const PRES_SEP = '\n---\n';
+const REEMPLAZO_TIT = '@reemplazo', INICIO_TIT = '@inicio';
+
+let diapos = [];   // todas las diapositivas de la clase, en orden: { raw, act }
+let idx = 0;
+
+async function iniciar() {
+    const sid = new URLSearchParams(location.search).get('s');
+    if (!sid) { aviso('Link incompleto', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
+    const [rs, rc, rp] = await Promise.all([
+        sb.from('sesiones').select('id, fecha, contexto_id, contextos(nombre)').eq('id', sid).maybeSingle(),
+        sb.from('plan_cards').select('*').eq('sesion_id', sid).order('orden').order('created_at'),
+        sb.from('presentaciones').select('contenido').eq('sesion_id', sid).maybeSingle(),
+    ]);
+    if (rs.error || rc.error) { aviso('No se pudo cargar la clase', 'Revisa la conexión a internet y recarga la página.'); return; }
+    const ses = rs.data, cards = rc.data || [];
+    const rem = cards.find(c => c.titulo === REEMPLAZO_TIT);
+    if (!ses || !rem) { aviso('Este link no está activo', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
+    const previa = sessionStorage.getItem('profe_auth') === '1';   // el profe, para revisar cómo lo verá el colega
+    if (ses.fecha !== hoyISO() && !previa) { aviso('Este link es para otro día', `Funciona solo el ${fechaLarga(ses.fecha).toLowerCase()}.`); return; }
+
+    const ctxNombre = ses.contextos?.nombre || '';
+    document.title = `Clase de ${ctxNombreVisible(ctxNombre)} · ${fechaLarga(ses.fecha)}`;
+    Diapo.aplicarTema(document.documentElement, Diapo.temaParaSesion(sid));
+
+    // Diapositivas por actividad: lo anterior a la primera marca "@actividad:<id>" es del Inicio
+    const porAct = new Map();
+    let act = null;
+    (rp.data?.contenido || '').split(PRES_SEP).forEach(p => {
+        const s = p.trim();
+        const m = s.match(/^@actividad:(\S*)$/);
+        if (m) { act = m[1] || null; return; }
+        if (!s) return;
+        if (!porAct.has(act)) porAct.set(act, []);
+        porAct.get(act).push(s);
+    });
+
+    const inicio = cards.find(c => c.titulo === INICIO_TIT);
+    const acts = [];
+    if ((inicio?.contenido || '').trim() || porAct.has(null)) acts.push({ id: null, titulo: 'Inicio', card: inicio || null });
+    cards.filter(c => !(c.titulo || '').startsWith('@')).forEach(c => acts.push({ id: c.id, titulo: c.titulo || 'Actividad', card: c }));
+    diapos = [];
+    acts.forEach(a => (porAct.get(a.id) || []).forEach(raw => diapos.push({ raw, act: a.titulo })));
+
+    const datos = await cargarExtras(ses, ctxNombre, acts);
+
+    let n = 0;
+    $app.innerHTML = `
+        ${previa && ses.fecha !== hoyISO() ? `<div class="previa">Vista previa: el colega podrá abrir este link solo el ${esc(fechaLarga(ses.fecha).toLowerCase())}.</div>` : ''}
+        <div class="cab"><h1>${esc(ctxDisplay(ctxNombre))}</h1><span class="fecha">${esc(fechaLarga(ses.fecha))}</span></div>
+        ${(rem.contenido || '').trim() ? `<div class="nota"><div class="nota-tit">Nota del profesor</div>${EditorBloques.html(rem.contenido, {})}</div>` : ''}
+        ${acts.length ? acts.map(a => {
+            const texto = (a.card?.contenido || '').trim();
+            const ds = porAct.get(a.id) || [];
+            const canc = (a.card?.canciones || []).map(x => botonCancion(x, datos)).join('');
+            return `<section class="act">
+                <h2 class="act-tit">${esc(a.titulo)}</h2>
+                ${texto ? `<div class="act-txt">${EditorBloques.html(texto, { objetivo: true })}</div>` : ''}
+                ${canc ? `<div class="fila-canc">${canc}</div>` : ''}
+                ${ds.length ? `<div class="diapos">${ds.map(() => `<div class="mini" data-i="${n}" title="Ver a pantalla completa"><span class="n">${++n}</span></div>`).join('')}</div>` : ''}
+                ${a.card ? gruposHTML(a.card, datos) : ''}
+            </section>`;
+        }).join('') : '<div class="aviso">Esta clase aún no tiene actividades.</div>'}`;
+    $app.querySelectorAll('.mini').forEach(el => Diapo.miniatura(el, diapos[+el.dataset.i].raw));
+}
+
+// Canciones (nombre y tipo de recurso) y grupos con sus integrantes
+async function cargarExtras(ses, ctxNombre, acts) {
+    const cards = acts.map(a => a.card).filter(Boolean);
+    const vinc = cards.flatMap(c => [...(c.canciones || []), ...(Array.isArray(c.grupos) ? c.grupos.flatMap(g => g.canciones || []) : [])]);
+    const cids = [...new Set(vinc.map(x => x.cancion_id).filter(Boolean))];
+    const aids = [...new Set(vinc.map(x => x.asset_id).filter(Boolean))];
+    const evals = [...new Set(cards.filter(c => !Array.isArray(c.grupos) && c.evaluacion_id).map(c => c.evaluacion_id))];
+    const conPropios = cards.some(c => Array.isArray(c.grupos) && c.grupos.length);
+    const d = { canciones: new Map(), recursos: new Map(), evals: new Map(), nombres: new Map() };
+    const tareas = [];
+    if (cids.length) tareas.push(sb.from('repertorio_canciones').select('id, nombre, artista').in('id', cids)
+        .then(r => (r.data || []).forEach(c => d.canciones.set(c.id, c))));
+    if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo').in('id', aids)
+        .then(r => (r.data || []).forEach(a => d.recursos.set(a.id, a))));
+    if (conPropios) tareas.push(Asistencia.poblacion({ sesionId: ses.id, ctxNombre, anio: String(ses.fecha).slice(0, 4), fecha: ses.fecha })
+        .then(lista => {
+            const cuenta = {};
+            (lista || []).forEach(e => { const k = norm(e.nombre); cuenta[k] = (cuenta[k] || 0) + 1; });
+            (lista || []).forEach(e => { const n = (e.nombre || '').trim(), ap = (e.apellido || '').trim();
+                d.nombres.set(e.id, ((e.mostrar_apellido || cuenta[norm(n)] > 1) && ap) ? n + ' ' + ap : (n || ap)); });
+        }).catch(() => {}));
+    evals.forEach(id => tareas.push(Promise.all([
+        sb.from('libro_evaluacion_grupos').select('*').eq('evaluacion_id', id).order('created_at'),
+        sb.from('libro_evaluacion_notas').select('grupo_id, estudiante:libro_estudiantes(nombre, apellido, nombre_social, mostrar_apellido)').eq('evaluacion_id', id),
+    ]).then(([gr, no]) => {
+        const pila = e => (e?.nombre_social || '').trim() || (e?.nombre || '').trim();
+        const cuenta = {};
+        (no.data || []).forEach(r => { const k = norm(pila(r.estudiante)); cuenta[k] = (cuenta[k] || 0) + 1; });
+        const corto = e => { const n = pila(e), ap = (e?.apellido || '').trim();
+            return ((e?.mostrar_apellido || cuenta[norm(n)] > 1) && ap) ? n + ' ' + ap : (n || ap); };
+        d.evals.set(id, (gr.data || []).map(g => ({ id: g.id, nombre: (g.nombre || '').trim() || 'Grupo',
+            tipicos: Array.isArray(g.tipicos) ? g.tipicos : g.cancion_id ? [{ cancion_id: g.cancion_id }] : [],
+            miembros: (no.data || []).filter(r => r.grupo_id === g.id).map(r => corto(r.estudiante)).sort((a, b) => a.localeCompare(b, 'es')) })));
+    })));
+    await Promise.all(tareas);
+    // Canciones que solo aparecen en los grupos de una evaluación
+    const faltan = [...new Set([...d.evals.values()].flat().flatMap(g => g.tipicos.map(x => x.cancion_id)).filter(id => id && !d.canciones.has(id)))];
+    if (faltan.length) { const r = await sb.from('repertorio_canciones').select('id, nombre, artista').in('id', faltan); (r.data || []).forEach(c => d.canciones.set(c.id, c)); }
+    return d;
+}
+
+function botonCancion(x, d) {
+    const c = d.canciones.get(x.cancion_id);
+    if (!c) return '';
+    const r = x.asset_id && d.recursos.get(x.asset_id);
+    const asset = r && ['metalofono', 'ritmo'].includes(r.tipo) ? x.asset_id : '';   // lo demás: la letra de la canción
+    return `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}">🎵 ${esc(c.nombre)}${c.artista ? `<small>${esc(c.artista)}</small>` : ''}</button>`;
+}
+
+function gruposHTML(card, d) {
+    const plan = gid => ((card.grupos_plan && typeof card.grupos_plan === 'object' ? card.grupos_plan[gid] : '') || '').trim();
+    let grupos = [];
+    if (Array.isArray(card.grupos)) {
+        grupos = card.grupos.map(g => { const ids = Array.isArray(g.integrantes) ? g.integrantes : [];
+            return { id: g.id, nombre: g.individual ? (d.nombres.get(ids[0]) || g.nombre || 'Estudiante') : ((g.nombre || '').trim() || 'Grupo'),
+                miembros: g.individual ? [] : ids.map(id => d.nombres.get(id)).filter(Boolean).sort((a, b) => a.localeCompare(b, 'es')),
+                canciones: g.canciones || [], tipicos: [] }; });
+    } else if (card.evaluacion_id) grupos = (d.evals.get(card.evaluacion_id) || []).map(g => ({ ...g, canciones: [] }));
+    if (!grupos.length) return '';
+    const o = card.grupos_plan && Array.isArray(card.grupos_plan.__orden) ? card.grupos_plan.__orden : null;
+    if (o) { const pos = id => { const i = o.indexOf(id); return i < 0 ? 1e6 : i; }; grupos = grupos.map((g, k) => ({ g, k })).sort((a, b) => pos(a.g.id) - pos(b.g.id) || a.k - b.k).map(x => x.g); }
+    return `<div class="grupos"><div class="grupos-tit">👥 Grupos de trabajo</div>${grupos.map(g => {
+        const tips = g.tipicos.map(x => x.cancion_id ? botonCancion({ cancion_id: x.cancion_id }, d) : (x.texto || '').trim() ? `<span class="grupo-tip">✏️ ${esc(x.texto.trim())}</span>` : '').join('');
+        const canc = g.canciones.map(x => botonCancion(x, d)).join('');
+        const p = plan(g.id);
+        return `<div class="grupo"><div class="grupo-nom">${esc(g.nombre)}</div>
+            ${g.miembros.length ? `<div class="grupo-mie">${g.miembros.map(esc).join(' · ')}</div>` : ''}
+            ${tips || canc ? `<div class="fila-canc">${tips}${canc}</div>` : ''}
+            ${p ? EditorBloques.html(p, { objetivo: true }) : ''}</div>`;
+    }).join('')}</div>`;
+}
+
+// ── Pantalla completa en esta misma ventana ──
+const $capa = document.getElementById('capa'), $escena = document.getElementById('escena'), $appF = document.getElementById('capa-app');
+const pantallaCompleta = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); };
+function ytId(raw) { const v = raw.trim().split('\n')[0].replace('@youtube:', '').trim();
+    const m = v.match(/(?:youtu\.be\/|[?&]v=|\/embed\/)([a-zA-Z0-9_-]{11})/); return m ? m[1] : v.slice(0, 11); }
+function verDiapo(i) {
+    if (!diapos.length) return;
+    idx = Math.max(0, Math.min(i, diapos.length - 1));
+    const raw = diapos[idx].raw, t = Diapo.tipo(raw);
+    if (t === 'youtube') {
+        $escena.innerHTML = `<div class="slide-youtube"><iframe src="https://www.youtube.com/embed/${ytId(raw)}?rel=0&modestbranding=1" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe></div>`;
+    } else if (t === 'metal') {
+        const val = raw.trim().split('\n')[0].replace('@metal:', '').trim(), pipe = val.indexOf('|');
+        const url = pipe >= 0 ? val.slice(pipe + 1).trim() : val, nombre = pipe >= 0 ? val.slice(0, pipe).trim() : '';
+        const u = new URL('../METALÓFONO APP/METAL21 (ALPHA).HTML', location.href);
+        u.searchParams.set('midi', url); if (nombre) u.searchParams.set('nombre', nombre);
+        $escena.innerHTML = `<div class="slide-metal"><iframe src="${u}" allow="autoplay"></iframe></div>`;
+    } else {
+        const d = Diapo.htmlDiapo(raw);
+        $escena.innerHTML = d.html || '';
+        const c = $escena.querySelector('.slide-texto, .slide-mensaje');
+        if (c && d.ajustar) requestAnimationFrame(() => Diapo.ajustar(c, window.innerHeight));
+    }
+    document.getElementById('b-cont').textContent = `${idx + 1} / ${diapos.length}`;
+    document.getElementById('b-ant').disabled = idx === 0;
+    document.getElementById('b-sig').disabled = idx === diapos.length - 1;
+}
+function abrirDiapo(i) { $capa.classList.remove('app'); $capa.classList.add('on'); pantallaCompleta(); verDiapo(i); }
+function abrirCancion(cid, asset) {
+    $appF.src = `../REPERTORIO/index.html?mini=1&cancion=${encodeURIComponent(cid)}${asset ? '&asset=' + encodeURIComponent(asset) : ''}`;
+    $capa.classList.add('on', 'app'); pantallaCompleta();
+}
+function cerrar() {
+    $capa.classList.remove('on', 'app');
+    $escena.innerHTML = ''; $appF.src = 'about:blank';
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+$app.addEventListener('click', e => {
+    const m = e.target.closest('.mini'); if (m) { abrirDiapo(+m.dataset.i); return; }
+    const c = e.target.closest('.canc'); if (c) abrirCancion(c.dataset.cid, c.dataset.asset);
+});
+$escena.addEventListener('click', e => { if (!e.target.closest('iframe')) verDiapo(idx + 1); });
+document.getElementById('b-ant').onclick = () => verDiapo(idx - 1);
+document.getElementById('b-sig').onclick = () => verDiapo(idx + 1);
+document.getElementById('b-cerrar').onclick = cerrar;
+document.addEventListener('keydown', e => {
+    if (!$capa.classList.contains('on')) return;
+    if (e.key === 'Escape') { cerrar(); return; }
+    if ($capa.classList.contains('app')) return;
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); verDiapo(idx + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); verDiapo(idx - 1); }
+});
+// Al salir de pantalla completa con Esc del navegador, se vuelve al plan
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $capa.classList.contains('on')) cerrar(); });
+window.addEventListener('resize', () => {
+    const c = $escena.querySelector('.slide-texto, .slide-mensaje');
+    if (c && $capa.classList.contains('on') && !$capa.classList.contains('app')) Diapo.ajustar(c, window.innerHeight);
+});
+
+iniciar().catch(() => aviso('No se pudo cargar la clase', 'Revisa la conexión a internet y recarga la página.'));
+</script>
+</body>
+</html>

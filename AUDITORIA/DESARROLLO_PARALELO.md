@@ -11250,3 +11250,44 @@ a HV/HW.*
   clase simulada): con 4 por fila la card de Backrooms medía 120 px contra 96 de las diapositivas, ahora 96 (si el texto
   no cabe se corta abajo, el nombre siempre arriba); Ctrl + Enter cierra la edición de una diapositiva y la bitácora de
   la actividad; la bitácora "### Backrooms" con su texto 40 px a la derecha del título y "oa:" destacado.
+
+### KF. 🔗 Clase de reemplazo: link para que un colega haga la clase — HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** un día de administrativo (o licencia) el PO deja planificada la clase para que otro
+  colega la haga usando el sistema; cada clase la puede hacer un profesor distinto.
+- **Decidido (PO, 30/11):** un **link por clase**, válido **solo el día de la clase**; el colega **solo mira el plan y
+  proyecta** (no pasa lista, no evalúa, no escribe bitácora) y **no comienza la clase** (no queda en curso ni se miden
+  tiempos); lo hace en el **PC de la sala con el proyector duplicado** (sin pantalla extendida: todo en una sola
+  ventana, las diapositivas y canciones a pantalla completa en esa misma ventana); ve la **nota del PO para el colega**,
+  las actividades con su texto y los objetivos "O:" destacados, sus diapositivas y canciones y, si una actividad tiene
+  **grupos de trabajo, los grupos con los nombres** (como el Libro), su repertorio y su plan (sin bitácoras ni notas).
+  Se arma con el **Plan normal**; botón **🔗 Reemplazo** en el Plan y, al anotar un administrativo o una licencia, el
+  **Calendario** ofrece los links de las clases que no se harán.
+- **Auditoría (30/11):** la Pizarra y la Biblioteca no piden clave; el Plan la tiene desactivada; el Workspace sí la
+  pide (el colega no entra al Workspace). La nota va como una card reservada de `plan_cards` (título `@reemplazo`,
+  orden −2), como la del Inicio (IW): **sin cambios en Supabase**; su existencia es lo que activa el link (quitarla lo
+  apaga). Hay que sacarla de las actividades del Plan y de la Planificación del mes. Las diapositivas se dibujan con
+  `comun/diapo.js` (las mismas de la Pizarra); las canciones abren el Entrenador mínimo (`REPERTORIO/?mini=1`); los
+  nombres con `Asistencia.poblacion` (grupos armados en la actividad) o las notas de la evaluación (grupos del Libro).
+  Seguridad: igual que el resto del sistema (quien tenga el link ve ese plan ese día); la fecha se revisa en la página.
+- **Lugares de uso:** Plan (botón y nota), Calendario (links al anotar), página nueva `REEMPLAZO/`, Planificación del
+  mes (ignora la nota).
+- **Hecho (30/11):** `REEMPLAZO/index.html` (nota, actividades desde el Inicio, miniaturas con `Diapo.miniatura`,
+  diapositivas a pantalla completa con ◀ ▶ / flechas / clic y ✕ / Esc, YouTube y metalófono como en la Pizarra;
+  canciones en el Entrenador mínimo a pantalla completa —con su recurso si es metalófono o ritmo, si no la letra—;
+  grupos propios con `Asistencia.poblacion` y los del Libro con sus notas, en el orden del Plan, con su repertorio y
+  su plan). Sin nota → "Este link no está activo"; otro día → "Este link es para otro día"; con la clave del profe en
+  el navegador, vista previa con aviso. `PORTAL`: botón 🔗 (ventana: nota para el colega, Compartir —Copiar link / QR,
+  `comun/compartir.js`—, 👁 Ver como el colega, Desactivar link; la nota se crea al compartir y luego se guarda sola);
+  `planCards` ya no incluye `@reemplazo`; `Calendario.editar(…, { alGuardar })` → `ofrecerReemplazos`: al crear un
+  administrativo o una licencia, una lista con las clases de esos días (sin jefaturas, General ni Recreo; en media
+  jornada, solo las marcadas) y "🔗 Preparar link" en cada una (crea la sesión si falta). `PLANIFICACION`: no lleva la
+  nota al relato.
+- **Probado (30/11, escrituras interceptadas):** sin la nota el link dice que no está activo; con la nota simulada, 3°
+  de hoy muestra la nota, el Inicio y Backrooms con sus 6 diapositivas (pantalla completa, → pasa, Esc vuelve) y la
+  canción en el Entrenador a pantalla completa; 8° (19/11, grupos armados en la actividad) y 7° (19/11, grupos de una
+  evaluación) muestran los grupos con integrantes, canciones y plan. Plan: 🔗 abre la ventana, Compartir crea la nota
+  (insert interceptado) y muestra Copiar link / QR; "Link activo: funciona solo el lunes, 30 de noviembre". Calendario:
+  administrativo del martes 1/12 ofrece Sexto y Quinto (no Enlace ni Recreo); "Preparar link" abre la ventana de Sexto y
+  al cerrarla vuelve la lista.
+- **Pendiente / a mirar en uso:** el Entrenador mínimo deja a la vista Sync y Editar (el colega podría cambiar la
+  letra); el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).

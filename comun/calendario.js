@@ -15,6 +15,7 @@
 //                                           los cursos marcados en `clases`; sin cid: solo un día completo)
 //   Calendario.texto(evento)             → "Navidad" · "Administrativo (mañana)" · "Licencia"
 //   Calendario.editar(evento | { fecha }, { cursos: () => [{ id, texto }], clasesDelDia: iso => [{ id, texto }] })
+//     opc.alGuardar(evento, nuevo) (opcional, KF): se llama después de guardar (el Dashboard ofrece los links de reemplazo)
 //   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -289,6 +290,7 @@
             }
             eventos = eventos.filter(e => e.id !== r.data.id).concat(r.data);
             cerrar(); avisar();
+            if (opc.alGuardar) try { opc.alGuardar(r.data, nuevo); } catch (_) {}   // 🔗 reemplazos (KF)
             if (ti.sinClases) {
                 const n = await moverPendientes(r.data.fecha, r.data.fecha_fin || r.data.fecha, r.data.clases);
                 if (n) mensaje(`${n} pendiente${n === 1 ? '' : 's'} de esos días se ${n === 1 ? 'movió' : 'movieron'} a la siguiente clase.`);
