@@ -3095,7 +3095,7 @@ function pintarSecciones() {
             if (cs.length && !bibCanciones) cargarBib().then(() => pintarSecciones());
             box.querySelector('.psec-cancs').innerHTML = cs.map(x => {
                 const v = vinculo(x);
-                return `<button class="psec-canc" draggable="true" data-k="${cs.indexOf(x)}" data-id="${x.cancion_id}" data-asset="${x.asset_id || ''}" data-seccion="${esc(x.seccion || '')}" data-inst="${x.inst || ''}" title="${v.ayuda}: ${esc(v.corto)} (arrastra para ordenar)">${v.ico} ${esc(v.corto)}</button>${arrPartesHTML(x, c.card?.id)}`;
+                return `<button class="psec-canc" draggable="true" data-k="${cs.indexOf(x)}" data-id="${x.repertorio ? '@repertorio' : x.cancion_id}" data-asset="${x.asset_id || ''}" data-seccion="${esc(x.seccion || '')}" data-inst="${x.inst || ''}" title="${v.ayuda}: ${esc(v.corto)} (arrastra para ordenar)">${v.ico} ${esc(v.corto)}</button>${arrPartesHTML(x, c.card?.id)}`;
             }).join('');
             if (c.card) ordenarArrastrando(box.querySelector('.psec-cancs'), '.psec-canc', (de, a) => moverVinculo(c.card, de, a));
         }
@@ -5886,6 +5886,8 @@ const VINC_TIPO = { cancion: { ico: '🎵', uno: 'canción', varios: 'canciones'
                     arreglo: { ico: '🎼', uno: 'arreglo', varios: 'arreglos' } };   // deuda HP: abre el Editor de arreglos
 // Cómo se ve un vínculo: tipo, ícono, canción y (recursos) descripción con el nombre de cortesía (comun/nombre-asset.js).
 function vinculo(x) {
+    // 📚 Todo el repertorio del curso (KK): un solo botón con la sesión del curso, siempre al día
+    if (x.repertorio) return { tipo: 'repertorio', ico: '📚', nom: 'Repertorio del curso', sub: 'todas sus canciones', corto: 'Repertorio del curso', ayuda: 'Ver todas las canciones del curso' };
     const so = bibCanciones?.get(x.cancion_id);
     const cancion = so?.nombre || (bibCanciones ? 'Canción no encontrada' : '…');
     if (!x.asset_id) return { tipo: 'cancion', ico: '🎵', nom: cancion, sub: so?.artista || '', corto: cancion, ayuda: 'Ver la letra' };
@@ -5904,7 +5906,7 @@ function vinculo(x) {
              ayuda: tipo === 'ritmo' ? 'Abrir el ritmo' : tipo === 'tab' ? 'Abrir en el Lector de tablaturas'
                   : tipo === 'piano' ? 'Abrir la melodía en el piano' : tipo === 'cajon' ? 'Abrir el ritmo en el cajón' : 'Abrir la melodía en el metalófono' };
 }
-const vincClave = x => x.cancion_id + (x.asset_id ? ':' + x.asset_id : '') + (x.seccion ? ':' + x.seccion : '') + (x.inst ? ':' + x.inst : '');
+const vincClave = x => x.repertorio ? 'repertorio' : x.cancion_id + (x.asset_id ? ':' + x.asset_id : '') + (x.seccion ? ':' + x.seccion : '') + (x.inst ? ':' + x.inst : '');
 // Pestaña del selector de un recurso (una melodía del Editor: piano si se eligió así o si no es para metalófono).
 function vincTipo(r, inst) {
     if (!r) return 'metalofono';
@@ -5964,7 +5966,7 @@ function pintarCancionesCard(c, el) {
         if (x) { e.stopPropagation(); quitarCancionCard(c, +x.dataset.k); return; }
         const f = e.target.closest('.pcard-canc');
         const v = f && cancionesDe(c)[+f.dataset.k];
-        if (v) abrirMini(v.cancion_id, c.id, v.asset_id, v.seccion, v.inst);
+        if (v) abrirMini(v.repertorio ? '@repertorio' : v.cancion_id, c.id, v.asset_id, v.seccion, v.inst);
     };
     ordenarArrastrando(cont, '.pcard-canc', (de, a) => moverVinculo(c, de, a));
 }
@@ -6117,7 +6119,10 @@ async function elegirCancion(c, boton, dest) {   // dest: { lista, poner } = el 
                 .slice(0, 30).map(a => [a.cancion_id, a.id]) : [];
         }
         const nada = tipo === 'cancion' ? 'El curso aún no tiene canciones.' : `El curso aún no tiene ${VINC_TIPO[tipo].varios}.`;
-        let html = `<div class="pcanc-tit">Del curso</div>` +
+        const yaRep = (dest ? dest.lista() : cancionesDe(c)).some(x => x.repertorio);
+        const filaRep = tipo === 'cancion' && !t && curso.length ? `<button class="pcanc-op${yaRep ? ' ya' : ''}" data-rep="1" ${yaRep ? 'disabled title="Ya está en la actividad"' : ''}>
+            <b>📚 Todo el repertorio del curso</b><small>${curso.length} ${curso.length === 1 ? 'canción' : 'canciones'} · un solo botón, siempre al día</small></button>` : '';
+        let html = `<div class="pcanc-tit">Del curso</div>` + filaRep +
             (delCurso.length ? delCurso.map(filas).join('') : `<div class="pcanc-vacio">${t ? 'Ninguno coincide.' : nada}</div>`);
         if (t) {
             html += `<div class="pcanc-tit">Biblioteca <small>(su canción se suma al curso)</small></div>` +
@@ -6137,6 +6142,13 @@ async function elegirCancion(c, boton, dest) {   // dest: { lista, poner } = el 
     pop.addEventListener('click', async e => {
         e.stopPropagation();
         const op = e.target.closest('.pcanc-op'); if (!op || op.disabled) return;
+        if (op.dataset.rep) {   // KK
+            cerrar();
+            if (dest) { dest.poner([...dest.lista(), { repertorio: true }]); return; }
+            c.canciones = [...cancionesDe(c), { repertorio: true }];
+            pintarCancionesCard(c); pintarSecciones(); guardarCancionesCard(c);
+            return;
+        }
         const id = op.dataset.id, aid = op.dataset.asset || null, sec = op.dataset.seccion || null, inst = op.dataset.inst || null;
         cerrar();
         if (!enCurso.has(id)) {
@@ -6201,6 +6213,15 @@ async function abrirMini(cancionId, actId, assetId, seccion, inst, adapt) {
     if (rec?.tipo === 'cajon') { abrirPanelApp(`../CAJON-PERUANO/index.html?${new URLSearchParams({ asset: assetId })}`, actId, '[cajon] ' + vinculo({ cancion_id: cancionId, asset_id: assetId }).corto); return; }   // HY
     if (rec?.tipo === 'arreglo') { abrirArregloEditor(cancionId, assetId); return; }   // arreglo (HP): Editor musical
     miniAct = actId || null;
+    if (cancionId === '@repertorio') {   // KK: la sesión del curso entera (☰ con todas sus canciones)
+        if (!entrenamientoDefaultId) await cargarEntrenamientoDefault(sesionActual.contexto_id);
+        if (!entrenamientoDefaultId) { planEstado('El curso aún no tiene canciones.', true); return; }
+        const enCl = !!(ClaseVivo.get()?.sesionId === sesionActual.id);
+        const bx = document.getElementById('prev-mini');
+        bx.querySelector('iframe').src = `../REPERTORIO/index.html?mini=1${enCl ? '&pizarra=1' : ''}&practicar=${encodeURIComponent(entrenamientoDefaultId)}&v=${Date.now()}`;
+        bx.hidden = false; miniUbicar(); marcarEnPizarra();
+        return;
+    }
     const curso = await cancionesDelCurso();
     const sid = entrenamientoDefaultId;
     const st = ClaseVivo.get();
@@ -6459,7 +6480,7 @@ function claseItems() {
 function claseMeta(it) {
     const n = document.querySelectorAll(`#prev-body .slide-prev[data-act="${it.id}"]`).length;
     const k = { cancion: 0, metalofono: 0, piano: 0, ritmo: 0, cajon: 0, tab: 0, arreglo: 0 };
-    (it.card ? cancionesDe(it.card) : []).forEach(x => k[!x.asset_id ? 'cancion' : vinculo(x).tipo]++);
+    (it.card ? cancionesDe(it.card) : []).forEach(x => { if (!x.repertorio) k[!x.asset_id ? 'cancion' : vinculo(x).tipo]++; });
     const gr = it.card ? datosGr(it.card) : null;
     return [it.card && esLibre(it.card) ? '⏱ ' + minutosLibre(it.card) + ' minutos' : '',
         gr && !gr.borrada ? '👥 ' + gr.grupos.length + (gr.grupos.length === 1 ? ' grupo' : ' grupos') : '',
@@ -6544,7 +6565,7 @@ function pintarClaseDer() {
         const esArr = !!x.asset_id && bibRecursos?.get(x.asset_id)?.tipo === 'arreglo';
         // Un arreglo es siempre la card doble; mientras se leen sus partes, el lado de los chips queda vacío
         const partes = esArr ? (arrPartesHTML(x, card?.id, true) || '<div class="arr-partes grande"></div>') : '';
-        const boton = `<button class="cl-canc" data-id="${x.cancion_id}" data-asset="${x.asset_id || ''}" data-seccion="${esc(x.seccion || '')}" data-inst="${x.inst || ''}" title="${v.ayuda}"><span class="cl-canc-ico">${v.ico}</span>
+        const boton = `<button class="cl-canc" data-id="${x.repertorio ? '@repertorio' : x.cancion_id}" data-asset="${x.asset_id || ''}" data-seccion="${esc(x.seccion || '')}" data-inst="${x.inst || ''}" title="${v.ayuda}"><span class="cl-canc-ico">${v.ico}</span>
             <span class="cl-canc-nom">${esc(v.nom)}</span>${v.sub ? `<span class="cl-canc-art">${esc(v.sub)}</span>` : ''}</button>`;
         // Arreglo (IT, PO): una sola card de dos espacios; en clase el título no abre el Editor, solo los chips abren partes
         return partes ? `<div class="cl-arr"><div class="cl-arr-tit" title="${esc(v.nom)}${v.sub ? ' · ' + esc(v.sub) : ''}"><span class="cl-canc-ico">${v.ico}</span>
@@ -7395,7 +7416,7 @@ document.addEventListener('click', e => {
         const x = e.target.closest('.pgr-rep .pcard-canc-x');
         if (gid && x) { e.stopPropagation(); const D = destGrupo(c, gid); D.poner(D.lista().filter((_, i) => i !== +x.dataset.k)); return; }
         const r = e.target.closest('.pgr-rep');
-        if (gid && r) { e.stopPropagation(); const v = destGrupo(c, gid).lista()[+r.dataset.k]; if (v) abrirMini(v.cancion_id, c.id, v.asset_id, v.seccion, v.inst); return; }
+        if (gid && r) { e.stopPropagation(); const v = destGrupo(c, gid).lista()[+r.dataset.k]; if (v) abrirMini(v.repertorio ? '@repertorio' : v.cancion_id, c.id, v.asset_id, v.seccion, v.inst); return; }
     }
     if (e.target.closest('.pgr-quitar')) {
         e.stopPropagation();

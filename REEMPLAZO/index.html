@@ -90,6 +90,23 @@
     #capa-app { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; display: none; }
     #capa.app #capa-app { display: block; top: 52px; height: calc(100% - 52px); }   /* la canción, bajo su barra (nada encima de sus botones) */
     #capa.app #escena, #capa.app .nav { display: none; }
+    /* 📚 Repertorio del curso (KK): lista de sus canciones, en la misma ventana */
+    #lista { position: absolute; left: 0; right: 0; top: 52px; bottom: 0; overflow-y: auto; background: var(--fondo); display: none; }
+    #capa.lista #lista { display: block; }
+    #capa.lista #escena, #capa.lista .nav, #capa.lista #capa-app { display: none; }
+    #capa.lista .barra { top: 0; left: 0; right: 0; height: 52px; padding: 0 12px; background: #1e293b; justify-content: flex-start; opacity: 1; }
+    #capa.lista .cont { display: none; }
+    #capa.lista #b-cerrar { padding: 0 16px; font-size: 1rem; }
+    #capa.lista #b-cerrar .x { display: none; }
+    #capa.lista #b-cerrar .volver { display: inline; }
+    .lista-in { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
+    .lista-in h2 { margin: 0 0 16px; font-size: 1.6rem; }
+    .lista-in .fila-canc { gap: 14px; }
+    .canc.rep { border-color: #f59e0b; }
+    .canc.rep .canc-tipo { color: #b45309; }
+    .canc.rep .canc-abrir { background: #d97706; }
+    .canc.rep:hover { border-color: #b45309; }
+    .canc.rep:hover .canc-abrir { background: #b45309; }
     .barra { position: absolute; top: 10px; right: 12px; z-index: 3; display: flex; gap: 8px; align-items: center; opacity: .35; transition: opacity .15s; }
     .barra:hover, #capa.app .barra { opacity: 1; }
     .barra button { border: 1px solid #cbd5e1; background: #fff; color: #1e293b; border-radius: 10px; min-width: 44px; height: 40px; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
@@ -108,6 +125,7 @@
 <div id="capa">
     <div id="escena"></div>
     <iframe id="capa-app" allow="autoplay; fullscreen"></iframe>
+    <div id="lista"></div>
     <div class="barra">
         <button class="nav" id="b-ant" title="Anterior (←)">◀</button>
         <span class="cont nav" id="b-cont"></span>
@@ -133,6 +151,8 @@ const REEMPLAZO_TIT = '@reemplazo', INICIO_TIT = '@inicio';
 let diapos = [];   // todas las diapositivas de la clase, en orden: { raw, act }
 let curso = { id: null, nombre: '' };   // curso de la clase (pedidos de canciones de los grupos, KH)
 let idx = 0;
+let datosClase = null;   // canciones y repertorio del curso (KK)
+let desdeLista = false;  // la canción abierta viene de la lista del repertorio (volver = a la lista)
 
 async function iniciar() {
     const sid = new URLSearchParams(location.search).get('s');
@@ -174,6 +194,7 @@ async function iniciar() {
     acts.forEach(a => (porAct.get(a.id) || []).forEach(raw => diapos.push({ raw, act: a.titulo })));
 
     const datos = await cargarExtras(ses, ctxNombre, acts);
+    datosClase = datos;
 
     let n = 0;
     $app.innerHTML = `
@@ -203,8 +224,16 @@ async function cargarExtras(ses, ctxNombre, acts) {
     const aids = [...new Set(vinc.map(x => x.asset_id).filter(Boolean))];
     const evals = [...new Set(cards.filter(c => !Array.isArray(c.grupos) && c.evaluacion_id).map(c => c.evaluacion_id))];
     const conPropios = cards.some(c => Array.isArray(c.grupos) && c.grupos.length);
-    const d = { canciones: new Map(), recursos: new Map(), evals: new Map(), nombres: new Map(), pedidas: [] };
+    const d = { canciones: new Map(), recursos: new Map(), evals: new Map(), nombres: new Map(), pedidas: [], repertorio: [] };
     const tareas = [];
+    if (vinc.some(x => x.repertorio)) tareas.push(sb.from('repertorio_sesiones_entrenamiento').select('canciones').eq('contexto_id', ses.contexto_id).maybeSingle()
+        .then(async r => {   // 📚 Todo el repertorio del curso (KK): sus canciones, en su orden
+            d.repertorio = (Array.isArray(r.data?.canciones) ? r.data.canciones : []).map(x => x.cancion_id).filter(Boolean);
+            if (!d.repertorio.length) return;
+            const rc = await sb.from('repertorio_canciones').select('id, nombre, artista').in('id', d.repertorio);
+            (rc.data || []).forEach(c => d.canciones.set(c.id, c));
+            d.repertorio = d.repertorio.filter(id => d.canciones.has(id));
+        }).catch(() => {}));
     if (cids.length) tareas.push(sb.from('repertorio_canciones').select('id, nombre, artista').in('id', cids)
         .then(r => (r.data || []).forEach(c => d.canciones.set(c.id, c))));
     if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo').in('id', aids)
@@ -241,6 +270,13 @@ async function cargarExtras(ses, ctxNombre, acts) {
 const pedidaHTML = x => `<span class="pedida">🙋 Pedida: ${esc([x.nombre, x.artista].filter(Boolean).join(' - '))}</span>`;
 
 function botonCancion(x, d) {
+    if (x.repertorio) {   // KK
+        if (!d.repertorio.length) return '';
+        const n = d.repertorio.length;
+        return `<button class="canc rep" data-rep="1" title="Todas las canciones del curso">
+            <span><span class="canc-tipo"><span class="canc-ico">📚</span><span class="canc-pal"> Repertorio</span></span><span class="canc-txt"><span class="canc-nom">Canciones del curso</span><span class="canc-art">${n} ${n === 1 ? 'canción' : 'canciones'}</span></span></span>
+            <span class="canc-abrir">▶ Ver canciones</span></button>`;
+    }
     const c = d.canciones.get(x.cancion_id);
     if (!c) return '';
     const r = x.asset_id && d.recursos.get(x.asset_id);
@@ -307,19 +343,46 @@ const soltarFoco = () => { try { document.activeElement?.blur(); } catch (_) {} 
 const focoApp = () => { try { $appF.focus(); $appF.contentWindow.focus(); } catch (_) {} };
 $appF.addEventListener('load', () => { if ($capa.classList.contains('app')) focoApp(); });
 function abrirDiapo(i) { soltarFoco(); $capa.classList.remove('app'); $capa.classList.add('on'); pantallaCompleta(); verDiapo(i); }
-function abrirCancion(cid, asset) {
+const $lista = document.getElementById('lista');
+const $volver = document.querySelector('#b-cerrar .volver');
+function abrirLista() {
     soltarFoco();
+    const d = datosClase; if (!d) return;
+    $lista.innerHTML = `<div class="lista-in"><h2>📚 Canciones del curso</h2><div class="fila-canc">${d.repertorio.map(id => botonCancion({ cancion_id: id }, d)).join('')}</div></div>`;
+    $appF.src = 'about:blank';
+    $capa.classList.remove('app'); $capa.classList.add('on', 'lista');
+    $volver.textContent = '← Volver al plan';
+    desdeLista = false;
+    pantallaCompleta();
+}
+$lista.addEventListener('click', e => {
+    const c = e.target.closest('.canc'); if (!c) return;
+    abrirCancion(c.dataset.cid, c.dataset.asset, true);
+});
+function abrirCancion(cid, asset, deLista) {
+    soltarFoco();
+    desdeLista = !!deLista;
+    $capa.classList.remove('lista');
+    $volver.textContent = desdeLista ? '← Volver a las canciones' : '← Volver al plan';
     $appF.src = `../REPERTORIO/index.html?mini=1&reemplazo=1&cancion=${encodeURIComponent(cid)}${asset ? '&asset=' + encodeURIComponent(asset) : ''}`;
     $capa.classList.add('on', 'app'); pantallaCompleta();
 }
 function cerrar() {
-    $capa.classList.remove('on', 'app');
+    if (desdeLista && $capa.classList.contains('app')) {   // de una canción de la lista: vuelve a la lista (KK)
+        desdeLista = false; $appF.src = 'about:blank';
+        $capa.classList.remove('app'); $capa.classList.add('lista');
+        $volver.textContent = '← Volver al plan';
+        return;
+    }
+    desdeLista = false;
+    $capa.classList.remove('on', 'app', 'lista');
     $escena.innerHTML = ''; $appF.src = 'about:blank';
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 $app.addEventListener('click', e => {
     const m = e.target.closest('.mini'); if (m) { abrirDiapo(+m.dataset.i); return; }
-    const c = e.target.closest('.canc'); if (c) { abrirCancion(c.dataset.cid, c.dataset.asset); return; }
+    const c = e.target.closest('.canc');
+    if (c) { if (c.dataset.rep) abrirLista(); else abrirCancion(c.dataset.cid, c.dataset.asset); return; }
     const pb = e.target.closest('.pedir');
     if (pb) PedidosCancion.ventana({ titulo: pb.dataset.quien, alGuardar: async ({ nombre, artista }) => {
         const x = await PedidosCancion.pedirDeGrupo(sb, { contextoId: curso.id, ctxNombre: ctxNombreVisible(curso.nombre),
@@ -334,6 +397,7 @@ document.getElementById('b-cerrar').onclick = cerrar;
 document.addEventListener('keydown', e => {
     if (!$capa.classList.contains('on')) return;
     if (e.key === 'Escape') { cerrar(); return; }
+    if ($capa.classList.contains('lista')) return;   // la lista del repertorio (KK): sin atajos de diapositivas
     if ($capa.classList.contains('app')) {
         // Una tecla que llegó a esta página (p. ej. tras el ✕ o un clic en el borde): va al Entrenador
         if (e.key === ' ') { e.preventDefault(); focoApp(); try { $appF.contentWindow.entrenadorTogglePlay(); } catch (_) {} }
@@ -346,7 +410,7 @@ document.addEventListener('keydown', e => {
 // Esc dentro del Entrenador: pide cerrarse (como en el Plan)
 window.addEventListener('message', e => { if (e.data?.tipo === 'ent-mini-cerrar' && $capa.classList.contains('app')) cerrar(); });
 // Al salir de pantalla completa con Esc del navegador, se vuelve al plan
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $capa.classList.contains('on')) cerrar(); });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && $capa.classList.contains('on') && !$capa.classList.contains('lista')) cerrar(); });
 window.addEventListener('resize', () => {
     const c = $escena.querySelector('.slide-texto, .slide-mensaje');
     if (c && $capa.classList.contains('on') && !$capa.classList.contains('app')) Diapo.ajustar(c, window.innerHeight);

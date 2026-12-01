@@ -11375,3 +11375,16 @@ a HV/HW.*
 - **Lugares (regla 11):** Entrenador de la Biblioteca, sesión, Plan/mínimo, celular, copia de la Pizarra, colega.
 - **Probado (30/11, escritura interceptada):** Infinity Castle Theme: guarda `prefs.instrumental`, el Entrenador
   muestra Instrumental, el colega no ve buscador ni Quitar, la ficha muestra el botón y la marca.
+
+### KK. 📚 Todo el repertorio del curso en una actividad — HECHA (2026-11-30)
+- **Necesidad (PO, 30/11):** al armar el plan para el colega, sumar la sesión completa del curso a una actividad.
+- **Decidido (PO, 30/11):** un solo botón; en la página del colega lleva a una pantalla con todas las canciones de la
+  sesión, y de ahí a cada canción (volver = a la lista).
+- **Hecho (30/11):** `plan_cards.canciones` admite `{ repertorio: true }` (sin cambios en Supabase). `PORTAL`: en el
+  selector 🎵 (pestaña Canción, sin buscar) "📚 Todo el repertorio del curso (N canciones)", también para los grupos;
+  el botón "📚 Repertorio del curso" abre el Entrenador mínimo en la sesión del curso (`practicar=`). `REEMPLAZO`: card
+  naranja "Canciones del curso · N canciones · ▶ Ver canciones" → lista a pantalla completa con las cards de siempre →
+  la canción con "← Volver a las canciones". `PLANIFICACION` (Traer lo del mes) lo nombra "Repertorio del curso".
+- **Probado (30/11, escrituras interceptadas):** Sexto 1/12: el selector ofrece 19 canciones y guarda `{ repertorio: true }`;
+  el botón abre la sesión del curso. Página del colega: lista de 19 canciones, A Tu Lado se abre y vuelve a la lista, y
+  de la lista al plan.
