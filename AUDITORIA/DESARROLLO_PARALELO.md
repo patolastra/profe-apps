@@ -11431,3 +11431,10 @@ a HV/HW.*
 - **PENDIENTE (deuda KO-2, pedida por el PO):** "2 vueltas al máximo y se detiene" debe pasar también a las otras
   instancias donde la velocidad sube sola (🔁 +5 del Metalófono del profe y de la Biblioteca, versión estudiante,
   Metrónomo de Ritmos, Piano, Cajón…), que hoy siguen repitiendo al máximo sin detenerse.
+
+### KP. Página del colega: el mismo orden en actividades y grupos — HECHA (2026-12-01)
+- **Necesidad (PO, 1/12):** en 5° el OA salía antes del repertorio y en 6° (grupos) después.
+- **Decidido (PO, 1/12):** siempre título (o grupo) → OA → repertorio → resto del texto → diapositivas → grupos.
+- **Hecho (1/12):** `REEMPLAZO`: `separarOA` saca los párrafos "O:" / "OA:" del texto (de la actividad o del plan del
+  grupo) y los pone primero; el resto va después del repertorio. El Plan no cambia.
+- **Probado (1/12):** Quinto 1/12 (Tetris) y Sexto 1/12 (grupos del Karaoke) con el mismo orden.

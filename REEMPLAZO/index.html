@@ -227,13 +227,14 @@ async function iniciar() {
         <div class="cab"><h1>${esc(ctxDisplay(ctxNombre))}</h1><span class="fecha">${esc(fechaLarga(ses.fecha))}</span></div>
         ${(rem.contenido || '').trim() ? `<div class="nota"><div class="nota-tit">Nota del profe</div>${EditorBloques.html(rem.contenido, {})}</div>` : ''}
         ${acts.length ? acts.map(a => {
-            const texto = (a.card?.contenido || '').trim();
+            const sep = separarOA(a.card?.contenido);   // KP: título → OA → repertorio → resto del texto
             const ds = porAct.get(a.id) || [];
             const canc = (a.card?.canciones || []).map(x => botonCancion(x, datos)).join('');
             return `<section class="act">
                 <h2 class="act-tit">${esc(a.titulo)}</h2>
-                ${texto ? `<div class="act-txt">${EditorBloques.html(texto, { objetivo: true })}</div>` : ''}
+                ${sep.oa ? `<div class="act-txt">${EditorBloques.html(sep.oa, { objetivo: true })}</div>` : ''}
                 ${canc ? `<div class="fila-canc">${canc}</div>` : ''}
+                ${sep.resto ? `<div class="act-txt">${EditorBloques.html(sep.resto, { objetivo: true })}</div>` : ''}
                 ${ds.length ? `<div class="diapos">${ds.map(() => `<div class="mini" data-i="${n}" title="Ver a pantalla completa"><span class="n">${++n}</span></div>`).join('')}</div>` : ''}
                 ${a.card ? gruposHTML(a.card, datos) : ''}
             </section>`;
@@ -308,6 +309,17 @@ async function cargarExtras(ses, ctxNombre, acts) {
 const PUB = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
 const pedidaHTML = x => `<span class="pedida">🙋 Pedida: ${esc([x.nombre, x.artista].filter(Boolean).join(' - '))}</span>`;
 
+// KP (PO 1/12): el objetivo ("O:" / "OA:") va siempre primero, aunque esté escrito más abajo; el resto del texto, después
+// del repertorio. Igual en las actividades y en los grupos.
+function separarOA(texto) {
+    const oa = [], resto = [];
+    String(texto || '').split(/\r?\n/).forEach(l => {
+        const plano = l.replace(/\{\d:|\}|\*\*|__|\*/g, '');
+        (!/^(#|>|[-*•] |\d+[.)] |---)/.test(l) && /^\s*OA?:/i.test(plano) ? oa : resto).push(l);
+    });
+    return { oa: oa.join('\n').trim(), resto: resto.join('\n').trim() };
+}
+
 function botonCancion(x, d) {
     if (x.repertorio) {   // KK
         if (!d.repertorio.length) return '';
@@ -355,11 +367,12 @@ function gruposHTML(card, d) {
     return `<div class="grupos"><div class="grupos-tit">👥 Grupos de trabajo</div>${grupos.map(g => {
         const tips = g.tipicos.map(x => x.cancion_id ? botonCancion({ cancion_id: x.cancion_id }, d) : (x.texto || '').trim() ? `<span class="grupo-tip">✏️ ${esc(x.texto.trim())}</span>` : '').join('');
         const canc = g.canciones.map(x => botonCancion(x, d)).join('');
-        const p = plan(g.id);
+        const sp = separarOA(plan(g.id));   // KP: grupo → OA → repertorio → resto
         return `<div class="grupo"><div class="grupo-cab"><span class="grupo-nom">${esc(g.nombre)}</span>
             ${g.miembros.length ? `<span class="grupo-mie">${g.miembros.map(esc).join(' · ')}</span>` : ''}</div>
+            ${sp.oa ? EditorBloques.html(sp.oa, { objetivo: true }) : ''}
             ${tips || canc ? `<div class="fila-canc">${tips}${canc}</div>` : ''}
-            ${p ? EditorBloques.html(p, { objetivo: true }) : ''}
+            ${sp.resto ? EditorBloques.html(sp.resto, { objetivo: true }) : ''}
             <div class="pedidas">${d.pedidas.filter(x => x.card_id === card.id && x.grupo_id === g.id).map(pedidaHTML).join('')}</div>
             <button class="pedir" data-card="${esc(card.id)}" data-g="${esc(g.id)}" data-quien="${esc(g.nombre + (g.miembros.length ? ' · ' + g.miembros.join(', ') : ''))}">🙋 Anotar la canción que pidió el grupo</button></div>`;
     }).join('')}</div>`;
