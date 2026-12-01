@@ -15,6 +15,7 @@
 | Entrenador (pestaña) | Workspace 🎵 (`?vista=sesiones`) → repertorio del curso (`?practicar=`) | lo pintado/escondido se guarda en la sesión (deuda CS) |
 | Canción de una actividad del Plan | pestaña del Workspace (`?practicar=&cancion=` o `?cancion=`) | igual que arriba según tenga sesión |
 | Entrenador mínimo del Plan | `?mini=1` sobre Presentación + Vista previa | sin cancionero; en clase abre la Pizarra (`&pizarra=1`) |
+| Clase de reemplazo (colega) | `REEMPLAZO/` → `?mini=1&cancion=` a pantalla completa | sin clase en curso ni Pizarra aparte (KF) |
 | Copia en la Pizarra | `?espejo=1`, capa encima de la Pizarra | solo obedece al profe, en silencio, sin barra |
 | Pizarra, tecla T | `?practicar=|cancion=…&proyeccion=1` | barra oculta al abrir; **por eliminar** (Notion, PO 2026-10-24) |
 | Metalófono dentro del Entrenador | `#metal-overlay` (iframe del Metalófono) | ver Metalófono |

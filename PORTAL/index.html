@@ -31,7 +31,9 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=kb2"></script>
+    <script src="../comun/calendario.js?v=kf"></script>
+    <link rel="stylesheet" href="../comun/compartir.css?v=gk">
+    <script src="../comun/compartir.js?v=gk"></script>
     <link rel="stylesheet" href="../comun/cuaderno.css">
     <script src="../comun/cuaderno.js"></script>
     <script src="../comun/fotos-clase.js?v=du4"></script>
@@ -437,6 +439,27 @@
         }
         .cal-evento:hover { filter: brightness(0.96); }
         .cal-evento.libro { border-style: dashed; }
+        /* 🔗 Clase de reemplazo (deuda KF) */
+        #rz-modal { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; }
+        #rz-modal .rz-caja { background: #fff; border-radius: 14px; width: min(560px, 94vw); max-height: 90vh; overflow: auto; padding: 18px 20px; box-shadow: 0 20px 50px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 10px; }
+        #rz-modal .rz-tit { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.05rem; }
+        #rz-modal .rz-tit span { font-weight: 500; color: var(--muted); font-size: .9rem; flex: 1; }
+        #rz-modal .rz-tit button { border: none; background: none; font-size: 1.1rem; cursor: pointer; color: var(--muted); }
+        #rz-modal label { font-size: .8rem; font-weight: 700; color: var(--muted); }
+        #rz-modal textarea { width: 100%; min-height: 140px; resize: vertical; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font: inherit; font-size: .92rem; }
+        #rz-modal .rz-est { font-size: .82rem; color: var(--muted); min-height: 1.2em; }
+        #rz-modal .rz-est.on { color: #15803d; }
+        #rz-modal .rz-pie { display: flex; gap: 8px; align-items: center; }
+        #rz-modal .rz-pie .esp { flex: 1; }
+        #rz-modal .rz-pie button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 6px 12px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+        #rz-modal .rz-pie .rz-comp { background: var(--accent); border-color: var(--accent); color: #fff; }
+        #rz-modal .rz-pie .rz-quitar { color: #b91c1c; }
+        #rz-modal .rz-pie .rz-quitar[hidden] { display: inline-flex; visibility: hidden; }
+        #rz-modal .rz-lista { display: flex; flex-direction: column; gap: 6px; }
+        #rz-modal .rz-fila { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; }
+        #rz-modal .rz-fila span { flex: 1; }
+        #rz-modal .rz-fila.on span::after { content: " · link activo"; color: #15803d; font-size: .8rem; }
+        #rz-modal .rz-fila button { border: 1px solid var(--border); background: #fff; border-radius: 8px; padding: 4px 10px; font: inherit; font-size: .85rem; cursor: pointer; }
         .cal-clase.sin-clases { font-style: italic; opacity: 0.55; }   /* clases que no se hacen: cursiva, no tachadas (mejora 30/11) */
         #cal-mensual .cal-celda.sin-clases,
         #cal-mensual .cal-sem-bloque .cal-celda.sin-clases:not(.vacia):hover { background: var(--dia-fondo); border-color: var(--dia-borde); }
@@ -1605,6 +1628,7 @@
         </div>
         <div class="hdr-ses-right">
             <button class="hdr-btn ico" id="btn-lista" onclick="pasarLista()" data-label="Pasar lista" aria-label="Pasar lista" hidden><span class="icono-lista"></span></button>
+            <button class="hdr-btn ico" id="btn-reemplazo" onclick="abrirReemplazo(sesionActual?.id, document.getElementById('hdr-ses-titulo').textContent)" data-label="Clase de reemplazo" aria-label="Clase de reemplazo">🔗</button>
             <button class="hdr-btn ico" onclick="abrirMemoria()" data-label="Bitácora" aria-label="Bitácora">✍🏼</button>
             <button class="hdr-btn ico" id="btn-cuaderno" onclick="abrirCuaderno()" data-label="Cuaderno" aria-label="Cuaderno" style="visibility:hidden">📔</button>
             <span id="recu-wrap" hidden>
@@ -2198,8 +2222,133 @@ function calClasesDelDia(iso) {
     const off = (new Date(iso + 'T12:00:00').getDay() + 6) % 7;   // 0 = lunes
     return (horarioDia[off] || []).map(h => contextos[h.contexto_id]).filter(Boolean).map(c => ({ id: c.id, texto: ctxDisplay(c.nombre) }));
 }
-const calOpc = { cursos: calCursos, clasesDelDia: calClasesDelDia };
+const calOpc = { cursos: calCursos, clasesDelDia: calClasesDelDia, alGuardar: (ev, nuevo) => { if (nuevo) ofrecerReemplazos(ev); } };
 function calNuevoEvento(fecha) { Calendario.editar({ fecha }, calOpc); }
+
+// ── 🔗 Clase de reemplazo (deuda KF) ──
+// La nota para el colega es una fila de plan_cards con título reservado "@reemplazo" (orden −2): mientras exista, el link
+// REEMPLAZO/?s=<sesión> funciona (solo el día de la clase). Quitarla lo apaga. No es actividad (no se ve en el Plan).
+const REEMPLAZO_TIT = '@reemplazo';
+const urlReemplazo = sid => new URL('../REEMPLAZO/?s=' + encodeURIComponent(sid), location.href).href;
+async function abrirReemplazo(sesionId, titulo) {
+    if (!sesionId) return;
+    document.getElementById('rz-modal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'rz-modal';
+    m.innerHTML = `<div class="rz-caja">
+        <div class="rz-tit">🔗 Clase de reemplazo <span>${esc(titulo || '')}</span><button class="rz-x" title="Cerrar">✕</button></div>
+        <label>Nota para el colega</label>
+        <textarea class="rz-nota" placeholder="Instrucciones, cómo es el curso…"></textarea>
+        <div class="rz-est">Cargando…</div>
+        <div class="rz-pie"><button class="rz-quitar" hidden>Desactivar link</button><span class="esp"></span>
+            <button class="rz-ver">👁 Ver como el colega</button><button class="rz-comp">${Compartir.ICONO} Compartir</button></div></div>`;
+    document.body.appendChild(m);
+    const $ = s => m.querySelector(s), ta = $('.rz-nota'), est = $('.rz-est');
+    let fila = null, fecha = '', timer = null, guardando = null;
+    const teclas = e => { if (e.key === 'Escape' && document.getElementById('rz-modal') === m) { e.stopPropagation(); cerrar(); } };
+    async function cerrar() {
+        if (timer) { clearTimeout(timer); timer = null; if (fila) await guardar(); }
+        m.remove(); document.removeEventListener('keydown', teclas, true);
+    }
+    document.addEventListener('keydown', teclas, true);
+    m.addEventListener('mousedown', e => { if (e.target === m) cerrar(); });
+    $('.rz-x').onclick = cerrar;
+    const fechaHumana = iso => iso ? new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'long', day: 'numeric', month: 'long' }) : 'día de la clase';
+    const pintarEstado = (txt, err) => {
+        est.classList.toggle('on', !!fila && !err && !txt);
+        est.style.color = err ? '#b91c1c' : '';
+        est.textContent = txt || (fila ? `Link activo: funciona solo el ${fechaHumana(fecha)}.` : 'Al compartir, el link queda activo (solo el día de la clase).');
+        $('.rz-quitar').hidden = !fila;
+    };
+    const [rs, rc] = await Promise.all([
+        sb.from('sesiones').select('fecha').eq('id', sesionId).maybeSingle(),
+        sb.from('plan_cards').select('id, contenido').eq('sesion_id', sesionId).eq('titulo', REEMPLAZO_TIT).order('created_at').limit(1),
+    ]);
+    if (!m.isConnected) return;
+    if (rc.error) { pintarEstado('No se pudo leer. Revisa la conexión.', true); return; }
+    fecha = rs.data?.fecha || '';
+    fila = rc.data?.[0] || null;
+    ta.value = fila?.contenido || '';
+    pintarEstado();
+    async function guardar() {   // crea la nota (activa el link) o la pone al día
+        if (guardando) return guardando;
+        guardando = (async () => {
+            const ahora = new Date().toISOString();
+            const r = fila
+                ? await sb.from('plan_cards').update({ contenido: ta.value, updated_at: ahora }).eq('id', fila.id)
+                : await sb.from('plan_cards').insert({ sesion_id: sesionId, orden: -2, titulo: REEMPLAZO_TIT, contenido: ta.value, updated_at: ahora }).select('id, contenido').single();
+            if (r.error) { pintarEstado('No se pudo guardar. Revisa la conexión.', true); return false; }
+            if (!fila) fila = r.data;
+            pintarEstado();
+            return true;
+        })();
+        try { return await guardando; } finally { guardando = null; }
+    }
+    ta.addEventListener('input', () => {
+        if (!fila) return;   // sin link activo, la nota se guarda al compartir
+        clearTimeout(timer); est.textContent = 'Guardando…'; est.classList.remove('on');
+        timer = setTimeout(() => { timer = null; guardar(); }, 700);
+    });
+    $('.rz-comp').onclick = async e => {
+        const b = e.currentTarget;
+        clearTimeout(timer); timer = null;
+        if (!(await guardar())) return;
+        Compartir.abrir(b, { url: urlReemplazo(sesionId), titulo: 'Clase de reemplazo · ' + (titulo || ''), sinGuia: true });
+    };
+    $('.rz-ver').onclick = async () => {
+        clearTimeout(timer); timer = null;
+        if (!(await guardar())) return;
+        window.open(urlReemplazo(sesionId), '_blank');
+    };
+    $('.rz-quitar').onclick = async () => {
+        if (!fila || !confirm('¿Desactivar el link? El colega ya no podrá abrir esta clase (la nota se borra).')) return;
+        const r = await sb.from('plan_cards').delete().eq('id', fila.id);
+        if (r.error) { pintarEstado('No se pudo desactivar. Revisa la conexión.', true); return; }
+        fila = null; ta.value = ''; pintarEstado();
+    };
+    ta.focus();
+}
+// Al anotar un administrativo o una licencia (KF): las clases de esos días que no se harán, cada una con su 🔗.
+async function ofrecerReemplazos(ev) {
+    if (!['administrativo', 'licencia'].includes(ev?.tipo)) return;
+    const clases = [];
+    const fin = ev.fecha_fin || ev.fecha;
+    for (let d = new Date(ev.fecha + 'T12:00:00'); isoDate(d) <= fin; d.setDate(d.getDate() + 1)) {
+        const iso = isoDate(d), off = (d.getDay() + 6) % 7;
+        (horarioDia[off] || []).forEach(h => {
+            const ctx = contextos[h.contexto_id];
+            if (!ctx || (Array.isArray(ev.clases) && ev.clases.length && !ev.clases.includes(h.contexto_id))) return;
+            if (['GENERAL', 'RECREO'].includes((ctx.nombre || '').toUpperCase()) || ctx.tipo === 'jefatura') return;
+            clases.push({ cid: h.contexto_id, fecha: iso, nombre: ctx.nombre });
+        });
+    }
+    if (!clases.length) return;
+    document.getElementById('rz-modal')?.remove();
+    const m = document.createElement('div');
+    m.id = 'rz-modal';
+    const dia = iso => new Date(iso + 'T12:00:00').toLocaleDateString('es-CL', { weekday: 'short', day: 'numeric', month: 'short' });
+    m.innerHTML = `<div class="rz-caja">
+        <div class="rz-tit">🔗 Clases de reemplazo <span>${esc(Calendario.texto(ev))}</span><button class="rz-x" title="Cerrar">✕</button></div>
+        <div class="rz-lista">${clases.map((c, i) => `<div class="rz-fila" data-i="${i}"><span>${esc(ctxDisplay(c.nombre))} · ${esc(dia(c.fecha))}</span><button>🔗 Preparar link</button></div>`).join('')}</div>
+        <div class="rz-pie"><span class="esp"></span><button class="rz-listo">Listo</button></div></div>`;
+    document.body.appendChild(m);
+    const teclas = e => { if (e.key === 'Escape' && document.getElementById('rz-modal') === m) { e.stopPropagation(); cerrar(); } };
+    const cerrar = () => { m.remove(); document.removeEventListener('keydown', teclas, true); };
+    document.addEventListener('keydown', teclas, true);
+    m.querySelector('.rz-x').onclick = cerrar;
+    m.querySelector('.rz-listo').onclick = cerrar;
+    m.addEventListener('mousedown', e => { if (e.target === m) cerrar(); });
+    m.querySelectorAll('.rz-fila button').forEach(b => b.onclick = async () => {
+        const c = clases[+b.closest('.rz-fila').dataset.i];
+        const ses = await getOrCreate(c.cid, c.fecha);
+        if (!ses?.id) { alert('No se pudo abrir la clase. Revisa la conexión.'); return; }
+        cerrar();
+        await abrirReemplazo(ses.id, fmtTituloSesion(c.nombre, c.fecha));
+        const vuelta = document.getElementById('rz-modal');   // al cerrar esa ventana, vuelve esta lista
+        if (vuelta) new MutationObserver((_, o) => { if (!vuelta.isConnected) { o.disconnect(); ofrecerReemplazos(ev); } }).observe(document.body, { childList: true });
+    });
+}
+
 
 function calAbrirLibro(nombre) {
     const src = `../LIBROS/index.html${nombre ? '?ctx=' + encodeURIComponent(nombre) : ''}`;
@@ -5188,7 +5337,7 @@ async function cargarPlanCards() {
     const filas = (data || []).map(r => ({ ...r }));
     // Si dos equipos la crearon a la vez, vale la primera (las otras quedan sin mostrarse)
     planInicio = filas.find(esInicioCard) || { id: null, sesion_id: sid, titulo: INICIO_TIT, contenido: '', orden: -1, updated_at: null };
-    planCards = filas.filter(r => !esInicioCard(r));
+    planCards = filas.filter(r => !esInicioCard(r) && r.titulo !== '@reemplazo');   // la nota para el colega no es actividad (KF)
     pintarPlan();
 }
 
