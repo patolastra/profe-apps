@@ -11438,3 +11438,5 @@ a HV/HW.*
 - **Hecho (1/12):** `REEMPLAZO`: `separarOA` saca los párrafos "O:" / "OA:" del texto (de la actividad o del plan del
   grupo) y los pone primero; el resto va después del repertorio. El Plan no cambia.
 - **Probado (1/12):** Quinto 1/12 (Tetris) y Sexto 1/12 (grupos del Karaoke) con el mismo orden.
+- **Ajuste (PO, 1/12):** las diapositivas van antes del repertorio (el profe muestra primero lo que se revisa y luego va a
+  los recursos): título → OA → diapositivas → repertorio → resto del texto → grupos.
