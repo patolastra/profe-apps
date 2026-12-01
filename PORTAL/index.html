@@ -1067,6 +1067,18 @@
         .pcard-canc:hover { background: #ddd6fe; }
         .pcard-canc-x { border: none; background: none; color: #7c3aed; cursor: pointer; font-size: 0.65rem; padding: 0 3px; border-radius: 50%; opacity: .5; }
         .pcard-canc-x:hover { opacity: 1; background: #c4b5fd; }
+        /* ⏱ Entrenador de velocidad (KO): desde / hasta de una melodía de metalófono, para el colega de reemplazo */
+        .pcard-canc-vel { flex-shrink: 0; border: none; background: none; cursor: pointer; font-size: 0.68rem; padding: 0 3px; border-radius: 8px; opacity: 0; color: #5b21b6; }
+        .pcard-canc:hover .pcard-canc-vel, .pcard-canc-vel.con { opacity: 1; }
+        .pcard-canc-vel:hover { background: #c4b5fd; }
+        .vel-pop { position: fixed; z-index: 9999; background: #fff; border: 1px solid #ddd6fe; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.18);
+            padding: 12px 14px; font-size: 0.85rem; color: #1e293b; width: 290px; }
+        .vel-pop b { display: block; margin-bottom: 8px; }
+        .vel-pop .fila { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .vel-pop input { width: 64px; font: inherit; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 6px; text-align: center; }
+        .vel-pop .acc { display: flex; justify-content: space-between; gap: 8px; }
+        .vel-pop button { font: inherit; border-radius: 8px; padding: 5px 12px; cursor: pointer; border: 1px solid #cbd5e1; background: #fff; }
+        .vel-pop button.ok { background: #5b21b6; border-color: #5b21b6; color: #fff; }
         /* 👥 Grupos de trabajo del Libro en una actividad (deuda HV) */
         .pgr-box { margin: 2px 0 6px 14px; border: 1px solid #bbf7d0; background: #f0fdf4; border-radius: 8px; padding: 5px 8px; }
         .pgr-box[hidden] { display: none; }
@@ -5958,12 +5970,15 @@ function pintarCancionesCard(c, el) {
     if (!bibCanciones) { cargarBib().then(() => pintarCancionesCard(c)); }
     const html = lista.map((x, k) => {
         const v = vinculo(x);
-        return `<span class="pcard-canc" draggable="true" data-k="${k}" title="${v.ayuda} · ${esc(v.nom)}${v.sub ? ' · ' + esc(v.sub) : ''} (arrastra para ordenar)"><span class="pcard-canc-t">${v.ico} ${esc(v.corto)}</span><button class="pcard-canc-x" data-k="${k}" title="Quitar de la actividad">✕</button></span>${arrPartesHTML(x, c.id)}`;
+        const vel = v.tipo === 'metalofono' ? `<button class="pcard-canc-vel${x.vel ? ' con' : ''}" data-k="${k}" title="Entrenador de velocidad para el colega de reemplazo">⏱${x.vel ? ' ' + x.vel.desde + '→' + x.vel.hasta : ''}</button>` : '';
+        return `<span class="pcard-canc" draggable="true" data-k="${k}" title="${v.ayuda} · ${esc(v.nom)}${v.sub ? ' · ' + esc(v.sub) : ''} (arrastra para ordenar)"><span class="pcard-canc-t">${v.ico} ${esc(v.corto)}</span>${vel}<button class="pcard-canc-x" data-k="${k}" title="Quitar de la actividad">✕</button></span>${arrPartesHTML(x, c.id)}`;
     }).join('');
     if (cont._html !== html) { cont.innerHTML = html; cont._html = html; }   // IU: igual a lo que se ve, no se toca
     cont.onclick = e => {
         const x = e.target.closest('.pcard-canc-x');
         if (x) { e.stopPropagation(); quitarCancionCard(c, +x.dataset.k); return; }
+        const vb = e.target.closest('.pcard-canc-vel');
+        if (vb) { e.stopPropagation(); velocidadVinculo(c, +vb.dataset.k, vb); return; }
         const f = e.target.closest('.pcard-canc');
         const v = f && cancionesDe(c)[+f.dataset.k];
         if (v) abrirMini(v.repertorio ? '@repertorio' : v.cancion_id, c.id, v.asset_id, v.seccion, v.inst);
@@ -6021,6 +6036,40 @@ function ordenarArrastrando(cont, sel, mover) {
     cont.addEventListener('dragend', () => { de = null; limpiar(); });
 }
 
+// ⏱ Entrenador de velocidad (KO, PO 1/12): desde y hasta (BPM) de una melodía de metalófono de la actividad. El colega
+// de reemplazo lo prende en su Metalófono: parte en "desde", sube 5 por vuelta hasta "hasta", da 2 vueltas ahí y se detiene.
+function velocidadVinculo(c, k, boton) {
+    document.querySelector('.vel-pop')?.remove();
+    const x = cancionesDe(c)[k]; if (!x) return;
+    const pop = document.createElement('div');
+    pop.className = 'vel-pop';
+    pop.innerHTML = `<b>⏱ Entrenador de velocidad</b>
+        <div class="fila">Desde <input class="v-d" inputmode="numeric" maxlength="3" value="${x.vel?.desde ?? ''}" placeholder="80"> hasta <input class="v-h" inputmode="numeric" maxlength="3" value="${x.vel?.hasta ?? ''}" placeholder="120"> BPM</div>
+        <div class="acc"><button class="quitar">${x.vel ? 'Quitar' : 'Cancelar'}</button><button class="ok">Guardar</button></div>`;
+    document.body.appendChild(pop);
+    const r = boton.getBoundingClientRect();
+    pop.style.top = Math.min(r.bottom + 6, window.innerHeight - pop.offsetHeight - 8) + 'px';
+    pop.style.left = Math.max(8, Math.min(r.left - 100, window.innerWidth - pop.offsetWidth - 8)) + 'px';
+    const d = pop.querySelector('.v-d'), h = pop.querySelector('.v-h');
+    d.focus(); d.select();
+    const cerrar = () => { pop.remove(); document.removeEventListener('mousedown', fuera); };
+    const fuera = ev => { if (!pop.contains(ev.target)) cerrar(); };
+    setTimeout(() => document.addEventListener('mousedown', fuera), 0);
+    const poner = vel => {
+        const lista = [...cancionesDe(c)];
+        const y = { ...lista[k] }; if (vel) y.vel = vel; else delete y.vel;
+        lista[k] = y; c.canciones = lista;
+        pintarCancionesCard(c); pintarSecciones(); guardarCancionesCard(c);
+    };
+    const guardar = () => {
+        const a = parseInt(d.value), b = parseInt(h.value);
+        if (!(a >= 30 && a <= 250 && b >= 30 && b <= 250)) { d.focus(); planEstado('Escribe las dos velocidades (entre 30 y 250).', true); return; }
+        cerrar(); poner({ desde: Math.min(a, b), hasta: Math.max(a, b) });
+    };
+    pop.querySelector('.ok').onclick = guardar;
+    pop.querySelector('.quitar').onclick = () => { const habia = !!x.vel; cerrar(); if (habia) poner(null); };
+    pop.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') guardar(); if (e.key === 'Escape') cerrar(); });
+}
 async function guardarCancionesCard(c) {
     const ahora = new Date().toISOString();
     c.ultEnvio = ahora; c.updated_at = ahora; planPropios.anotar(ahora);
