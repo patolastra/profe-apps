@@ -11357,3 +11357,21 @@ a HV/HW.*
 - **Hecho:** `LIBRO/index.html`: botón "📋 Copiar" al lado de "Disponibles (n)" (oculto sin disponibles, ancho fijo);
   copia "Sin grupo · <evaluación> (n)" y un nombre por línea, en el orden de la lista. Sin cambios en Supabase.
 - **Probado (30/11, datos de prueba):** 3 disponibles → texto copiado correcto y el botón dice "✔ Copiado (3)".
+
+### KJ. 🎼 Canción instrumental y canción sin audio en el Entrenador — HECHA (2026-11-30)
+- **Necesidad (PO + 🐞 Mejoras, 30/11):** una canción instrumental (Infinity Castle Theme) muestra en el Entrenador
+  "Esta canción no tiene letra" con el buscador, también en la página del colega; y sin audio no hay controles.
+- **Decidido (PO, 30/11):** (1) "🎼 Marcar como instrumental" en el Entrenador (pantalla sin letra) y en la ficha de la
+  Biblioteca (grupo 🎵 Canción); se guarda en `repertorio_canciones.prefs.instrumental` (columna jsonb existente, sin
+  cambios en Supabase). (2) Marcada, todas las versiones del Entrenador (Biblioteca, sesión, Plan, mínimo, celular,
+  Pizarra, colega) muestran la portada y "🎼 Instrumental"; el profe la puede quitar. (3) El colega nunca ve el
+  buscador ni Pegar la letra. (4) Sin audio cargado, el Entrenador lo dice donde van los controles.
+- **Hecho (30/11):** `REPERTORIO/index.html`: `entEsInstrumental`, `entInstrumentalMostrar` y `cancionMarcarInstrumental`
+  (lee prefs guardadas antes de escribir, para no pisar la vista de la letra). Pantalla sin letra del profe con
+  "🎼 Marcar como instrumental"; marcada: portada + "🎼 Instrumental" (el profe ve "Quitar la marca"). Celular y colega
+  (`body.reemplazo`) sin buscador. Franja "Sin audio cargado" en lugar del reproductor (no en la copia de la Pizarra).
+  Ficha de la Biblioteca: botón o "🎼 Instrumental · Quitar" en 🎵 Canción cuando no hay letra. Otra pestaña o equipo
+  con el Entrenador abierto se repinta al llegar el cambio.
+- **Lugares (regla 11):** Entrenador de la Biblioteca, sesión, Plan/mínimo, celular, copia de la Pizarra, colega.
+- **Probado (30/11, escritura interceptada):** Infinity Castle Theme: guarda `prefs.instrumental`, el Entrenador
+  muestra Instrumental, el colega no ve buscador ni Quitar, la ficha muestra el botón y la marca.
