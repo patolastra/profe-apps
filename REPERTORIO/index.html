@@ -666,6 +666,11 @@
         .ficha-ordenar { visibility: hidden; border: none; background: none; cursor: pointer; font-size: 0.85rem; padding: 0 2px; line-height: 1; }
         .asset-group-header:hover .ficha-ordenar { visibility: visible; }
         .ficha-vacio { font-size: 0.78rem; color: var(--muted); padding: 8px 12px; }
+        .ficha-instr { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; padding: 6px 12px; }
+        .ficha-instr button { font: inherit; font-size: 0.78rem; border: 1px dashed var(--border, #cbd5e1); background: none; color: inherit;
+            border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+        .ficha-instr button:hover { border-style: solid; }
+        .ficha-instr .quitar { border: 0; text-decoration: underline; opacity: .6; padding: 0; }
         .ficha-medios { padding-bottom: 8px; border-top: 1px solid var(--border); }
         .ficha-medios #medios-form { padding: 0 10px; }
         .ficha-medios .med-vacio { padding: 8px 12px 2px; }
@@ -1929,6 +1934,12 @@
         .ent-sl-fila input { min-width: 180px; }
         .ent-sl .ent-portada-tit { font-size: 1.6rem; }
         .ent-sl-vacia { text-align: center; opacity: .6; font-size: .95rem; margin-top: .6em; }
+        /* KJ: canción instrumental */
+        .ent-sl-instr { text-align: center; font-size: 1.5rem; font-weight: 800; margin-top: .6em; opacity: .85; }
+        .ent-sl-instr-quitar { display: block; margin: 14px auto 0; background: none !important; border: 0 !important; color: inherit !important;
+            opacity: .55; font-weight: 600 !important; text-decoration: underline; cursor: pointer; }
+        .ent-sl-instr-quitar:hover { opacity: .9; }
+        .ent-sl-pie { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; }
         body.movil .ent-sl { border: 0; background: none; margin-top: 40px; }
         .ent-sl input, .ent-sl textarea { flex: 1; font: inherit; font-size: .95rem; padding: 8px 10px; border-radius: 8px;
             border: 1px solid rgba(148,163,184,.7); background: rgba(255,255,255,.9); color: #0f172a; }
@@ -2427,6 +2438,12 @@
         /* Canción sin audio (deuda DB; PO 2026-10-24): el reproductor de abajo desaparece (la letra usa ese espacio);
            lo de audio de la barra de arriba queda deshabilitado (atenuado, en su lugar: la barra no se mueve) */
         #entrenador-overlay.sin-audio #ent-controles { display: none; }
+        /* KJ: sin audio, en vez del reproductor, una franja que lo dice */
+        #ent-sin-audio-aviso { display: none; flex-shrink: 0; padding: 10px 18px; background: #1e293b; border-top: 1px solid #334155;
+            color: #94a3b8; font-size: .85rem; text-align: center; }
+        #entrenador-overlay.sin-audio #ent-sin-audio-aviso { display: block; }
+        #entrenador-overlay.ent-light #ent-sin-audio-aviso { background: #f1f5f9; border-color: #e2e8f0; color: #64748b; }
+        body.espejo #ent-sin-audio-aviso { display: none !important; }
         #entrenador-overlay.sin-audio #ent-vel-label, #entrenador-overlay.sin-audio #ent-btn-pitch,
         #entrenador-overlay.sin-audio #ent-pitch-input, #entrenador-overlay.sin-audio #ent-btn-audio, #entrenador-overlay.sin-audio #ent-bajo-grupo,
         #entrenador-overlay.sin-audio #ent-btn-sync, #entrenador-overlay.sin-audio #ent-btn-sync-save,
@@ -3559,6 +3576,7 @@
                 <span id="ent-t-dur" class="ent-t">0:00</span>
                 <span id="ent-vol" title="Volumen de lo que suena en el Entrenador (con la clase en curso, también desde el celular)"><button id="ent-vol-mudo" onclick="Volumen.poner({ mudo: !Volumen.estado().mudo })" title="Silenciar / volver a oír"></button><input id="ent-vol-barra" type="range" min="0" max="100" step="5" value="100" oninput="Volumen.poner({ v: +this.value })"></span>
             </div>
+            <div id="ent-sin-audio-aviso">Sin audio cargado</div>
         </div>
         <div id="ent-loops-panel" style="display:none">
             <div id="ent-loops-header">
@@ -4331,8 +4349,13 @@ function fichaGruposHTML(c, assets) {
         const vacio = todos.length
             ? `Sin recursos ${fichaVer === 'publicado' ? 'publicados' : 'en borrador'} (${oculto} oculto${oculto === 1 ? '' : 's'}).`
             : g.k === 'arreglo' ? 'Sin arreglos todavía.' : g.k === 'armonia' ? 'Sin armonías todavía.' : 'Sin letra ni audio todavía.';
+        const sinLetra = g.k === 'cancion' && !assets.some(a => a.tipo === 'letra');
+        const instr = !sinLetra ? '' : entEsInstrumental(c)   // KJ
+            ? `<div class="ficha-instr">🎼 Instrumental <button class="quitar" onclick="cancionMarcarInstrumental('${c.id}', false)">Quitar</button></div>`
+            : `<div class="ficha-instr"><button onclick="cancionMarcarInstrumental('${c.id}', true)">🎼 Marcar como instrumental</button></div>`;
         const cuerpo = (g.k === 'cancion' ? lineaFicha(c, ficha, assets) : '')
-            + (ver.length ? '' : `<div class="ficha-vacio">${vacio}</div>`)
+            + (ver.length ? '' : `<div class="ficha-vacio">${sinLetra && entEsInstrumental(c) && !todos.length ? 'Sin audio todavía.' : vacio}</div>`)
+            + instr
             + (pub.length ? `<div class="ficha-lote">${lote(pub)}</div>` : '')
             + (pub.length && resto.length ? `<div class="ficha-sep ficha-sep-btn" onclick="toggleBorrFicha('${g.k}')">${fichaBorrAbiertos.has(g.k) ? '▾' : '▸'} Borradores (${resto.length})</div>` : '')
             + (resto.length && (!pub.length || fichaBorrAbiertos.has(g.k)) ? `<div class="ficha-lote">${lote(resto)}</div>` : '')
@@ -8298,13 +8321,37 @@ function entRenderChips(preselId) {
     if (activo) entCargarAsset(activo);
 }
 
+// ── 🎼 Canción instrumental (deuda KJ): sin letra a propósito; prefs.instrumental de la canción ──
+function entEsInstrumental(c) { return !!(c && c.prefs && c.prefs.instrumental); }
+function entInstrumentalMostrar(zona) {
+    const profe = !ESPEJO && !document.body.classList.contains('movil') && !(typeof REEMPLAZO !== 'undefined' && REEMPLAZO);
+    zona.innerHTML = `<div class="ent-sl">${entPortadaHTML()}<div class="ent-sl-instr">🎼 Instrumental</div>
+        ${profe ? `<button class="ent-sl-instr-quitar" onclick="cancionMarcarInstrumental(entrenadorSong.id, false)">Quitar la marca de instrumental</button>` : ''}</div>`;
+}
+async function cancionMarcarInstrumental(id, si) {
+    const c = canciones.find(x => x.id === id) || (entrenadorSong?.id === id ? entrenadorSong : null);
+    if (!c) return;
+    // Se parte de lo guardado (prefs tiene también la vista de la letra de la Pizarra)
+    const { data: fila } = await sb.from('repertorio_canciones').select('prefs').eq('id', id).maybeSingle();
+    const prefs = { ...((fila && fila.prefs) || c.prefs || {}) };
+    if (si) prefs.instrumental = true; else delete prefs.instrumental;
+    const valor = Object.keys(prefs).length ? prefs : null;
+    const { error } = await sb.from('repertorio_canciones').update({ prefs: valor }).eq('id', id);
+    if (error) { toast('No se pudo guardar: ' + error.message); return; }
+    c.prefs = valor;
+    if (entrenadorSong && entrenadorSong.id === id) { entrenadorSong.prefs = valor; entRenderZona(); }
+    if (typeof renderPanel === 'function') renderPanel();
+    toast(si ? '🎼 Marcada como instrumental' : 'Ya no está marcada como instrumental');
+}
+
 // ── Canción sin letra: agregarla aquí mismo (deuda AQ) ──
 // Buscar en internet (LRCLIB, se puede repetir cambiando la búsqueda) o pegarla. Al guardar
 // se crea el recurso "letra" de la canción y queda abierto, listo para sincronizar.
 function entSinLetraMostrar(zona) {
     const s = entrenadorSong || {};
     const q = entBusq.q || [s.nombre, s.artista].filter(Boolean).join(' ');
-    if (document.body.classList.contains('movil')) {
+    // Celular y colega de reemplazo: solo mirar (KF, KJ)
+    if (document.body.classList.contains('movil') || (typeof REEMPLAZO !== 'undefined' && REEMPLAZO)) {
         zona.innerHTML = `<div class="ent-sl">${entPortadaHTML()}<div class="ent-sl-vacia">Esta canción aún no tiene letra</div></div>`;
         return;
     }
@@ -8320,7 +8367,8 @@ function entSinLetraMostrar(zona) {
             <div class="ent-sl-fila" style="margin-top:8px;justify-content:flex-end">
                 <button onclick="entSinLetraGuardar(document.getElementById('ent-sl-texto').value)">Guardar letra</button></div>
         </div>
-        <button id="ent-sl-btn-pegar" class="sec" onclick="entSinLetraPegar()">📋 Pegar la letra</button>
+        <div class="ent-sl-pie"><button id="ent-sl-btn-pegar" class="sec" onclick="entSinLetraPegar()">📋 Pegar la letra</button>
+            <button class="sec" onclick="cancionMarcarInstrumental(entrenadorSong.id, true)">🎼 Marcar como instrumental</button></div>
     </div>`;
     // Lo que se escribe aquí no son atajos del Entrenador (Espacio, flechas, letras…).
     entBusqTeclas(zona);
@@ -9095,8 +9143,9 @@ function entRenderZona(forzarOrigIdx = null) {
     document.getElementById('entrenador-overlay').classList.toggle('sin-letra', !entrenadorStanzas.length);
     if (!entrenadorStanzas.length) {
         entCalcularSecciones();
-        const sinNinguna = !ESPEJO && !(entrenadorSong?.assets || []).some(a => a.tipo === 'letra');
-        if (sinNinguna) { entSinLetraMostrar(zona); return; }
+        const sinLetra = !(entrenadorSong?.assets || []).some(a => a.tipo === 'letra');
+        if (sinLetra && entEsInstrumental(entrenadorSong)) { entInstrumentalMostrar(zona); return; }   // KJ
+        if (sinLetra && !ESPEJO) { entSinLetraMostrar(zona); return; }
         zona.innerHTML = '<div style="color:#94a3b8">Sin letra</div>'; return;
     }
 
@@ -12547,6 +12596,14 @@ async function bibRefrescar() {
     // La ficha abierta pasa siempre a la copia recién cargada (aunque no se vea ningún cambio): si quedaba apuntando
     // a la anterior, lo que se marcaba después (p. ej. un curso) se guardaba pero no se pintaba.
     if (songActiva) songActiva = canciones.find(c => c.id === songActiva.id) || null;
+    // 🎼 Instrumental (KJ) marcado en otra pestaña o equipo: el Entrenador abierto sin letra se repinta
+    if (entrenadorSong) {
+        const n = canciones.find(c => c.id === entrenadorSong.id);
+        if (n && JSON.stringify(n.prefs || null) !== JSON.stringify(entrenadorSong.prefs || null)) {
+            entrenadorSong.prefs = n.prefs;
+            if (!entrenadorStanzas.length && !entSyncMode && !entModoEdicion) entRenderZona();
+        }
+    }
     if (bibFoto() === antes) return;
     const y = window.scrollY;
     render();
