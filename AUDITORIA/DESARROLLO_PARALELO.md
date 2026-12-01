@@ -11406,6 +11406,8 @@ a HV/HW.*
   `?parte=<i>` elige esa parte al cargar, una sola vez (aditivo, autorizado por el PO). Sin cambios en Supabase.
 - **Probado (1/12):** Quinto 1/12 en vista previa: Tetris con Parte 1…6 (Parte 6 = Parte 3); Parte 2 abre el
   Metalófono con "Parte 2" elegida y lista para tocar.
+- **Ajustes de diseño (PO, 1/12):** una sola card a todo el ancho que dice METALÓFONO (dibujo grande) sobre el nombre;
+  abajo, dentro de la card, Parte 1… y al final "▶ Melodía completa" (mismo tipo de botón, relleno morado).
 
 ### KN. Metalófono del colega de reemplazo — HECHA (2026-12-01)
 - **Necesidad (PO, 1/12):** el Metalófono que abre el colega tenía cosas que no son para él.
@@ -11416,6 +11418,8 @@ a HV/HW.*
   "🎯 Práctica nota por nota" (melodía sin ritmo; "■ Salir de la práctica" mientras dura). El profe no cambia.
 - **Probado (1/12):** Quinto 1/12, Tetris Parte 1 desde la página del colega: barra sin esos botones, ▶ REPRODUCIR
   a la vista, la práctica entra directo en la parte elegida (0/7) y sale con el mismo botón.
+- **Segunda vuelta (PO, 1/12):** fuera también la franja del nombre (`#metal-header` del Entrenador), ⛶ y "hasta Parte".
+  El Entrenador y el Metalófono del colega se piden con `&v=<hora>` (Pages guarda 10 min y recargar no renovaba los iframes).
 
 ### KO. ⏱ Entrenador de velocidad para el colega — HECHA (2026-12-01)
 - **Necesidad (PO, 1/12):** simplificar la experiencia del colega: un Entrenador de velocidad con valores que fija el profe.
