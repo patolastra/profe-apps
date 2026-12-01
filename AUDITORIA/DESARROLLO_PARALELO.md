@@ -11295,6 +11295,10 @@ a HV/HW.*
   versos (PO 30/11). Quedan: Ver en YouTube, 📖 Lectura, Letra (esconder), Scroll / Diapositiva, reproducir, saltos y
   volumen. Esc dentro del Entrenador vuelve al plan. Probado: la barra solo muestra esos botones; Editar, Sync y
   clic derecho no hacen nada.
+- **Arreglo (PO 30/11, "con Espacio pasa algo raro y no se reproduce"):** el botón de la canción se quedaba con el
+  teclado y Espacio lo volvía a apretar (recargaba el Entrenador). Ahora al abrir una canción o diapositiva el botón
+  suelta el teclado, el Entrenador lo toma al cargar y una tecla que llegue a la página va al Entrenador (Espacio =
+  reproducir / pausar). Probado: Espacio reproduce (2,7 s) sin recargar.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
 
 ### KG. 📅 Día administrativo = clase con reemplazo — HECHA (falta el SQL del PO) (2026-11-30)
