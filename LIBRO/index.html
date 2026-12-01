@@ -2011,7 +2011,10 @@ function gruposCardBody(){
 
   return `
     <div class="gm-disp" ${zonaDisp}>
-    <p class="gm-sub">Disponibles (${disponibles.length})</p>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <p class="gm-sub" style="margin:0">Disponibles (${disponibles.length})</p>
+      <button class="btn mini" style="min-width:112px;${disponibles.length ? '' : 'visibility:hidden'}" title="Copiar quiénes siguen sin grupo" onclick="evalCopiarDisponibles(this)">📋 Copiar</button>
+    </div>
     ${listaDisp}
     </div>
     ${acciones}
@@ -2150,6 +2153,24 @@ async function evalCopiarGrupos(){
   const texto = `${evalActual.nombre || 'Evaluación'} — Grupos de trabajo\n\n${bloques.join('\n\n')}`;
   try { await navigator.clipboard.writeText(texto); toast('Grupos copiados.', 'ok'); }
   catch (e) { toast('No se pudo copiar: ' + e.message, 'err'); }
+}
+// KI: 📋 Copiar de Disponibles — quienes siguen sin grupo, un nombre por línea
+async function evalCopiarDisponibles(btn){
+  const nombres = notas.filter(estDisponible).sort(cmpEstudiantes(n => n.estudiante, n => posMap[n.estudiante_id])).map(n => nombreDe(n.estudiante));
+  if (!nombres.length) return;
+  const texto = `Sin grupo · ${evalActual.nombre || 'Evaluación'} (${nombres.length})\n` + nombres.map(x => '- ' + x).join('\n');
+  let ok = false;
+  try { await navigator.clipboard.writeText(texto); ok = true; }
+  catch (_) {
+    const ta = document.createElement('textarea');
+    ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+  }
+  if (!ok) { toast('No se pudo copiar.', 'err'); return; }
+  btn.textContent = `✔ Copiado (${nombres.length})`;
+  clearTimeout(btn._t); btn._t = setTimeout(() => { if (btn.isConnected) btn.textContent = '📋 Copiar'; }, 1800);
 }
 // GG: soltar un disponible en ＋ Nuevo grupo crea un grupo con él
 async function evalDropNuevo(ev){

@@ -11351,3 +11351,9 @@ a HV/HW.*
   Grupo 1 guarda el pedido con `card_id` y `grupo_id` y lo muestra como pedida; `alGrupo` suma la canción a los grupos de
   la actividad (`plan_cards.grupos`) y a un grupo del Libro (`libro_evaluacion_grupos.tipicos`). Plan de 8° 19/11: 🙋 en
   los dos grupos, la ventana muestra el grupo con sus integrantes y la pedida aparece en la fila.
+
+### KI. 📋 Copiar quiénes siguen sin grupo (Libro) — HECHA (2026-11-30)
+- **Necesidad (🐞 Mejoras, 30/11):** en una evaluación con grupos, copiar la lista de los Disponibles (todavía sin grupo).
+- **Hecho:** `LIBRO/index.html`: botón "📋 Copiar" al lado de "Disponibles (n)" (oculto sin disponibles, ancho fijo);
+  copia "Sin grupo · <evaluación> (n)" y un nombre por línea, en el orden de la lista. Sin cambios en Supabase.
+- **Probado (30/11, datos de prueba):** 3 disponibles → texto copiado correcto y el botón dice "✔ Copiado (3)".
