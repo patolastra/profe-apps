@@ -11303,6 +11303,9 @@ a HV/HW.*
   tapaba su botón Scroll); el grupo con sus integrantes en la misma línea; la canción como card de tamaño fijo
   (240 × 128) con "🎵 Canción", nombre, artista y el botón "▶ Abrir canción" (opción B elegida por el PO entre tres
   dibujadas). Probado: tres cards 240 × 128 en 8° (19/11); la franja no tapa la barra del Entrenador.
+- **Grupos (PO 30/11, opción B de dos dibujadas):** dentro de un grupo la canción va como franja a todo el ancho
+  (🎵, nombre y artista, "▶ Abrir canción" a la derecha), para que no quede una card angosta en un grupo ancho; fuera de
+  los grupos sigue la card 240 × 128.
 - **A mirar en uso:** el link es tan reservado como el resto del sistema (cualquiera con el link lo ve ese día).
 
 ### KG. 📅 Día administrativo = clase con reemplazo — HECHA (falta el SQL del PO) (2026-11-30)
