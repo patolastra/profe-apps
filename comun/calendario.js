@@ -20,6 +20,8 @@
 //   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
 //   Calendario.vacaciones('2026-07-01')  → el Feriado de todo el colegio cuyo título parte con "Vacaciones" que cubre
 //                                          ese día, o null (LD: el día se ve solo como vacaciones, sin cursos)
+//   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
+//                                          (💤), o null (LD: esos días se ven sin cursos)
 //   Calendario.emojiVacaciones(evento)   → HTML: ❄️ invierno · bandera dibujada septiembre (Iconos.chile) · 🏖️ otras
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -109,6 +111,13 @@
     function vacaciones(iso) { return eventos.find(e => cubre(e, iso) && esVacaciones(e)) || null; }
     // HTML: la bandera es un dibujo propio (Iconos.chile; Windows no dibuja banderas)
     const emojiVacaciones = e => /invierno/i.test(e?.titulo || '') ? '❄️' : /septiembre/i.test(e?.titulo || '') ? (window.Iconos?.chile || '🇨🇱') : '🏖️';
+    // LD: día libre de todo el colegio = vacaciones o un feriado completo (💤); el día se ve sin cursos
+    function diaLibre(iso) {
+        const v = vacaciones(iso);
+        if (v) return { evento: v, vacaciones: true, emoji: emojiVacaciones(v) };
+        const f = eventos.find(e => cubre(e, iso) && e.tipo === 'feriado' && !e.contexto_id && afecta(e));
+        return f ? { evento: f, vacaciones: false, emoji: '💤' } : null;
+    }
 
     // ── Etapa 2: un día sin clases recién anotado saca los pendientes de sus clases ──
     // Los principales van a la siguiente clase real de su curso (Pendientes.proximaClase ya salta
@@ -324,7 +333,7 @@
     }
 
     window.Calendario = {
-        TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones,
+        TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones, diaLibre,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };
