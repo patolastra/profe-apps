@@ -1,6 +1,6 @@
 // ═══════════════════════════════════════════════════════════════════════
 // ❝ CITAR (deuda EB → EC, 2026-10-28) — pieza común de 📚 Estudios (Cursos del PC y del celular).
-// Ventana: curso → 📓 Bitácoras y notas | 📒 Libro → elegir qué → se entrega como texto del editor por
+// Ventana: curso → ✍🏼 Bitácoras y notas | 📒 Libro → elegir qué → se entrega como texto del editor por
 // bloques: líneas "> …" (bloque Cita) + "> *— origen*". Del Libro NUNCA van nombres de estudiantes.
 // Necesita supabase/contextos.js (contextoInfo) y comun/editor-bloques.js (EditorBloques). Estilos: comun/citar.css.
 // Uso: Citar.abrir({ sb, contextos: [{ id, nombre }], alCitar: texto => … })
@@ -29,7 +29,7 @@ const Citar = (() => {
         caja.innerHTML = `<div class="cit-fondo"></div><div class="cit-card">
             <div class="cit-cab"><b>❝ Citar</b>
                 <select id="cit-curso" title="Curso"></select>
-                <span class="cit-tabs"><button data-p="bit">📓 Bitácoras y notas</button><button data-p="libro">📒 Libro</button></span>
+                <span class="cit-tabs"><button data-p="bit">✍🏼 Bitácoras y notas</button><button data-p="libro">📒 Libro</button></span>
                 <button class="cit-x" title="Cerrar (Esc)">✕</button></div>
             <div class="cit-cuerpo"></div>
             <div class="cit-pie"></div></div>`;
@@ -95,7 +95,7 @@ const Citar = (() => {
                 items.push({ tipo: 'nota', fecha: p.fecha || iso(new Date(p.created_at)), titulo: 'Nota · ' + (p.titulo || 'Sin título'), nombre: p.titulo || 'Sin título', contenido: p.contenido || '' }); });
             items.sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
             cuerpo.innerHTML = items.length ? items.map((it, i) => `<button class="cit-it" data-i="${i}">
-                <span class="cit-t">${it.tipo === 'clase' ? '📓' : '📝'} ${esc(it.titulo)}</span>
+                <span class="cit-t">${it.tipo === 'clase' ? '✍🏼' : '📝'} ${esc(it.titulo)}</span>
                 <span class="cit-s">${esc(previa(it.contenido))}</span>
                 <span class="cit-f">${esc(cortoFecha(it.fecha))}</span></button>`).join('')
                 : `<div class="cit-vacio">${esc(curso())} no tiene bitácoras ni notas escritas.</div>`;

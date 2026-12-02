@@ -11482,7 +11482,8 @@ a HV/HW.*
   a "Bitácoras".
 - **Hecho:** solo el nombre visible: pestaña del Workspace, título de la página en el PC y en el celular, y la entrada
   del ☰ del celular. Sin cambiar carpeta (`CURSOS/`), direcciones, claves ni tablas. El botón ✍🏼 BITÁCORA de la clase
-  en curso sigue en singular (es la de esa clase). Íconos sin cambio.
+  en curso sigue en singular (es la de esa clase).
+- **Ícono (PO, 2/12):** ✍🏼 en todas partes (antes 🎓 en la pestaña y los títulos, 📓 en ❝ Citar).
 - **Probado (2/12):** la pestaña del Workspace dice "Bitácoras"; títulos del PC y del celular y el ☰ del celular, al día.
 
 ### KT. Ctrl + Enter para guardar en los cuadros del Dashboard — HECHA (2026-12-02)
