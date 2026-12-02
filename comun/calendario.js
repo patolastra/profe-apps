@@ -251,13 +251,19 @@
         });
         pintarTipo();
 
+        // KR: lo escrito no se pierde por un clic fuera o un Esc sin querer
+        const estado = () => JSON.stringify([t, inTit.value, selCurso.value, inDesde.value, inHasta.value, inNota.value, jornada, [...clasesSel].sort()]);
+        const inicial = estado();
         const cerrar = () => { fondo.remove(); document.removeEventListener('keydown', teclas, true); };
+        const cerrarSiNada = () => {
+            if (estado() === inicial || confirm(nuevo ? '¿Descartar el evento?' : '¿Descartar los cambios?')) cerrar();
+        };
         const teclas = e => {
-            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrar(); }
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarSiNada(); }
             else if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); guardar(); }
         };
         document.addEventListener('keydown', teclas, true);
-        fondo.addEventListener('mousedown', e => { if (e.target === fondo) cerrar(); });
+        fondo.addEventListener('mousedown', e => { if (e.target === fondo && estado() === inicial) cerrar(); });
         $('.cancelar').onclick = cerrar;
 
         let ocupado = false;

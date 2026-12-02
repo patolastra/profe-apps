@@ -11466,3 +11466,13 @@ a HV/HW.*
   "Ver como el colega" lo vuelve a activar.
 - **Ajuste (PO, 2/12):** "Ver como el colega" **no** activa el link: solo guarda la nota (apagada si no existía) y abre
   la vista previa; la página del colega, con la clave del profe, muestra también la nota apagada. Solo Compartir activa.
+
+### KR. El cuadro del evento no se pierde al cerrarlo sin querer — HECHA (2026-12-02)
+- **Necesidad:** 🐞 902364f0: un evento "Otro" del miércoles 9 (caso de una estudiante) no quedó guardado. Revisado:
+  guardar funciona (probado sin escribir en la base); la base no tiene rastro de ese evento. Lo más probable: el cuadro
+  se cerró con un clic fuera o con Esc, que lo cierran sin avisar y se pierde lo escrito.
+- **Decisión (PO, 2/12):** con algo escrito o cambiado, el clic fuera no cierra el cuadro y Esc pregunta
+  "¿Descartar…?" (Cancelar cierra, es a propósito). Sin cambios, se cierra como antes.
+- **Lugares:** `comun/calendario.js` (cuadro del evento), usado solo por el Dashboard (PORTAL). Sin cambios en Supabase.
+- **Probado (2/12, sin escribir en la base):** vacío + clic fuera cierra; con título o con otro tipo, el clic fuera no
+  cierra; Esc pregunta "¿Descartar el evento?" (No = sigue, Sí = cierra); Cancelar cierra sin preguntar.
