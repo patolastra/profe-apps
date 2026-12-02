@@ -11619,7 +11619,7 @@ a HV/HW.*
   (Alvarado 7,0, falta 1 por el Metalófono pendiente), Año con 1er "—", lista de evaluaciones bajo "2º semestre",
   ficha de Alvarado con su promedio; celular con la misma tabla y el detalle de sus notas.
 
-### LC. ⚙️ Configuración centralizada, con los semestres — HECHA (2026-12-02)
+### LC. ⚙️ Configuración centralizada, con los semestres — HECHA (2026-12-02, bebfd11)
 - **Necesidad (PO, 2/12):** 📅 Semestres quedó mal ubicado en el Libro; lo que se configura para todo el sistema
   debe estar en una sección de configuración centralizada.
 - **Decisión del PO (2/12):**
