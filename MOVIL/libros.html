@@ -10,6 +10,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase/config.js"></script>
     <script src="../supabase/contextos.js"></script>
+    <script src="../comun/semestres.js"></script>
     <style>
         *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
         :root {
@@ -85,6 +86,16 @@
         @keyframes izq { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
         @keyframes der { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
 
+        /* 📊 Promedios (deuda LB) */
+        .opcion.prom { background: #0e3a4a; border-color: #155e75; }
+        .prom-cab, .prom-fila { display: grid; grid-template-columns: 1fr 52px 52px 58px; gap: 6px; align-items: center; width: 100%; text-align: left; }
+        .prom-cab { color: var(--muted); font-size: .75rem; font-weight: 700; text-transform: uppercase; padding: 0 4px 6px; }
+        .prom-cab span:not(:first-child), .prom-fila span:not(.nom) { text-align: center; }
+        .prom-fila { padding: 11px 4px; border-bottom: 1px solid var(--border); font-weight: 700; }
+        .prom-fila:active { background: var(--surface); }
+        .prom-fila .nom { font-weight: 400; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .prom-fila i, .nota-falta { color: #eab308; font-style: normal; font-size: .75rem; margin-left: 2px; }
+        #hoja .u-sec { margin-top: 12px; }
         /* Comentario desde la lista */
         #hoja-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
         #hoja { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0)); z-index: 21;
@@ -156,13 +167,14 @@ function ir(estado, reemplazar) {
 window.addEventListener('popstate', e => pintarEstado(e.state || {}));
 $('volver').addEventListener('click', () => {
     const st = history.state || {};
-    if (st.e || st.c) history.back();
+    if (st.e || st.p || st.c) history.back();
     else location.href = 'index.html';
 });
 
 async function pintarEstado(st) {
     $('vistas').hidden = true; $('pie-uno').hidden = true; cerrarHoja();
     if (st.e) return verEvaluacion(st.c, st.e);
+    if (st.p) return verPromedios(st.c);
     if (st.c) return verCurso(st.c);
     verCursos();
 }
@@ -202,14 +214,18 @@ async function verCurso(nombre) {
         if (error) throw error;
         evals = data || [];
     } catch (_) { return sinSenal(); }
-    if (!evals.length) return msg('Este curso no tiene evaluaciones abiertas.');
-    $('main').innerHTML = evals.map(e => `<button class="opcion" data-e="${e.id}"><span>${esc(e.nombre || '(sin nombre)')}</span><small>${fechaCorta(e.fecha)}</small></button>`).join('');
+    const prom = `<button class="opcion prom" data-p="1"><span>📊 Promedios</span><small>por semestre</small></button>`;
+    if (!evals.length) { $('main').innerHTML = prom + '<p class="msg">Este curso no tiene evaluaciones abiertas.</p>'; return; }
+    $('main').innerHTML = prom + evals.map(e => `<button class="opcion" data-e="${e.id}"><span>${esc(e.nombre || '(sin nombre)')}</span><small>${fechaCorta(e.fecha)}</small></button>`).join('');
     $('main').scrollTop = 0;
 }
 
 $('main').addEventListener('click', e => {
     const c = e.target.closest('[data-c]');
     if (c) return ir({ c: c.dataset.c });
+    if (e.target.closest('[data-p]')) return ir({ c: curso.nombre, p: 1 });
+    const pf = e.target.closest('[data-pi]');
+    if (pf) return verNotasEstudiante(+pf.dataset.pi);
     const ev_ = e.target.closest('[data-e]');
     if (ev_) return ir({ c: curso.nombre, e: ev_.dataset.e });
     const com = e.target.closest('.com');
@@ -307,6 +323,85 @@ function notaHTML(n, clase) {
     const est = estadoDe(n);
     if (est === 'evaluado') return `<span class="${clase} ${parseFloat(n.nota) < 4 ? 'roja' : 'azul'}">${fmtNota(n.nota)}</span>`;
     return `<span class="${clase} pend">${ESTADO[est]}</span>`;
+}
+
+
+// ── 📊 Promedios del curso (deuda LB) ──
+async function verPromedios(nombre) {
+    if (!curso || curso.nombre !== nombre) curso = instancias.find(c => c.nombre === nombre);
+    if (!curso) return verCursos();
+    const info = contextoInfo(nombre);
+    titulo('📊 Promedios', info.label);
+    msg('Cargando…');
+    let datos;
+    try { datos = await traerPromedios(); }
+    catch (_) { return sinSenal(); }
+    if (!datos.sem) return msg('Faltan las fechas de los semestres. Escríbelas en el Libro del PC (📅 Semestres).');
+    if (!datos.ests.length) return msg('No hay estudiantes.');
+    promActual = datos;
+    const col = x => x == null ? '<span class="pend">—</span>' : `<span class="${x < 4 ? 'roja' : 'azul'}">${Semestres.fmt(x)}</span>`;
+    $('main').innerHTML = `<div class="prom-cab"><span>Estudiante</span><span>1er</span><span>2º</span><span>Final</span></div>` +
+        datos.ests.map((x, i) => `<button class="prom-fila" data-pi="${i}"><span class="nom">${esc(x.nom)}</span>
+            <span>${col(x.res.s1.prom)}${x.res.s1.faltan ? '<i>!</i>' : ''}</span><span>${col(x.res.s2.prom)}${x.res.s2.faltan ? '<i>!</i>' : ''}</span>
+            <span><b>${col(x.res.final)}</b></span></button>`).join('') +
+        `<p class="cuenta" style="margin-top:12px">Promedio simple con un decimal. Final = promedio de los dos semestres. <i class="nota-falta">!</i> = le falta alguna nota (no cuenta).</p>`;
+    $('main').scrollTop = 0;
+}
+let promActual = null;
+async function traerPromedios() {
+    const sem = await Semestres.cargar(sb);
+    if (!sem || !sem.s2_inicio) return { sem: null, ests: [] };
+    const { data: evs, error } = await sb.from('libro_evaluaciones').select('id,nombre,fecha')
+        .eq('anio_id', sem.anioId).eq('contexto_id', curso.id).order('fecha', { ascending: true });
+    if (error) throw error;
+    const ids = (evs || []).map(e => e.id);
+    let notas = [];
+    if (ids.length) {
+        const r = await sb.from('libro_evaluacion_notas').select('evaluacion_id,estudiante_id,nota,estado_eval').in('evaluacion_id', ids);
+        if (r.error) throw r.error;
+        notas = r.data || [];
+    }
+    let pobId = curso.id, porMatricula = curso.tipo === 'curso';
+    const { data: vp } = await sb.from('libro_contexto_poblacion').select('poblacion_ctx_id')
+        .eq('contexto_id', curso.id).eq('anio_id', sem.anioId).limit(1);
+    if (vp && vp[0]) { pobId = vp[0].poblacion_ctx_id; porMatricula = true; }
+    let ests;
+    if (porMatricula) {
+        const r = await sb.from('libro_matriculas').select('estudiante_id,posicion,estudiante:libro_estudiantes(nombre,apellido,nombre_social)')
+            .eq('anio_id', sem.anioId).eq('contexto_id', pobId).eq('estado', 'activo');
+        if (r.error) throw r.error;
+        ests = (r.data || []).map(m => ({ id: m.estudiante_id, pos: m.posicion, es: m.estudiante || {} }));
+    } else {
+        const r = await sb.from('libro_pertenencias_taller').select('estudiante_id,estudiante:libro_estudiantes(nombre,apellido,nombre_social)')
+            .eq('anio_id', sem.anioId).eq('contexto_id', curso.id);
+        if (r.error) throw r.error;
+        ests = (r.data || []).map(p => ({ id: p.estudiante_id, pos: null, es: p.estudiante || {} }));
+    }
+    const ev = Object.fromEntries((evs || []).map(e => [e.id, e]));
+    ests.forEach(x => {
+        const nom = ((x.es.nombre_social || '').trim() || (x.es.nombre || '').trim()), ap = (x.es.apellido || '').trim();
+        x.nom = (ap + (ap && nom ? ', ' : '') + nom) || '—';
+        x.notas = notas.filter(n => n.estudiante_id === x.id && ev[n.evaluacion_id])
+            .map(n => ({ ...n, fecha: ev[n.evaluacion_id].fecha, nombre: ev[n.evaluacion_id].nombre }))
+            .sort((a, b) => String(a.fecha).localeCompare(String(b.fecha)));
+        x.res = Semestres.resumen(x.notas, sem);
+    });
+    ests.sort((a, b) => (a.pos ?? 9999) - (b.pos ?? 9999) || norm(a.nom).localeCompare(norm(b.nom)));
+    return { sem, ests };
+}
+// Las notas de un estudiante por semestre
+function verNotasEstudiante(i) {
+    const x = promActual.ests[i];
+    const linea = (t, v) => `<div class="crit"><span class="t">${t}</span><span class="v">${v}</span></div>`;
+    const html = [1, 2].map(s => {
+        const del = x.notas.filter(n => Semestres.de(n.fecha, promActual.sem) === s && n.estado_eval !== 'no_aplica');
+        if (!del.length) return '';
+        const r = x.res['s' + s];
+        return `<div class="u-sec"><h4>${Semestres.nombre(s)}</h4>${del.map(n => linea(esc(n.nombre || ''), n.nota != null ? fmtNota(n.nota) : '<span class="pend">Pendiente</span>')).join('')}
+            ${linea('<b>Promedio</b>', `<b>${r.prom == null ? '—' : Semestres.fmt(r.prom)}</b>`)}</div>`;
+    }).join('') || '<p>Sin notas este año.</p>';
+    $('hoja').innerHTML = `<b>${esc(x.nom)}</b>${html}${x.res.final != null ? `<div class="crit"><span class="t"><b>Final del año</b></span><span class="v"><b>${Semestres.fmt(x.res.final)}</b></span></div>` : ''}`;
+    $('hoja').hidden = false; $('hoja-fondo').hidden = false;
 }
 
 // ── Vistas ──
@@ -420,7 +515,7 @@ document.addEventListener('visibilitychange', async () => {
     const ctx = (q.get('ctx') || '').toUpperCase();
     if (h.c) {   // recarga: vuelve a donde estaba
         history.replaceState({}, '', location.pathname + location.search);
-        if (h.e) { history.pushState({ c: h.c }, '', '#c=' + encodeURIComponent(h.c)); ir({ c: h.c, e: h.e }); }
+        if (h.e || h.p) { history.pushState({ c: h.c }, '', '#c=' + encodeURIComponent(h.c)); ir(h.e ? { c: h.c, e: h.e } : { c: h.c, p: 1 }); }
         else ir({ c: h.c });
     } else if (ctx && instancias.some(c => c.nombre === ctx)) {
         history.replaceState({}, '', location.pathname + location.search);
