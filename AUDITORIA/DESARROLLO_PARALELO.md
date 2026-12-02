@@ -11750,3 +11750,13 @@ a HV/HW.*
   "Licencia médica". No había licencias guardadas. `calendario.js?v=lj`.
 - **Prueba:** Dashboard local con una licencia simulada del 9 al 10/12 (sin guardar): días en ámbar con 🤒; en la
   ventana del evento, la licencia no muestra Jornada y el administrativo sí.
+- **Commit:** 07fe692 (con LI fa77e79; mejora 3735a72f borrada con el sí del PO).
+
+### LK. Licencia médica sin clases de reemplazo y días del mismo ancho — HECHO (2026-12-02)
+- **Necesidad (PO, 2/12, con captura al anotar una licencia del 9 al 10/12):** la licencia médica "no exige ni es
+  necesario disponer de un link o de preparar una clase compartida"; y los días de la semana quedaban de distinto
+  ancho (los de la licencia anchos, el feriado angosto): "tienen que tener un ancho estándar".
+- **Hecho (PORTAL):** `ofrecerReemplazos` solo para el administrativo; `.cal-semana` con `minmax(0, 1fr)` (una
+  etiqueta larga ya no ensancha su día; se corta con …).
+- **Prueba:** local: las 3 semanas con sus 4 días del mismo ancho; al guardar una licencia no se abre la ventana de
+  links.
