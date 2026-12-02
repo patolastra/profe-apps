@@ -11702,3 +11702,5 @@ a HV/HW.*
 - **Lugares:** `PORTAL/index.html` (3 semanas, Mes y Eventos). Sin cambios en Supabase.
 - **Probado (2/12, sin escribir en la base):** martes 1/12: "martes 01, administrativo", sin chip, las 4 clases en
   cursiva morada con su 🔗 y su E; en Mes "1, administrativo" con los íconos en cursiva.
+- **Ajuste (PO, 2/12, tras verlo):** todo en **gris** (texto, día y "administrativo"), menos los íconos (curso, 🔗, E),
+  que van a color y **sin cursiva** (el ícono del curso en su propio span, `.cal-ico`). Probado en el 1/12.
