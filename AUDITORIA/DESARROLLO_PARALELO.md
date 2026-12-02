@@ -11464,3 +11464,5 @@ a HV/HW.*
   Pendientes de 6 a 1; la ✕ limpia y vuelven las 22. Evaluación "Juego de manos": la observación se envía sola 1 s
   después de escribir. Plan de Quinto 1/12: Desactivar link deja la nota, editarla la guarda sin activar el link y
   "Ver como el colega" lo vuelve a activar.
+- **Ajuste (PO, 2/12):** "Ver como el colega" **no** activa el link: solo guarda la nota (apagada si no existía) y abre
+  la vista previa; la página del colega, con la clave del profe, muestra también la nota apagada. Solo Compartir activa.
