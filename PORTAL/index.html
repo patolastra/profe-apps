@@ -493,11 +493,14 @@
         .pend-grupo + .pend-grupo { border-top: 1px solid var(--border); padding-top: 10px; }
         .pend-grupo.sin-lista > div:last-child { display: none; }
         /* KU: título plegable (como los títulos del editor por bloques) */
-        .pend-grupo-tit { cursor: pointer; user-select: none; display: inline-flex; align-items: baseline; gap: 4px; }
+        .pend-grupo-tit { cursor: pointer; user-select: none; display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
         .pend-grupo-tri { display: inline-block; width: 0.8em; font-size: 0.7rem; color: #94a3b8; transition: transform .15s; }
         .pend-grupo-tit:hover .pend-grupo-tri { color: var(--text); }
         .pend-grupo.plegado .pend-grupo-tri { transform: rotate(-90deg); }
         .pend-grupo.plegado > div:last-child { display: none; }
+        .pend-plegar-todos { align-self: flex-end; width: 9.5em; text-align: right; background: none; border: none; cursor: pointer;
+            font: inherit; font-size: 0.72rem; font-weight: 600; color: #94a3b8; padding: 0 2px; margin-bottom: -6px; }
+        .pend-plegar-todos:hover { color: var(--accent); }
         .pend-grupo-cuenta { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
         .pend-grupo:not(.plegado) .pend-grupo-cuenta { display: none; }
         .pend-grupo.plegado .pend-grupo-vacio, .pend-grupo.plegado .pend-grupo-fecha { visibility: hidden; }
@@ -2738,6 +2741,20 @@ function renderPendientesDashboard() {
     dashPendListas.forEach(l => l.destruir());
     dashPendListas = [];
     body.innerHTML = '';
+    // KU: plegar / desplegar todos los cursos de una vez
+    const grupos = [];
+    const btnTodos = document.createElement('button');
+    btnTodos.type = 'button'; btnTodos.className = 'pend-plegar-todos';
+    const pintarTodos = () => {
+        const todos = grupos.length && grupos.every(g => g.grp.classList.contains('plegado'));
+        btnTodos.textContent = todos ? '▸ Desplegar todos' : '▾ Plegar todos';
+    };
+    btnTodos.onclick = () => {
+        const todos = grupos.every(g => g.grp.classList.contains('plegado'));
+        grupos.forEach(g => g.plegar(!todos));
+        pintarTodos();
+    };
+    body.appendChild(btnTodos);
     if (!window.dashPendPlegados) {
         try { window.dashPendPlegados = new Set(JSON.parse(localStorage.getItem('profe_dash_pend_plegados') || '[]')); }
         catch (_) { window.dashPendPlegados = new Set(); }
@@ -2759,7 +2776,8 @@ function renderPendientesDashboard() {
             try { localStorage.setItem('profe_dash_pend_plegados', JSON.stringify([...dashPendPlegados])); } catch (_) {}
         };
         plegar(dashPendPlegados.has(clavePl));
-        grp.querySelector('.pend-grupo-tit').onclick = () => plegar(!grp.classList.contains('plegado'));
+        grupos.push({ grp, plegar });
+        grp.querySelector('.pend-grupo-tit').onclick = () => { plegar(!grp.classList.contains('plegado')); pintarTodos(); };
         const l = Pendientes.lista(grp.lastElementChild, {
             filtro: esDelGrupo,
             alta: extra.alta || (() => destinoPendienteDashboard(cid, cid === GENERAL_ID)),
@@ -2778,7 +2796,7 @@ function renderPendientesDashboard() {
                 grp.classList.toggle('sin-lista', !n.activos && !n.compAbierto);   // mismo espacio arriba y abajo
             },
         });
-        grp.querySelector('.pend-grupo-add').onclick = () => { plegar(false); l.agregar(); };
+        grp.querySelector('.pend-grupo-add').onclick = () => { plegar(false); pintarTodos(); l.agregar(); };
         grp.querySelector('.pend-grupo-comp').onclick = () => l.completados();
         dashPendListas.push(l);
         body.appendChild(grp);
@@ -2842,6 +2860,7 @@ function renderPendientesDashboard() {
     mostrarVistaPend(dashPendVista);
     grupo(ctxIcono('GENERAL') + ' Generales', p => p.contexto_id == null || p.contexto_id === GENERAL_ID, GENERAL_ID);
     instancias.forEach(c => grupo(ctxDisplay(c.nombre), p => p.contexto_id === c.id, c.id));
+    pintarTodos();
 }
 
 // Destino de un pendiente nuevo desde el Dashboard: la próxima clase del curso (hoy
