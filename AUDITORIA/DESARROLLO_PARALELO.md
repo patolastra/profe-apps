@@ -11669,3 +11669,15 @@ a HV/HW.*
   también sin cursos, con **💤** (descanso), su nombre y en rojo suave (`Calendario.diaLibre`). Una evaluación de ese
   día sigue como chip. Probado: 15 jun–2 jul las 12 tarjetas con 173 px; 7 y 8 dic (Interferiado, Feriado) en rojo
   con 💤 aunque no sean la semana en curso.
+
+### LE. Clic en una evaluación del Calendario abre esa evaluación en el Libro — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 44af7c16, 2/12):** al hacer clic en una evaluación del Calendario se llega al Libro, pero no a
+  la evaluación; debería llegar directo a ella.
+- **Decisión:** arreglo chico (patrón aprobado para mejoras chicas). Vale para el chip de la evaluación y la **E** de
+  la clase, en las 3 semanas, el Mes y Eventos.
+- **Cómo:** se reusa el pedido que ya deja la Planificación (`profe_libro_abrir_eval` en el equipo: { ctx, evId }).
+  El Libro lo lee al abrirse y ahora también si ya estaba abierto en ese curso (aviso `storage`).
+- **Lugares:** `PORTAL/index.html` (`calAbrirLibro`), `LIBRO/index.html`. Sin cambios en Supabase.
+- **Probado (2/12, sin escribir en la base):** clic en "Karaoke" (8°, 29/10) deja el pedido con su id y abre Libros en
+  Octavo; con el Libro de Cuarto ya abierto, el pedido de "Melodía andina" abre esa evaluación (Lista / De a uno) y se
+  borra.
