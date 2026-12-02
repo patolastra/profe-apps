@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=ld2"></script>
+    <script src="../comun/calendario.js?v=ld3"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
     <script src="../comun/pedidos-cancion.js?v=kh"></script>
@@ -466,13 +466,19 @@
         .cal-clase.sin-clases { font-style: italic; opacity: 0.55; }   /* clases que no se hacen: cursiva, no tachadas (mejora 30/11) */
         #cal-mensual .cal-celda.sin-clases,
         #cal-mensual .cal-sem-bloque .cal-celda.sin-clases:not(.vacia):hover { background: var(--dia-fondo); border-color: var(--dia-borde); }
-        /* LD: día de vacaciones = solo el emoticón y "Vacaciones", sin cursos, en verde agua */
+        /* LD: día libre = solo el emoticón y su nombre, sin cursos: vacaciones en verde agua, feriado (💤) en rojo suave */
         #cal-mensual .cal-celda.vacaciones,
+        #cal-mensual .cal-sem-bloque .cal-celda.dia-libre.vacaciones:not(.vacia),
         #cal-mensual .cal-sem-bloque .cal-celda.vacaciones:not(.vacia):hover { background: #e1f5ee; border-color: #9fe1cb; }
-        .cal-vac { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+        #cal-mensual .cal-celda.feriado-dia,
+        #cal-mensual .cal-sem-bloque .cal-celda.dia-libre.feriado-dia:not(.vacia),
+        #cal-mensual .cal-sem-bloque .cal-celda.feriado-dia:not(.vacia):hover { background: #fcebeb; border-color: #f7c1c1; }
+        .cal-vac { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
                    color: #085041; font-size: 0.85rem; font-weight: 600; text-align: center; cursor: pointer; min-height: 0; }
-        .cal-vac-emoji { font-size: 1.9rem; line-height: 1; }
-        .cal-mes-grid .cal-vac-emoji { font-size: 1.5rem; }
+        .feriado-dia .cal-vac { color: #791f1f; }
+        .cal-vac-emoji { font-size: 1.25rem; line-height: 1; }
+        .cal-mes-grid .cal-vac-emoji { font-size: 1.05rem; }
+        .cal-mes-grid .cal-vac span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-evento { filter: blur(0.9px) saturate(0.6); }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-celda:hover .cal-evento { filter: none; }
         /* Vista Mes: lunes a viernes */
@@ -2433,14 +2439,15 @@ function calChipEvento(e) {
 // llama no pone las clases (vac).
 function calPonerEventos(celda, dStr, cids = [], antesDe = null, corto = false) {
     const sc = Calendario.sinClases(dStr);
-    const vac = Calendario.vacaciones ? Calendario.vacaciones(dStr) : null;
+    const libre = Calendario.diaLibre ? Calendario.diaLibre(dStr) : null;   // vacaciones o feriado de todo el colegio
+    const vac = libre?.evento || null;
     if (vac) {
         cids = [];   // sin clases a la vista: una evaluación de ese día va como chip
-        celda.classList.add('vacaciones');
+        celda.classList.add('dia-libre', libre.vacaciones ? 'vacaciones' : 'feriado-dia');
         const v = document.createElement('div');
         v.className = 'cal-vac';
         v.title = Calendario.texto(vac) + (vac.nota ? '\n' + vac.nota : '');
-        v.innerHTML = `<span class="cal-vac-emoji">${Calendario.emojiVacaciones(vac)}</span><span>${corto ? 'Vacaciones' : esc(Calendario.texto(vac))}</span>`;
+        v.innerHTML = `<span class="cal-vac-emoji">${libre.emoji}</span><span>${corto && libre.vacaciones ? 'Vacaciones' : esc(Calendario.texto(vac))}</span>`;
         v.addEventListener('click', ev => { ev.stopPropagation(); calAbrirEvento(vac); });
         celda.insertBefore(v, antesDe);
     } else if (sc) {
@@ -2450,7 +2457,7 @@ function calPonerEventos(celda, dStr, cids = [], antesDe = null, corto = false) 
     }
     const evals = new Map();
     Calendario.delDia(dStr).forEach(e => {
-        if (vac && Calendario.esVacaciones(e)) return;
+        if (vac && e.id === vac.id) return;
         if (e.tipo === 'evaluacion' && e.contexto_id && cids.includes(e.contexto_id)) {
             if (!evals.has(e.contexto_id)) evals.set(e.contexto_id, []);
             evals.get(e.contexto_id).push(e);
@@ -2636,6 +2643,10 @@ function renderCal3Semanas() {
         cont.appendChild(bloque);
     }
     cont.classList.toggle('con-actual', hayActual);   // sin semana en curso visible → sin atenuación
+    // LD: los días libres (sin cursos) tienen el alto de una semana con clases; sin ninguna a la vista, el del día con más clases
+    const normales = [...cont.querySelectorAll('.cal-celda:not(.vacia):not(.dia-libre)')].map(c => c.offsetHeight);
+    const alto = normales.length ? Math.max(...normales) : 34 + 36 * Math.max(0, ...horarioDia.slice(0, 4).map(h => (h || []).length));
+    cont.querySelectorAll('.cal-celda.dia-libre').forEach(c => { c.style.minHeight = alto + 'px'; });
 
     // Título: mes(es) realmente visibles (in-rango). Uno → "SEPTIEMBRE 2026";
     // dos → "SEP – OCT 2026" (compacto) para no rotular mal el período.

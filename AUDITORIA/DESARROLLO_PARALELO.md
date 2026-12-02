@@ -11664,3 +11664,8 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base):** junio y julio: 8 días de vacaciones en Mes y en 3 semanas sin cursos,
   semana del 6 de julio normal. Configuración: invierno 19-06 al 05-07; septiembre con una fecha o al revés avisa;
   14 al 18-09 llega a anotar "Vacaciones de septiembre" (bloqueado). La bandera se ve en Configuración y en el día.
+- **Ajuste (PO, 2/12, tras verlo):** las tarjetas de días libres con el **mismo alto** que las demás (el de la semana
+  con clases a la vista, o el del día con más clases); íconos más chicos; y los **feriados** de todo el colegio
+  también sin cursos, con **💤** (descanso), su nombre y en rojo suave (`Calendario.diaLibre`). Una evaluación de ese
+  día sigue como chip. Probado: 15 jun–2 jul las 12 tarjetas con 173 px; 7 y 8 dic (Interferiado, Feriado) en rojo
+  con 💤 aunque no sean la semana en curso.
