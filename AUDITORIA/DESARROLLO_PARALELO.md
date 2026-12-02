@@ -11551,3 +11551,17 @@ a HV/HW.*
 - **Lugares:** Libro (`LIBRO/index.html`), también dentro de 📒 Libros. Sin cambios en Supabase.
 - **Probado (2/12, sin guardar la lista):** Primero: en el panel y las listas no aparece; en "Juego de manos", una
   entrega y una participación dice "Asistencia · 5 ausentes" y abre el tablero de Pasar lista.
+
+### KZ. 📒 Libros sabe si hay clase: en clase abre su libro, sin clase pregunta — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 0724a467 y 2903a227):** sin clase en curso, la pestaña Libros debería preguntar qué libro
+  consultar (hoy abre el último que se miró); con la clase en curso, entender que se evalúa en esa clase y no sugerir otra.
+- **Decisión del PO (2/12):** con clase en curso abre directo el libro de esa clase, sin preguntar, y la columna la marca
+  "en clase". Sin clase (al abrir el PC o cuando termina una clase) pregunta con **tarjetas** grandes de cada curso o
+  taller, arriba los que tienen clase hoy; mientras se consulta no vuelve a preguntar.
+- **Lugares:** `LIBROS/index.html` (pestaña fija del Workspace). Sin cambios en Supabase.
+- **Hecho:** Libros conoce la clase en curso (de cualquier equipo): al abrir, y si una clase empieza mientras está
+  abierto, va al libro de esa clase y la columna dice "● en clase". Sin clase muestra "¿Qué libro quieres consultar?"
+  con tarjetas (Hoy arriba, luego Todos, con su n° de estudiantes); una tarjeta de Hoy abre en su clase de hoy. Al
+  terminar la clase vuelve a preguntar. Ya no abre solo el último libro mirado.
+- **Probado (2/12, sin escribir en la base, clase simulada):** sin clase, pregunta con Primero en Hoy; una tarjeta
+  abre su libro; con clase de Primero abre ese libro y lo marca "en clase"; al terminar vuelve la pregunta.

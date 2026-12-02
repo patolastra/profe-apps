@@ -7,6 +7,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
 <script src="../supabase/contextos.js"></script>
+<script src="../comun/clase-vivo.js"></script>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
@@ -43,11 +44,27 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .fila .cuantos { font-weight: 400; opacity: .55; }
 .clase { font-size: 11.5px; color: var(--suave); padding: 0 8px 6px 36px; }
 .sep-lat { height: 1px; background: var(--linea); margin: 8px 6px; }
+.en-clase { flex-shrink: 0; font-size: 11px; font-weight: 600; color: #c0392b; white-space: nowrap; }
+.en-clase::before { content: '●'; margin-right: 3px; }
 
 /* ── Libro de la instancia elegida ───────────────────────── */
 #principal { flex: 1; min-width: 0; position: relative; }
 #libro { width: 100%; height: 100%; border: 0; display: block; }
 #vacio { color: var(--suave); text-align: center; margin-top: 30vh; font-size: 15px; padding: 0 20px; }
+
+/* ── Sin clase: ¿qué libro? (deuda KZ) ───────────────────── */
+#pregunta { height: 100%; overflow-y: auto; padding: 48px 40px 60px; }
+#pregunta h2 { font-size: 24px; font-weight: 600; margin-bottom: 28px; }
+#pregunta h3 { font-size: 13px; font-weight: 600; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 10px; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; margin-bottom: 30px; max-width: 980px; }
+.tarjeta {
+    display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 16px 16px 14px;
+    border: 1px solid var(--linea); border-radius: 10px; background: #fff; text-align: left; min-height: 96px;
+}
+.tarjeta:hover { background: var(--lateral); border-color: #d3d3cf; }
+.tarjeta .t-ico { font-size: 26px; line-height: 1; }
+.tarjeta .t-nom { font-size: 16px; font-weight: 600; }
+.tarjeta .t-info { font-size: 12.5px; color: var(--suave); }
 </style>
 </head>
 <body>
@@ -58,7 +75,8 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 </nav>
 
 <main id="principal">
-    <div id="vacio">Elige un curso o taller a la izquierda.</div>
+    <div id="vacio" hidden>Elige un curso o taller a la izquierda.</div>
+    <div id="pregunta" hidden></div>
     <iframe id="libro" hidden allow="autoplay; fullscreen; window-management" allowfullscreen></iframe>
 </main>
 
@@ -81,6 +99,8 @@ let instancias = [];        // [{ id, nombre }]
 let cuantos = {};           // contexto id → n° de participantes (como el Libro: matrícula activa, vínculo o taller)
 let actual = null;          // { nombre, sesion, fecha }
 let anio = String(new Date().getFullYear());
+let hoySesiones = {};       // contexto id → id de su clase de hoy (para las tarjetas)
+let claseVista = null;      // sesión de la clase en curso que ya se atendió (KZ)
 
 function orden(nombre) {
     const claves = typeof CTX_IDENTIDAD !== 'undefined' ? Object.keys(CTX_IDENTIDAD) : [];
@@ -97,7 +117,7 @@ async function cargar() {
     instancias = (cx.data || []).filter(c => c.activo !== false && c.nombre !== 'GENERAL')
         .sort((a, b) => orden(a.nombre) - orden(b.nombre) || a.nombre.localeCompare(b.nombre));
     pintarLista();
-    if (an.data && an.data[0]) contarParticipantes(an.data[0].id).then(pintarLista, () => {});
+    if (an.data && an.data[0]) contarParticipantes(an.data[0].id).then(() => { pintarLista(); if (!$('pregunta').hidden) preguntar(); }, () => {});
 }
 
 // Participantes de cada instancia, contados como los arma el Libro: curso = matrícula activa del año;
@@ -123,11 +143,13 @@ function pintarLista() {
     $('lista').innerHTML = instancias.map((c, i) => {
         const info = contextoInfo(c.nombre);
         const act = actual && actual.nombre === c.nombre;
+        const ec = claseAhora();
+        const enClase = ec && String(ec.ctx || '').toUpperCase() === c.nombre;
         // separa cursos de talleres y jefaturas
         const sep = i > 0 && /^[1-8]/.test(contextoInfo(instancias[i - 1].nombre).icono || '') && !/^[1-8]/.test(info.icono || '')
             ? '<div class="sep-lat"></div>' : '';
         return `${sep}<button class="fila${act ? ' activa' : ''}" data-nombre="${esc(c.nombre)}" title="${esc(info.label)}">
-                <span class="ico">${info.icono || '📁'}</span><span class="nom">${esc(info.label)}${c.id in cuantos ? ` <span class="cuantos">(${cuantos[c.id]})</span>` : ''}</span></button>
+                <span class="ico">${info.icono || '📁'}</span><span class="nom">${esc(info.label)}${c.id in cuantos ? ` <span class="cuantos">(${cuantos[c.id]})</span>` : ''}</span>${enClase ? '<span class="en-clase">en clase</span>' : ''}</button>
 `;
     }).join('');
 }
@@ -150,7 +172,7 @@ async function claseDe(cid) {
 async function abrir(nombre, sesion = null, fecha = null) {
     const c = instancias.find(x => x.nombre === nombre);
     if (!c) return;
-    try { localStorage.setItem('profe_libros_ultimo', nombre); } catch (_) {}
+    $('pregunta').hidden = true;
     if (!sesion) {
         const s = await claseDe(c.id);
         if (!s) {
@@ -203,14 +225,65 @@ window.addEventListener('message', e => {
     }
 });
 
+// ── Clase en curso (deuda KZ) ──
+// Con la clase en curso, Libros abre el libro de esa clase y la columna la marca "en clase". Sin clase, pregunta
+// qué libro consultar: al abrir y cuando una clase termina; mientras se consulta no vuelve a preguntar.
+function claseAhora() { try { return ClaseVivo.enCurso(); } catch (_) { return null; } }
+function revisarClase() {
+    const ec = claseAhora();
+    const sid = ec ? ec.sesionId : null;
+    if (sid === claseVista) { pintarLista(); return; }
+    const habia = claseVista;
+    claseVista = sid;
+    if (ec && ec.ctx && instancias.some(c => c.nombre === String(ec.ctx).toUpperCase())) abrir(String(ec.ctx).toUpperCase(), ec.sesionId);
+    else if (habia && !ec) preguntar();
+    else pintarLista();
+}
+
+async function preguntar() {
+    actual = null;
+    pintarLista();
+    $('libro').hidden = true; $('vacio').hidden = true;
+    const p = $('pregunta');
+    p.hidden = false;
+    const tarjeta = c => {
+        const info = contextoInfo(c.nombre);
+        const n = c.id in cuantos ? `${cuantos[c.id]} ${c.tipo === 'curso' ? 'estudiantes' : 'participantes'}` : '';
+        return `<button class="tarjeta" data-nombre="${esc(c.nombre)}" title="${esc(info.label)}">
+            <span class="t-ico">${info.icono || '📁'}</span><span class="t-nom">${esc(info.label)}</span>
+            <span class="t-info">${n}</span></button>`;
+    };
+    const pintar = () => {
+        const hoy = instancias.filter(c => hoySesiones[c.id]);
+        p.innerHTML = `<h2>¿Qué libro quieres consultar?</h2>`
+            + (hoy.length ? `<h3>Hoy</h3><div class="tarjetas">${hoy.map(tarjeta).join('')}</div><h3>Todos</h3>` : '')
+            + `<div class="tarjetas">${instancias.map(tarjeta).join('')}</div>`;
+    };
+    pintar();
+    try {
+        const { data } = await sb.from('sesiones').select('id, contexto_id').eq('fecha', hoyISO());
+        hoySesiones = Object.fromEntries((data || []).map(s => [s.contexto_id, s.id]));
+        if (!p.hidden) pintar();
+    } catch (_) {}
+}
+$('pregunta').addEventListener('click', e => {
+    const t = e.target.closest('.tarjeta');
+    if (!t) return;
+    const c = instancias.find(x => x.nombre === t.dataset.nombre);
+    abrir(t.dataset.nombre, c && hoySesiones[c.id] || null);
+});
+
 (async function init() {
+    ClaseVivo.conectar(sb);
     await cargar();
     const q = new URLSearchParams(location.search);
-    let ultimo = null;
-    try { ultimo = localStorage.getItem('profe_libros_ultimo'); } catch (_) {}
     const ctx = (q.get('ctx') || '').toUpperCase();
+    const ec = claseAhora();
+    claseVista = ec ? ec.sesionId : null;
     if (ctx && instancias.some(c => c.nombre === ctx)) abrir(ctx, q.get('sesion'));
-    else if (ultimo && instancias.some(c => c.nombre === ultimo)) abrir(ultimo);
+    else if (ec && instancias.some(c => c.nombre === String(ec.ctx).toUpperCase())) abrir(String(ec.ctx).toUpperCase(), ec.sesionId);
+    else preguntar();
+    ClaseVivo.onCambio(revisarClase);
 })();
 </script>
 </body>
