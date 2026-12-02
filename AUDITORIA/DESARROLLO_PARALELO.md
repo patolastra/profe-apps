@@ -11590,3 +11590,29 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base):** Cuarto → "Chicos y chicas": 25 en lista, 💬 abre el comentario, la
   fila abre De a uno, deslizar avanza, atrás vuelve a las evaluaciones. PC: De a uno parte en ALVARADO 1 de 25 y
   al cambiar el orden vuelve al primero.
+
+### LB. Semestres y promedios en el Libro — HECHA (2026-12-02)
+- **Necesidad (PO, 2/12):** diferenciar 1er y 2º semestre (con unas dos semanas de vacaciones entremedio) y que el
+  Libro muestre promedios de notas por semestre.
+- **Decisión del PO (2/12):**
+  - Las fechas se escriben en el Libro, una vez al año (inicio y término de cada semestre); se guardan en el año
+    del Libro (`libro_anios`, cambio en Supabase autorizado: `supabase/libro_semestres.sql`).
+  - Cuentan **todas las evaluaciones con nota**; promedio **simple** con un decimal aproximado (6,45 → 6,5); el
+    **final** = promedio de los dos semestres. Un "Pendiente" no cuenta, pero se avisa ("falta 1 nota").
+  - Se ven en: tabla del curso en el PC (📊 Promedios), ficha del estudiante y 📒 Libros del celular.
+  - También se ordenan por semestre la lista de evaluaciones y el Archivo, y el Calendario muestra las vacaciones
+    como días sin clases (el Libro anota en el Calendario un Feriado "Vacaciones de invierno" entre los semestres,
+    así se tachan las clases y los pendientes las saltan, como cualquier feriado).
+  - Una evaluación cae en el 1er semestre si su fecha es anterior al inicio del 2º; si no, en el 2º.
+- **Lugares:** `comun/semestres.js` (nueva), `LIBRO/index.html`, `MOVIL/libros.html`. Calendario sin cambios de código.
+- **Hecho:** pieza `comun/semestres.js` (`Semestres`). Libro del PC: botones **📅 Semestres** (inicio y término de
+  cada semestre; al guardar anota o mueve el Feriado "Vacaciones de invierno" del Calendario entre los dos) y
+  **📊 Promedios** (1er semestre · 2º semestre · Año: notas por evaluación con su promedio, o los dos promedios y el
+  final; por n° de lista, rojo bajo 4, "falta N" amarillo). La lista de evaluaciones y el Archivo se agrupan por
+  semestre; la ficha del estudiante muestra sus notas por semestre con promedio y final. Celular: **📊 Promedios** en
+  cada curso (1er · 2º · Final por estudiante, ! = le falta una nota; tocar muestra sus notas por semestre).
+  Sin fechas escritas, todo se ve como antes y Promedios pide escribirlas.
+- **Supabase:** `supabase/libro_semestres.sql` (4 columnas en `libro_anios`) — **lo corre el PO** antes de escribir las fechas.
+- **Probado (2/12, fechas simuladas y sin escribir en la base):** Cuarto: 2º semestre con 4 evaluaciones y promedio
+  (Alvarado 7,0, falta 1 por el Metalófono pendiente), Año con 1er "—", lista de evaluaciones bajo "2º semestre",
+  ficha de Alvarado con su promedio; celular con la misma tabla y el detalle de sus notas.

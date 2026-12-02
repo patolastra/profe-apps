@@ -106,6 +106,7 @@
 | `calendario.js` (JZ) | Dashboard: las 3 semanas y la vista Mes · Plan: aviso "Sin clases" junto al título. Los días sin clases los salta también `Pendientes.proximaClase` (todos sus lugares) y el traspaso del jueves en Supabase |
 | `ensayos.js` (FJ) | Dashboard: pestaña 🎭 · celular: inicio sin clase, pestaña 🎭. Se anotan con `/ensayo` o `/prueba` en todo cuadro de `pendientes.js` y en el editor de bloques (Dashboard, Plan, Bitácora, Historial, Cursos, celular) |
 | `nombre-asset.js` | Biblioteca/Entrenador · Lector · Plan · Planificaciones · Workspace |
+| `semestres.js` (LB) | Libro del PC (📅 Semestres, 📊 Promedios, lista de evaluaciones y Archivo por semestre, ficha del estudiante) · 📒 Libros del celular (📊 Promedios). Las vacaciones van al Calendario como un Feriado de todo el colegio |
 
 ## Libro de clases (`LIBRO/index.html`)
 
@@ -115,6 +116,7 @@
 | 📒 Libros (pestaña fija) | iframe a la derecha de la lista de instancias (`LIBROS/`); el 📒 del Plan lleva aquí |
 | Pizarra | lo que el Libro proyecta (`libro-proyeccion.js`) |
 | Celular 📝 Evaluar | evaluaciones por toques (`MOVIL/evaluar.html`, mismas tablas) |
+| Celular 📒 Libros | solo consulta: evaluaciones abiertas (📋 Lista / 🔍 De a uno) y 📊 Promedios (`MOVIL/libros.html`, deudas LA y LB) |
 
 ## Ritmos (`RITMOS/index.html`, deuda DM)
 

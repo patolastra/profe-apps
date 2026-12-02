@@ -24,6 +24,7 @@
 <script src="../comun/pedidos-cancion.js?v=kh"></script>
 <script src="../comun/redactar-oa.js?v=dt1"></script>
 <script src="../comun/rubrica-ia.js?v=dt2"></script>
+<script src="../comun/semestres.js?v=lb"></script>
 <link rel="stylesheet" href="../comun/participacion-tablero.css">
 <style>
   :root{
@@ -173,6 +174,24 @@
   .pb-mat {background:#3b5bdb}                 /* Matrícula · azul (propio) */
   .pb-arch{background:#6b4ba3}                 /* Archivo · morado (propio) */
   .pb-plant{background:#1a8c8c}               /* Plantillas · teal (propio) */
+  .pb-prom{background:#0e7490}                 /* Promedios · cian (LB) */
+  .pb-sem {background:#334155}                 /* Semestres · gris (LB) */
+  /* ── SEMESTRES Y PROMEDIOS (deuda LB) ── */
+  .sem-tit{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 0 6px}
+  .sem-tit:first-child{margin-top:0}
+  .prom-wrap{overflow-x:auto}
+  table.prom{table-layout:auto;min-width:0;width:auto}
+  table.prom th,table.prom td{padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:center}
+  table.prom th{font-size:12px;color:var(--mut);font-weight:600;vertical-align:bottom}
+  table.prom th small{display:block;font-weight:400}
+  table.prom th.ev{max-width:120px;white-space:normal;line-height:1.2}
+  table.prom td.nom,table.prom th.nom{text-align:left}
+  table.prom td.n{color:var(--mut);width:1%}
+  table.prom td.p,table.prom th.p{font-weight:800;background:rgba(255,255,255,.04)}
+  table.prom .roja{color:#ff8a80} table.prom .azul{color:#82b1ff}
+  table.prom .falta{display:block;font-size:11px;font-weight:400;color:var(--warn)}
+  table.prom .pend{color:var(--mut);font-size:12px}
+  .prom-seg{display:flex;gap:6px;margin:0 0 12px}
   /* ── PLANTILLAS (Instrumentos) ── */
   #vista[data-cat="plant"] .card{border-top:3px solid #1fb0b0}
   .pl-item{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:10px;background:rgba(255,255,255,.02)}
@@ -870,6 +889,7 @@ async function init(){
     if (e2) throw e2;
     if (!an || !an[0]) { msg('Año escolar no encontrado: ' + ref.anio); return; }
     anioId = an[0].id; anioNum = an[0].anio;
+    await Semestres.cargar(sb, anioId);   // LB: fechas de los semestres (null si aún no se escriben)
   } catch (e) {
     msg(tablaFalta(e) ? 'Faltan tablas del Libro. Ejecuta supabase/libro_schema.sql en Supabase.' : ('Error resolviendo contexto/año: ' + e.message));
     return;
@@ -1037,14 +1057,127 @@ async function renderLista(){
   }
   const cont = document.getElementById('lista-evs');
   if (!evs.length) { cont.innerHTML = '<p class="hint">Aún no hay evaluaciones.</p>'; return; }
-  cont.innerHTML = evs.map(ev => `
+  cont.innerHTML = porSemestre(evs, ev => `
     <div class="eval-item" onclick="abrirDetalle('${ev.id}')">
       <div>
         <div><b>${esc(ev.nombre)}</b></div>
         <div class="meta">${esc(fechaCorta(ev.fecha))}${ev.descuento_toque != null ? ' · 📱 por toques' : ''}${ev.planificacion_id ? ' · 🗓️ cierre de planificación' : ''}</div>
       </div>
       <span class="badge ${ev.estado}">${ev.estado}</span>
-    </div>`).join('');
+    </div>`);
+}
+// LB: agrupa filas (con .fecha) en 1er / 2º semestre, en el orden en que vienen. Sin fechas de semestres, sin títulos.
+function porSemestre(filas, pintar){
+  const sem = Semestres.get();
+  if (!sem || !sem.s2_inicio) return filas.map(pintar).join('');
+  const grupos = {};
+  const orden = [];
+  filas.forEach(r => { const s = Semestres.de(r.fecha); if (!grupos[s]) { grupos[s] = []; orden.push(s); } grupos[s].push(r); });
+  return orden.map(s => `<p class="sem-tit">${Semestres.nombre(s)}</p>` + grupos[s].map(pintar).join('')).join('');
+}
+function editarSemestres(){
+  Semestres.editar(sb, anioId, () => {
+    toast('Semestres guardados. Las vacaciones quedaron en el Calendario.', 'ok');
+    if (vistaActiva === 'promedios') abrirPromedios();
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// 📊 PROMEDIOS POR SEMESTRE (deuda LB). Todas las evaluaciones del año con nota; promedio simple
+// con un decimal aproximado; final = promedio de los dos semestres; un pendiente no cuenta pero se avisa.
+// Por n° de lista con APELLIDO, NOMBRE (como el libro físico). Solo matrícula activa / pertenencia actual.
+// ══════════════════════════════════════════════════════════════
+let promVista = null;   // 1 | 2 | 'anio'
+let promDatos = null;
+async function abrirPromedios(){
+  seccion = 'promedios'; vistaActiva = 'promedios'; limpiarMsg();
+  document.getElementById('btn-orden').style.display = 'none';
+  document.getElementById('secnav').style.display = 'none';
+  vistaCat(''); backAPanel();
+  const v = document.getElementById('vista');
+  v.innerHTML = '<div class="card"><p class="hint">Cargando promedios…</p></div>';
+  const sem = Semestres.get();
+  if (!sem || !sem.s2_inicio) {
+    v.innerHTML = `<div class="card"><p class="sec-title">📊 Promedios · ${esc(ctxTitulo())} · ${anioNum}</p>
+      <p class="hint" style="margin-bottom:12px">Para calcular los promedios por semestre, primero escribe las fechas de los semestres.</p>
+      <button class="btn primary" onclick="editarSemestres()">📅 Escribir las fechas</button></div>`;
+    return;
+  }
+  try {
+    const { data: evs, error } = await sb.from('libro_evaluaciones').select('id,nombre,fecha')
+      .eq('anio_id', anioId).eq('contexto_id', ctxId).order('fecha', { ascending: true }).order('created_at', { ascending: true });
+    if (error) throw error;
+    const ids = (evs || []).map(e => e.id);
+    let notasT = [];
+    if (ids.length) {
+      const r = await sb.from('libro_evaluacion_notas').select('evaluacion_id,estudiante_id,nota,estado_eval').in('evaluacion_id', ids);
+      if (r.error) throw r.error;
+      notasT = r.data || [];
+    }
+    let ests = [];
+    if (libroModoCurso()) {
+      const r = await sb.from('libro_matriculas').select('estudiante_id,posicion,estudiante:libro_estudiantes(nombre,apellido,nombre_social)')
+        .eq('anio_id', anioId).eq('contexto_id', pobCtxId).eq('estado', 'activo');
+      if (r.error) throw r.error;
+      ests = (r.data || []).map(m => ({ id: m.estudiante_id, pos: m.posicion, est: m.estudiante }));
+    } else {
+      const r = await sb.from('libro_pertenencias_taller').select('estudiante_id,estudiante:libro_estudiantes(nombre,apellido,nombre_social)')
+        .eq('anio_id', anioId).eq('contexto_id', ctxId);
+      if (r.error) throw r.error;
+      ests = (r.data || []).map(p => ({ id: p.estudiante_id, pos: null, est: p.estudiante }));
+    }
+    const nomAp = e => { const ap = (e?.apellido || '').trim(), no = nombrePila(e); return (ap + (ap && no ? ', ' : '') + no).trim(); };
+    ests.forEach(x => { x.nom = nomAp(x.est); });
+    ests.sort((a, b) => (a.pos ?? 9999) - (b.pos ?? 9999) || normBuscar(a.nom).localeCompare(normBuscar(b.nom)));
+    const fechaEv = Object.fromEntries((evs || []).map(e => [e.id, e.fecha]));
+    const nota = {};   // estudiante → evaluación → fila
+    notasT.forEach(n => { (nota[n.estudiante_id] = nota[n.estudiante_id] || {})[n.evaluacion_id] = n; });
+    ests.forEach(x => {
+      x.notas = nota[x.id] || {};
+      x.res = Semestres.resumen(Object.values(x.notas).map(n => ({ ...n, fecha: fechaEv[n.evaluacion_id] })));
+    });
+    promDatos = { evs: evs || [], ests };
+  } catch (e) {
+    v.innerHTML = '<div class="card"></div>';
+    msg('No se pudieron cargar los promedios: ' + e.message);
+    return;
+  }
+  if (promVista == null) promVista = Semestres.de(hoyLocal()) || 1;
+  pintarPromedios();
+}
+function promIr(k){ promVista = k; pintarPromedios(); }
+function pintarPromedios(){
+  const v = document.getElementById('vista');
+  if (!promDatos || vistaActiva !== 'promedios') return;
+  const { evs, ests } = promDatos;
+  const color = x => x == null ? '' : x < 4 ? 'roja' : 'azul';
+  const notaTd = n => {
+    if (!n) return '<td></td>';
+    if (n.estado_eval === 'no_aplica') return '<td class="pend">N/A</td>';
+    if (n.nota == null) return '<td class="pend">Pend.</td>';
+    return `<td class="${color(parseFloat(n.nota))}">${fmtNota(n.nota)}</td>`;
+  };
+  const promTd = r => `<td class="p ${color(r.prom)}">${r.prom == null ? '—' : Semestres.fmt(r.prom)}${r.faltan ? `<span class="falta">falta${r.faltan === 1 ? '' : 'n'} ${r.faltan}</span>` : ''}</td>`;
+  let cab, filas;
+  if (promVista === 'anio') {
+    cab = `<th></th><th class="nom">Estudiante</th><th class="p">1er semestre</th><th class="p">2º semestre</th><th class="p">Final</th>`;
+    filas = ests.map(x => `<tr><td class="n">${x.pos ?? ''}</td><td class="nom">${esc(x.nom)}</td>${promTd(x.res.s1)}${promTd(x.res.s2)}
+      <td class="p ${color(x.res.final)}">${x.res.final == null ? '—' : Semestres.fmt(x.res.final)}</td></tr>`).join('');
+  } else {
+    const evsS = evs.filter(e => Semestres.de(e.fecha) === promVista);
+    cab = `<th></th><th class="nom">Estudiante</th>` + evsS.map(e => `<th class="ev" title="${esc(e.nombre)}">${esc(e.nombre)}<small>${esc(fechaCorta(e.fecha))}</small></th>`).join('') + `<th class="p">Promedio</th>`;
+    filas = evsS.length ? ests.map(x => `<tr><td class="n">${x.pos ?? ''}</td><td class="nom">${esc(x.nom)}</td>${evsS.map(e => notaTd(x.notas[e.id])).join('')}${promTd(x.res['s' + promVista])}</tr>`).join('') : '';
+  }
+  const seg = [[1, '1er semestre'], [2, '2º semestre'], ['anio', 'Año']].map(([k, t]) =>
+    `<button class="btn seg${promVista === k ? ' on' : ''}" onclick="promIr(${typeof k === 'string' ? `'${k}'` : k})">${t}</button>`).join('');
+  v.innerHTML = `<div class="card">
+      <p class="sec-title">📊 Promedios · ${esc(ctxTitulo())} · ${anioNum}</p>
+      <div class="prom-seg">${seg}</div>
+      ${!ests.length ? '<p class="hint">No hay estudiantes.</p>'
+        : !filas ? `<p class="hint">No hay evaluaciones en el ${Semestres.nombre(promVista)}.</p>`
+        : `<div class="prom-wrap"><table class="prom"><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table></div>`}
+      <p class="hint" style="margin-top:10px">Promedio simple con un decimal aproximado. El final es el promedio de los dos semestres. Una nota pendiente no cuenta: se avisa con "falta".</p>
+    </div>`;
 }
 
 async function crearEvaluacion(btn){ return seguro('crearEvaluacion', btn, 'Creando…', _crearEvaluacion); }
@@ -3162,6 +3295,8 @@ async function renderPanelCurso(){
         <button class="panel-btn pb-mat"  onclick="abrirMatriculaCurso()">Matrícula</button>
         <button class="panel-btn pb-arch" onclick="abrirArchivoCurso()">Archivo</button>
         <button class="panel-btn pb-plant" onclick="abrirPlantillas()">Plantillas</button>
+        <button class="panel-btn pb-prom" onclick="abrirPromedios()">📊 Promedios</button>
+        <button class="panel-btn pb-sem" onclick="editarSemestres()" title="Inicio y término de cada semestre">📅 Semestres</button>
       </div>
     </div>
     <div class="card">
@@ -4691,7 +4826,7 @@ async function matAbrirResumen(matriculaId){
   let notas = [], parts = [], ents = [], obs = [];
   try {
     const [nn, pp, ee, oo] = await Promise.all([
-      sb.from('libro_evaluacion_notas').select('nota,evaluacion:libro_evaluaciones(nombre,fecha,contexto_id,anio_id)').eq('estudiante_id', estId),
+      sb.from('libro_evaluacion_notas').select('nota,estado_eval,evaluacion:libro_evaluaciones(nombre,fecha,contexto_id,anio_id)').eq('estudiante_id', estId),
       sb.from('libro_participacion_detalle').select('participo,participacion:libro_participaciones(contexto_id,anio_id)').eq('estudiante_id', estId),
       sb.from('libro_entrega_detalle').select('estado,entrega:libro_entregas(contexto_id,anio_id,sentido)').eq('estudiante_id', estId),
       sb.from('libro_observaciones').select('fecha').eq('estudiante_id', estId),
@@ -4715,9 +4850,23 @@ function matResumenHTML(m, notas, parts, ents, obs){
   const entAplican = entsEst.filter(e => e.estado !== 'no_aplica').length;
   const matOk = entsProfe.filter(e => e.estado === 'entregado').length;
   const matAplican = entsProfe.filter(e => e.estado !== 'no_aplica').length;
-  const notasList = conNota.length
-    ? conNota.map(n => `<div class="mm-row"><span>${esc(n.evaluacion?.nombre || '')}</span><b>${fmtNota(n.nota)}</b></div>`).join('')
-    : '<p class="hint" style="border:none;margin:4px 0">Sin notas registradas.</p>';
+  // LB: notas por semestre, con su promedio (y el final si hay los dos)
+  const semOk = !!Semestres.get()?.s2_inicio;
+  const ordenadas = conNota.slice().sort((a, b) => String(a.evaluacion?.fecha || '').localeCompare(String(b.evaluacion?.fecha || '')));
+  const filaNota = n => `<div class="mm-row"><span>${esc(n.evaluacion?.nombre || '')}</span><b>${fmtNota(n.nota)}</b></div>`;
+  let notasList;
+  if (!conNota.length) notasList = '<p class="hint" style="border:none;margin:4px 0">Sin notas registradas.</p>';
+  else if (!semOk) notasList = ordenadas.map(filaNota).join('');
+  else {
+    const res = Semestres.resumen(notas.map(n => ({ nota: n.nota, estado_eval: n.estado_eval, fecha: n.evaluacion?.fecha })));
+    notasList = [1, 2].map(s => {
+      const del = ordenadas.filter(n => Semestres.de(n.evaluacion?.fecha) === s);
+      const r = res['s' + s];
+      if (!del.length && !r.faltan) return '';
+      return `<p class="sem-tit">${Semestres.nombre(s)}</p>${del.map(filaNota).join('')}
+        <div class="mm-row"><span><b>Promedio</b>${r.faltan ? ` <span class="hint">· falta${r.faltan === 1 ? '' : 'n'} ${r.faltan}</span>` : ''}</span><b>${r.prom == null ? '—' : Semestres.fmt(r.prom)}</b></div>`;
+    }).join('') + (res.final != null ? `<div class="mm-row"><span><b>Final del año</b></span><b>${Semestres.fmt(res.final)}</b></div>` : '');
+  }
   const acciones = ret
     ? `<button class="btn mat" onclick="matMatriculaNueva('${m.estudiante_id}')">Matrícula nueva</button>
        <button class="btn primary" onclick="matReintegrar('${m.id}')">Reintegrar en posición histórica</button>`
@@ -4874,7 +5023,7 @@ async function abrirArchivoCurso(){
   }
   const sub = (rows, cat, etiqueta, fn, titulo) =>
     `<p class="sec-title" style="margin:0 0 8px">${titulo}</p>` +
-    (rows.length ? rows.map(r => filaActividad(cat, typeof etiqueta === 'function' ? etiqueta(r) : etiqueta, fn, r)).join('')
+    (rows.length ? porSemestre(rows, r => filaActividad(cat, typeof etiqueta === 'function' ? etiqueta(r) : etiqueta, fn, r))
                  : `<p class="hint" style="border:none">Sin ${titulo.toLowerCase()} cerradas.</p>`);
   const eEval = document.getElementById('arch-eval'); if (eEval) eEval.innerHTML = sub(evs,   'cat-eval','Evaluación',   'abrirDetalle',        'Evaluaciones');
   const ePart = document.getElementById('arch-part'); if (ePart) ePart.innerHTML = sub(parts, 'cat-part','Participación','abrirPartDetalle',    'Participaciones');
