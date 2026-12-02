@@ -11681,3 +11681,14 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base):** clic en "Karaoke" (8°, 29/10) deja el pedido con su id y abre Libros en
   Octavo; con el Libro de Cuarto ya abierto, el pedido de "Melodía andina" abre esa evaluación (Lista / De a uno) y se
   borra.
+
+### LF. ✍🏼 Bitácora del Inicio de la clase — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 57add3dd, 30/11, Tercero en clase):** "necesito poder reseñar en la bitácora el inicio de la clase".
+- **Decisión:** arreglo chico (patrón aprobado para mejoras chicas): en la vista de clase, la card **Inicio** lleva el
+  mismo ✍🏼 que las actividades y escribe su apartado **"### Inicio"** en la misma bitácora de la clase
+  (`memorias.contenido`). Si el apartado es nuevo, va antes que los de las actividades (se lee en orden).
+- **Lugares:** `PORTAL/index.html` (vista de clase: `abrirClaseBit`, `bitPoner`). Se ve igual en Cursos, el Historial y
+  el celular (es el mismo texto). Sin cambios en Supabase.
+- **Probado (2/12, clase simulada y sin escribir en la base):** Tercero 30/11: Inicio con ✍🏼; abre "✍🏼 Bitácora ·
+  Inicio" con el "### Inicio" que ya estaba escrito y al guardar lo reemplaza en su lugar, antes de "### Backrooms".
+  Un apartado nuevo va antes del primer título de actividad (o al final si no hay); las actividades siguen al final.

@@ -6657,7 +6657,7 @@ function pintarClaseIzq() {
         const texto = i.card ? (i.card.ed ? i.card.ed.texto() : i.card.contenido || '') : i.inicio ? textoInicio() : '';
         return `<div class="cl-det${act && act === i.id ? ' en-curso' : ''}" data-id="${i.id}">
                 <div class="cl-det-barra"><div class="cl-det-tit">${esc(i.titulo)}</div>
-                    ${i.card ? '<button class="cl-bit-btn" title="Registrar bitácora de esta actividad">✍🏼</button>' : ''}</div>
+                    ${i.card || i.inicio ? `<button class="cl-bit-btn" title="Registrar bitácora ${i.inicio ? 'del inicio de la clase' : 'de esta actividad'}">✍🏼</button>` : ''}</div>
                 <div class="cl-det-txt">${texto ? EditorBloques.html(texto, { objetivo: true }) : ''}</div>
                 ${i.card && esLibre(i.card) ? `<div class="cl-libre" data-id="${i.id}"></div>` : ''}
                 ${i.card ? '<div class="pgr-box grande" hidden></div>' : ''}
@@ -6777,20 +6777,24 @@ function bitCuerpo(texto, titulo) {
 }
 // El título conserva su nivel: una actividad con grupos va con "## " y sus grupos debajo con "### " (HV); si su texto
 // queda vacío, el título se queda (por los grupos).
-function bitPoner(texto, titulo, cuerpo) {
+// alInicio (Inicio de la clase, mejora 57add3dd): un apartado nuevo va antes del primer título de actividad.
+function bitPoner(texto, titulo, cuerpo, alInicio = false) {
     const { lineas, h, fin } = bitLineas(texto, titulo);
     const marca = h >= 0 && lineas[h].trim().startsWith('## ') ? '## ' : '### ';
     const sec = cuerpo ? [marca + titulo, ...cuerpo.split('\n')] : marca === '## ' && h >= 0 ? [marca + titulo] : [];
     if (h >= 0) return [...lineas.slice(0, h), ...sec, ...lineas.slice(fin)].join('\n');
     if (!cuerpo) return texto || '';
+    const pos = alInicio ? lineas.findIndex(l => /^#{2,3} /.test(l)) : -1;
+    if (pos >= 0) return [...lineas.slice(0, pos), ...sec, ...lineas.slice(pos)].join('\n');
     const base = (texto || '').replace(/\s+$/, '');
     return (base ? base + '\n' : '') + sec.join('\n');
 }
 async function abrirClaseBit() {
-    const card = planCards.find(c => c.id === claseSel);
+    const ini = claseSel === '';   // el Inicio de la clase también tiene su apartado, "### Inicio" (mejora 57add3dd)
+    const card = ini ? { id: '' } : planCards.find(c => c.id === claseSel);
     const caja = document.querySelector('#pane-clase .cl-bit');
     if (!card || !caja || !sesionActual) return;
-    const titulo = (card.titulo || '').trim() || 'Actividad sin título';
+    const titulo = ini ? 'Inicio' : (card.titulo || '').trim() || 'Actividad sin título';
     const sid = sesionActual.id;
     caja.hidden = false;
     document.querySelector('#pane-clase .cl-bit-btn')?.classList.add('on');
@@ -6799,10 +6803,10 @@ async function abrirClaseBit() {
     const { data, error } = await sb.from('memorias').select('contenido').eq('sesion_id', sid).maybeSingle();
     if (error) { est.textContent = 'No se pudo cargar la bitácora — revisa la conexión.'; return; }
     if (!sesionActual || sesionActual.id !== sid || claseSel !== card.id) return;
-    const B = { id: card.id, titulo, sid, timer: null, sucio: false };
+    const B = { id: card.id, titulo, sid, ini, timer: null, sucio: false };
     B.ed = EditorBloques.crear(caja.querySelector('.cl-bit-ed'), {
         texto: bitCuerpo(data?.contenido, titulo),
-        vacio: 'Lo que vas rescatando de esta actividad…',
+        vacio: ini ? 'Cómo partió la clase…' : 'Lo que vas rescatando de esta actividad…',
         alPendiente: texto => planPendienteDesde(texto, r => { est.textContent = r.aviso; setTimeout(() => { if (est.textContent === r.aviso) est.textContent = ''; }, 4000); }),
         alCambiar: () => { B.sucio = true; est.textContent = 'Sin guardar…'; clearTimeout(B.timer); B.timer = setTimeout(() => guardarClaseBit(B), 1200); },
     });
@@ -6818,7 +6822,7 @@ async function guardarClaseBit(B) {
     const cuerpo = B.ed.texto().replace(/\s+$/, '');
     const { data, error } = await sb.from('memorias').select('contenido').eq('sesion_id', B.sid).maybeSingle();
     if (error) { B.sucio = true; if (est()) est().textContent = 'No se pudo guardar — revisa la conexión.'; return; }
-    const nuevo = bitPoner(data?.contenido || '', B.titulo, cuerpo);
+    const nuevo = bitPoner(data?.contenido || '', B.titulo, cuerpo, B.ini);
     if (nuevo === (data?.contenido || '')) { if (est()) est().textContent = ''; return; }
     const ahora = new Date().toISOString();
     memUltEnvio = ahora; memPropios.anotar(ahora);   // eco propio
