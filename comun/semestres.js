@@ -14,7 +14,9 @@
 //   Semestres.promedio([notas])           → número | null
 //   Semestres.resumen(filas, sem)         → { s1: { prom, n, faltan }, s2: {…}, final }   filas: [{ nota, estado_eval, fecha }]
 //   Semestres.fmt(x)                      → '6,5'
-//   Semestres.editar(sb, anioId, alGuardar) → ventana para escribir las fechas (Libro del PC)
+//   Semestres.validar(f)                  → '' | motivo          f: { s1_inicio, s1_fin, s2_inicio, s2_fin }
+//   await Semestres.guardar(sb, anioId, f) → guarda, anota las vacaciones en el Calendario y avisa a las pestañas
+//   Semestres.escuchar(fn)                → fn({ anioId }) cuando otra pestaña guardó (⚙️ Configuración; deuda LC)
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
     const CLAVE = 'profe_semestres_';
@@ -70,7 +72,7 @@
     }
     const fmt = x => x == null || isNaN(x) ? '' : Number(x).toFixed(1).replace('.', ',');
 
-    // ── Escribir las fechas (Libro del PC) ──
+    // ── Escribir las fechas (⚙️ Configuración, deuda LC) ──
     const sumarDias = (iso, d) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + d); return t.toLocaleDateString('sv'); };
     async function guardar(sb, anioId, f) {
         const { error } = await sb.from('libro_anios').update(f).eq('id', anioId);
@@ -85,6 +87,7 @@
         const ids = (ya || []).map(x => x.id);
         if (desde > hasta) {
             if (ids.length) await sb.from('calendario_eventos').delete().in('id', ids);
+            avisar(anioId);
             return;
         }
         const fila = { tipo: 'feriado', titulo: VACACIONES, fecha: desde, fecha_fin: hasta > desde ? hasta : null, contexto_id: null };
@@ -92,49 +95,19 @@
             await sb.from('calendario_eventos').update({ ...fila, updated_at: new Date().toISOString() }).eq('id', ids[0]);
             if (ids.length > 1) await sb.from('calendario_eventos').delete().in('id', ids.slice(1));
         } else await sb.from('calendario_eventos').insert(fila);
+        avisar(anioId);
     }
 
-    function editar(sb, anioId, alGuardar) {
-        const s = actual && actual.anioId === anioId ? actual : (leer(CLAVE + anioId) || {});
-        const fondo = document.createElement('div');
-        fondo.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center';
-        fondo.innerHTML = `<div style="background:#fff;color:#1f2937;border-radius:14px;padding:22px 24px;width:min(420px,92vw);font:14px system-ui,sans-serif;box-shadow:0 20px 50px rgba(0,0,0,.3)">
-            <div style="font-size:17px;font-weight:700;margin-bottom:4px">📅 Semestres ${s.anio || ''}</div>
-            <div style="color:#6b7280;font-size:13px;margin-bottom:16px">Lo que queda entre los dos semestres son las vacaciones de invierno: se anotan solas en el Calendario como feriado.</div>
-            ${[['1er semestre', 's1'], ['2º semestre', 's2']].map(([t, k]) => `
-              <div style="font-weight:600;margin:10px 0 6px">${t}</div>
-              <div style="display:flex;gap:10px;align-items:center">
-                <label style="flex:1">Inicio<br><input type="date" data-k="${k}_inicio" value="${s[k + '_inicio'] || ''}" style="width:100%;padding:6px;font:inherit"></label>
-                <label style="flex:1">Término<br><input type="date" data-k="${k}_fin" value="${s[k + '_fin'] || ''}" style="width:100%;padding:6px;font:inherit"></label>
-              </div>`).join('')}
-            <div data-err style="color:#b91c1c;font-size:13px;min-height:18px;margin-top:10px"></div>
-            <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
-              <button data-no style="padding:8px 14px;border:1px solid #d1d5db;border-radius:8px;background:#fff;font:inherit;cursor:pointer">Cancelar</button>
-              <button data-si style="padding:8px 14px;border:0;border-radius:8px;background:#2563eb;color:#fff;font:inherit;font-weight:600;cursor:pointer">Guardar</button>
-            </div></div>`;
-        document.body.appendChild(fondo);
-        const cerrar = () => fondo.remove();
-        const err = fondo.querySelector('[data-err]');
-        fondo.querySelector('[data-no]').onclick = cerrar;
-        fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(); });
-        fondo.addEventListener('keydown', e => { if (e.key === 'Escape') cerrar(); });
-        fondo.querySelector('[data-si]').onclick = async ev => {
-            const f = {};
-            fondo.querySelectorAll('input[data-k]').forEach(i => { f[i.dataset.k] = i.value || null; });
-            if (!completo(f)) { err.textContent = 'Faltan fechas.'; return; }
-            if (!(f.s1_inicio <= f.s1_fin && f.s1_fin < f.s2_inicio && f.s2_inicio <= f.s2_fin)) {
-                err.textContent = 'Las fechas deben ir en orden: el 1er semestre termina antes de que empiece el 2º.'; return;
-            }
-            ev.target.disabled = true; ev.target.textContent = 'Guardando…';
-            try { await guardar(sb, anioId, f); cerrar(); alGuardar && alGuardar(actual); }
-            catch (e) {
-                ev.target.disabled = false; ev.target.textContent = 'Guardar';
-                err.textContent = /s1_inicio|column|schema cache/i.test(e.message || '')
-                    ? 'Falta preparar la base: corre supabase/libro_semestres.sql en Supabase.' : 'No se pudo guardar: ' + e.message;
-            }
-        };
-        fondo.querySelector('input').focus();
+    // Revisa las fechas antes de guardar: '' si están bien, o el motivo.
+    function validar(f) {
+        if (!completo(f)) return 'Faltan fechas.';
+        if (!(f.s1_inicio <= f.s1_fin && f.s1_fin < f.s2_inicio && f.s2_inicio <= f.s2_fin))
+            return 'Las fechas deben ir en orden: el 1er semestre termina antes de que empiece el 2º.';
+        return '';
     }
+    // Avisa a las otras pestañas de este equipo (el Libro se pone al día solo; deuda LC).
+    function avisar(anioId) { try { const c = new BroadcastChannel('profe-semestres'); c.postMessage({ anioId }); c.close(); } catch (_) {} }
+    function escuchar(fn) { try { new BroadcastChannel('profe-semestres').onmessage = e => fn(e.data || {}); } catch (_) {} }
 
-    window.Semestres = { cargar, de, nombre, promedio, resumen, fmt, editar, redondear, get: () => actual };
+    window.Semestres = { cargar, de, nombre, promedio, resumen, fmt, validar, guardar, escuchar, redondear, get: () => actual };
 })();
