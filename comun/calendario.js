@@ -20,6 +20,8 @@
 //   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
 //   Calendario.vacaciones('2026-07-01')  → el Feriado de todo el colegio cuyo título parte con "Vacaciones" que cubre
 //                                          ese día, o null (LD: el día se ve solo como vacaciones, sin cursos)
+//   Calendario.avisosClases(sb, [{ el, fecha, cid }]) → bajo el encabezado de cada clase de la bitácora, por qué no hubo
+//                                          clase o la hizo un colega (LI: Cursos PC y celular, 🕘 Historial del Plan)
 //   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
 //                                          (💤), o null (LD: esos días se ven sin cursos)
 //   Calendario.emojiVacaciones(evento)   → HTML: ❄️ invierno · bandera dibujada septiembre (Iconos.chile) · 🏖️ otras
@@ -332,8 +334,51 @@
         inTit.focus();
     }
 
+    // ── LI: en la bitácora, cada clase que no se hizo (o la hizo un colega) dice por qué ──
+    // items = [{ el, fecha, cid }]: el aviso va justo después de `el` (el encabezado de la clase).
+    // Consulta aparte (no toca lo cargado por el Dashboard).
+    function avisoTexto(e) {
+        const jor = JORNADA[e.jornada] ? ` (${JORNADA[e.jornada]})` : '';
+        if (e.tipo === 'administrativo') return `Administrativo${jor} · la clase la hizo un colega`;
+        if (e.tipo === 'licencia') return `Licencia${jor}`;
+        if (esVacaciones(e)) return String(e.titulo).trim();
+        return 'Feriado' + (e.titulo ? ' · ' + String(e.titulo).trim() : '') + jor;
+    }
+    async function avisosClases(cliente, items) {
+        const c = cliente || sb;
+        items = (items || []).filter(x => x && x.el && x.fecha);
+        if (!c || !items.length) return;
+        const fechas = items.map(x => x.fecha).sort();
+        const desde = fechas[0], hasta = fechas[fechas.length - 1];
+        const q = cols => c.from('calendario_eventos').select(cols)
+            .in('tipo', TIPOS.filter(t => t.sinClases).map(t => t.id))
+            .lte('fecha', hasta).or(`fecha.gte.${desde},fecha_fin.gte.${desde}`);
+        let r = await q(COLS);
+        if (r.error && COLS !== COLS_BASE) r = await q(COLS_BASE);
+        if (r.error) return;
+        if (!document.getElementById('cal-aviso-estilo')) {
+            const st = document.createElement('style');
+            st.id = 'cal-aviso-estilo';
+            st.textContent = '.cal-aviso-clase{display:inline-block;margin:0 0 8px;font-size:13px;font-style:italic;color:#64748b;background:#f1f5f9;border-radius:6px;padding:3px 10px}';
+            document.head.appendChild(st);
+        }
+        const lista = (r.data || []).sort(orden);
+        items.forEach(x => {
+            const sig = x.el.nextElementSibling;
+            if (sig && sig.classList.contains('cal-aviso-clase')) sig.remove();
+            const e = lista.find(e => cubre(e, x.fecha) && (!e.contexto_id || !x.cid || e.contexto_id === x.cid) && afecta(e, x.cid || null));
+            if (!e) return;
+            const d = document.createElement('div');
+            d.className = 'cal-aviso-clase';
+            d.textContent = avisoTexto(e);
+            if (e.nota) d.title = e.nota;
+            x.el.insertAdjacentElement('afterend', d);
+        });
+    }
+
     window.Calendario = {
         TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones, diaLibre,
+        avisosClases,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };
