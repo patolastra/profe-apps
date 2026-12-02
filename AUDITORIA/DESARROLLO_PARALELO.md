@@ -11552,7 +11552,7 @@ a HV/HW.*
 - **Probado (2/12, sin guardar la lista):** Primero: en el panel y las listas no aparece; en "Juego de manos", una
   entrega y una participación dice "Asistencia · 5 ausentes" y abre el tablero de Pasar lista.
 
-### KZ. 📒 Libros sabe si hay clase: en clase abre su libro, sin clase pregunta — HECHA (2026-12-02)
+### KZ. 📒 Libros sabe si hay clase: en clase abre su libro, sin clase pregunta — HECHA (2026-12-02, 62179b6)
 - **Necesidad (PO, 🐞 0724a467 y 2903a227):** sin clase en curso, la pestaña Libros debería preguntar qué libro
   consultar (hoy abre el último que se miró); con la clase en curso, entender que se evalúa en esa clase y no sugerir otra.
 - **Decisión del PO (2/12):** con clase en curso abre directo el libro de esa clase, sin preguntar, y la columna la marca
@@ -11566,7 +11566,7 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base, clase simulada):** sin clase, pregunta con Primero en Hoy; una tarjeta
   abre su libro; con clase de Primero abre ese libro y lo marca "en clase"; al terminar vuelve la pregunta.
 
-### LA. 📒 Libros en el celular, solo para consultar — HECHA (2026-12-02)
+### LA. 📒 Libros en el celular, solo para consultar — HECHA, falta probar en el celular (2026-12-02, 22af14d)
 - **Necesidad (PO, 2/12):** consultar desde el celular las evaluaciones de los libros por curso, con dos vistas de
   resultados: lista y de a uno (cambiando de estudiante con el dedo).
 - **Decisión del PO (2/12):**
@@ -11591,7 +11591,7 @@ a HV/HW.*
   fila abre De a uno, deslizar avanza, atrás vuelve a las evaluaciones. PC: De a uno parte en ALVARADO 1 de 25 y
   al cambiar el orden vuelve al primero.
 
-### LB. Semestres y promedios en el Libro — HECHA (2026-12-02)
+### LB. Semestres y promedios en el Libro — HECHA, falta correr el SQL y escribir las fechas (2026-12-02, fa58abf)
 - **Necesidad (PO, 2/12):** diferenciar 1er y 2º semestre (con unas dos semanas de vacaciones entremedio) y que el
   Libro muestre promedios de notas por semestre.
 - **Decisión del PO (2/12):**
