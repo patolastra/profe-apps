@@ -11692,3 +11692,13 @@ a HV/HW.*
 - **Probado (2/12, clase simulada y sin escribir en la base):** Tercero 30/11: Inicio con ✍🏼; abre "✍🏼 Bitácora ·
   Inicio" con el "### Inicio" que ya estaba escrito y al guardar lo reemplaza en su lugar, antes de "### Backrooms".
   Un apartado nuevo va antes del primer título de actividad (o al final si no hay); las actividades siguen al final.
+
+### LG. Día administrativo en el Calendario: cursiva morada — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 b0d87c51, 1/12):** el día administrativo se veía todo en gris y cursiva y luego cambió (clases
+  normales); buscar un punto medio.
+- **Decisión del PO (2/12, opciones dibujadas):** opción B (clases en cursiva del morado del administrativo, 🔗 visible)
+  **sin** el chip "Administrativo": la palabra va junto al día ("martes 01, administrativo"; media jornada:
+  "administrativo (mañana)") y **todo el día en cursiva**. Clic en "administrativo" lo edita.
+- **Lugares:** `PORTAL/index.html` (3 semanas, Mes y Eventos). Sin cambios en Supabase.
+- **Probado (2/12, sin escribir en la base):** martes 1/12: "martes 01, administrativo", sin chip, las 4 clases en
+  cursiva morada con su 🔗 y su E; en Mes "1, administrativo" con los íconos en cursiva.

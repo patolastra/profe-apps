@@ -477,6 +477,12 @@
                    color: #085041; font-size: 0.85rem; font-weight: 600; text-align: center; cursor: pointer; min-height: 0; }
         .feriado-dia .cal-vac { color: #791f1f; }
         .cal-vac-emoji { font-size: 1.25rem; line-height: 1; }
+        /* 🐞 b0d87c51: día administrativo = todo en cursiva, "administrativo" junto al día y sus clases en morado */
+        .cal-celda.dia-adm, .cal-celda.dia-adm .cal-clase-nom { font-style: italic; }
+        .cal-adm { color: #3c3489; cursor: pointer; text-transform: lowercase; }
+        .cal-adm:hover { text-decoration: underline; }
+        .cal-clase.reemplazo { color: #534ab7; background: #f7f6fe; border-color: #e4e2fb; }
+        .cal-mes-clases .cal-clase.reemplazo { background: none; border-color: transparent; }
         .cal-mes-grid .cal-vac-emoji { font-size: 1.05rem; }
         .cal-mes-grid .cal-vac span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-evento { filter: blur(0.9px) saturate(0.6); }
@@ -2458,8 +2464,10 @@ function calPonerEventos(celda, dStr, cids = [], antesDe = null, corto = false) 
         celda.style.setProperty('--dia-borde', '#d6dae0');
     }
     const evals = new Map();
+    const adm = [];   // administrativo: va junto al día, no como chip (🐞 b0d87c51)
     Calendario.delDia(dStr).forEach(e => {
         if (vac && e.id === vac.id) return;
+        if (!vac && !e.libro && Calendario.tipo(e.tipo).reemplazo) { adm.push(e); return; }
         if (e.tipo === 'evaluacion' && e.contexto_id && cids.includes(e.contexto_id)) {
             if (!evals.has(e.contexto_id)) evals.set(e.contexto_id, []);
             evals.get(e.contexto_id).push(e);
@@ -2467,6 +2475,18 @@ function calPonerEventos(celda, dStr, cids = [], antesDe = null, corto = false) 
         }
         celda.insertBefore(calChipEvento(e), antesDe);
     });
+    if (adm.length) {
+        celda.classList.add('dia-adm');
+        const f = celda.querySelector('.cal-celda-fecha, .cal-mes-num');
+        adm.forEach(e => {
+            const s = document.createElement('span');
+            s.className = 'cal-adm';
+            s.textContent = ', ' + Calendario.texto(e);
+            s.title = 'Administrativo: la clase la hace un colega' + (e.nota ? '\n' + e.nota : '') + '\n(clic para editarlo)';
+            s.addEventListener('click', ev => { ev.stopPropagation(); calAbrirEvento(e); });
+            (f || celda).appendChild(s);
+        });
+    }
     // Clic en el espacio libre del día = evento nuevo ese día
     celda.addEventListener('click', ev => {
         if (ev.target === celda || ev.target.classList.contains('cal-celda-fecha') || ev.target.classList.contains('cal-mes-num')
@@ -2482,7 +2502,7 @@ function calChipClase(h, dStr, info, corto) {
     const rz = !!(sc0 && Calendario.tipo(sc0.tipo).reemplazo);   // KG: administrativo = la clase la hace un colega
     const sc = rz ? null : sc0;
     const chip = document.createElement('div');
-    chip.className = 'cal-clase' + (sc ? ' sin-clases' : '');
+    chip.className = 'cal-clase' + (sc ? ' sin-clases' : '') + (rz ? ' reemplazo' : '');
     const nom = document.createElement('span');
     nom.className = 'cal-clase-nom';
     nom.textContent = corto && typeof ctxMinimo === 'function' ? ctxMinimo(ctx.nombre) : ctxDisplay(ctx.nombre);
