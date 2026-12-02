@@ -11444,3 +11444,23 @@ a HV/HW.*
 - **Probado (1/12):** Quinto 1/12 (Tetris) y Sexto 1/12 (grupos del Karaoke) con el mismo orden.
 - **Ajuste (PO, 1/12):** las diapositivas van antes del repertorio (el profe muestra primero lo que se revisa y luego va a
   los recursos): título → OA → diapositivas → repertorio → resto del texto → grupos.
+
+### KQ. Link del colega sin borrar la nota y tres arreglos del Libro — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 1/12 y 2/12, clase de Primero):** (1) "Desactivar link" del 🔗 Reemplazo borraba la nota para el
+  colega; (2) el buscador de nombres del Libro no tiene ✕ para limpiarlo; (3) la Observación general de una evaluación
+  pide apretar "Guardar observación"; (4) en una entrega, poder mostrar u ocultar a los ausentes de hoy, también en
+  "Pendientes".
+- **Decidido (PO, 2/12):** hacer las cuatro.
+- **Plan:** (1) desactivar cambia el título reservado a `@reemplazo-off` (la nota queda; el link deja de funcionar);
+  Compartir / Ver como el colega lo vuelven a `@reemplazo`; el Plan y la Planificación del mes no lo muestran como
+  actividad. Sin cambios en Supabase. (2) los buscadores del Libro pasan a `type="search"` (✕ del navegador).
+  (3) la observación general se guarda sola al escribir (sin botón). (4) botón "Ocultar ausentes (N)" en la entrega,
+  recordado mientras el Libro esté abierto; con él prendido, Pendientes no cuenta ni muestra a los ausentes.
+- **Lugares:** Plan (PORTAL), Calendario (KG, solo lee `@reemplazo`), REEMPLAZO (solo lee `@reemplazo`), Planificación
+  del mes (filtro); Libro: evaluación, entregas, participación, matrícula, resultados.
+- **Hecho (2/12):** como el plan. La ✕ de los buscadores es un botón propio (la del navegador no respondía bien),
+  visible solo con texto, en todos los buscadores del Libro (evaluación, resultados, participación, entregas, matrícula).
+- **Probado (2/12, sin escribir en la base):** entrega de Primero 2/12: "Ocultar ausentes (5)" deja 17 filas y
+  Pendientes de 6 a 1; la ✕ limpia y vuelven las 22. Evaluación "Juego de manos": la observación se envía sola 1 s
+  después de escribir. Plan de Quinto 1/12: Desactivar link deja la nota, editarla la guarda sin activar el link y
+  "Ver como el colega" lo vuelve a activar.

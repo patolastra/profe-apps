@@ -2257,7 +2257,7 @@ async function cargarReemplazos() {
 // ── 🔗 Clase de reemplazo (deuda KF) ──
 // La nota para el colega es una fila de plan_cards con título reservado "@reemplazo" (orden −2): mientras exista, el link
 // REEMPLAZO/?s=<sesión> funciona (solo el día de la clase). Quitarla lo apaga. No es actividad (no se ve en el Plan).
-const REEMPLAZO_TIT = '@reemplazo';
+const REEMPLAZO_TIT = '@reemplazo', REEMPLAZO_OFF = '@reemplazo-off';   // apagado: la nota queda, el link no (KQ)
 const urlReemplazo = sid => new URL('../REEMPLAZO/?s=' + encodeURIComponent(sid), location.href).href;
 async function abrirReemplazo(sesionId, titulo) {
     if (!sesionId) return;
@@ -2273,10 +2273,10 @@ async function abrirReemplazo(sesionId, titulo) {
             <button class="rz-ver">👁 Ver como el colega</button><button class="rz-comp">${Compartir.ICONO} Compartir</button></div></div>`;
     document.body.appendChild(m);
     const $ = s => m.querySelector(s), ta = $('.rz-nota'), est = $('.rz-est');
-    let fila = null, fecha = '', timer = null, guardando = null;
+    let fila = null, nota = null, fecha = '', timer = null, guardando = null;   // fila = nota con el link activo
     const teclas = e => { if (e.key === 'Escape' && document.getElementById('rz-modal') === m) { e.stopPropagation(); cerrar(); } };
     async function cerrar() {
-        if (timer) { clearTimeout(timer); timer = null; if (fila) await guardar(); }
+        if (timer) { clearTimeout(timer); timer = null; if (nota) await guardar(); }
         m.remove(); document.removeEventListener('keydown', teclas, true);
         cargarReemplazos().then(() => { try { renderCalSemanas(); } catch (_) {} });   // 🔗 en el Calendario (KG)
     }
@@ -2287,54 +2287,62 @@ async function abrirReemplazo(sesionId, titulo) {
     const pintarEstado = (txt, err) => {
         est.classList.toggle('on', !!fila && !err && !txt);
         est.style.color = err ? '#b91c1c' : '';
-        est.textContent = txt || (fila ? `Link activo: funciona solo el ${fechaHumana(fecha)}.` : 'Al compartir, el link queda activo (solo el día de la clase).');
+        est.textContent = txt || (fila ? `Link activo: funciona solo el ${fechaHumana(fecha)}.` : nota ? 'Link desactivado. Al compartir, vuelve a quedar activo.' : 'Al compartir, el link queda activo (solo el día de la clase).');
         $('.rz-quitar').hidden = !fila;
     };
     const [rs, rc] = await Promise.all([
         sb.from('sesiones').select('fecha').eq('id', sesionId).maybeSingle(),
-        sb.from('plan_cards').select('id, contenido').eq('sesion_id', sesionId).eq('titulo', REEMPLAZO_TIT).order('created_at').limit(1),
+        sb.from('plan_cards').select('id, titulo, contenido').eq('sesion_id', sesionId).in('titulo', [REEMPLAZO_TIT, REEMPLAZO_OFF]).order('created_at'),
     ]);
     if (!m.isConnected) return;
     if (rc.error) { pintarEstado('No se pudo leer. Revisa la conexión.', true); return; }
     fecha = rs.data?.fecha || '';
-    fila = rc.data?.[0] || null;
-    ta.value = fila?.contenido || '';
+    const filas = rc.data || [];
+    nota = filas.find(r => r.titulo === REEMPLAZO_TIT) || filas[0] || null;
+    fila = nota && nota.titulo === REEMPLAZO_TIT ? nota : null;
+    ta.value = nota?.contenido || '';
     pintarEstado();
-    async function guardar() {   // crea la nota (activa el link) o la pone al día
-        if (guardando) return guardando;
+    // guardar(true) = además activa el link (Compartir / Ver). Sin link, la nota apagada igual se guarda (KQ).
+    async function guardar(activar) {
+        while (guardando) await guardando.catch(() => {});
         guardando = (async () => {
             const ahora = new Date().toISOString();
-            const r = fila
-                ? await sb.from('plan_cards').update({ contenido: ta.value, updated_at: ahora }).eq('id', fila.id)
-                : await sb.from('plan_cards').insert({ sesion_id: sesionId, orden: -2, titulo: REEMPLAZO_TIT, contenido: ta.value, updated_at: ahora }).select('id, contenido').single();
+            const cambios = { contenido: ta.value, updated_at: ahora };
+            if (activar) cambios.titulo = REEMPLAZO_TIT;
+            const r = nota
+                ? await sb.from('plan_cards').update(cambios).eq('id', nota.id)
+                : await sb.from('plan_cards').insert({ sesion_id: sesionId, orden: -2, titulo: REEMPLAZO_TIT, contenido: ta.value, updated_at: ahora }).select('id, titulo, contenido').single();
             if (r.error) { pintarEstado('No se pudo guardar. Revisa la conexión.', true); return false; }
-            if (!fila) fila = r.data;
+            if (!nota) nota = r.data;
+            if (activar || nota.titulo === REEMPLAZO_TIT) { nota.titulo = REEMPLAZO_TIT; fila = nota; }
             pintarEstado();
             return true;
         })();
         try { return await guardando; } finally { guardando = null; }
     }
     ta.addEventListener('input', () => {
-        if (!fila) return;   // sin link activo, la nota se guarda al compartir
+        if (!nota) return;   // sin nota todavía, se guarda al compartir
         clearTimeout(timer); est.textContent = 'Guardando…'; est.classList.remove('on');
         timer = setTimeout(() => { timer = null; guardar(); }, 700);
     });
     $('.rz-comp').onclick = async e => {
         const b = e.currentTarget;
         clearTimeout(timer); timer = null;
-        if (!(await guardar())) return;
+        if (!(await guardar(true))) return;
         Compartir.abrir(b, { url: urlReemplazo(sesionId), titulo: 'Clase de reemplazo · ' + (titulo || ''), sinGuia: true });
     };
     $('.rz-ver').onclick = async () => {
         clearTimeout(timer); timer = null;
-        if (!(await guardar())) return;
+        if (!(await guardar(true))) return;
         window.open(urlReemplazo(sesionId), '_blank');
     };
     $('.rz-quitar').onclick = async () => {
-        if (!fila || !confirm('¿Desactivar el link? El colega ya no podrá abrir esta clase (la nota se borra).')) return;
-        const r = await sb.from('plan_cards').delete().eq('id', fila.id);
+        if (!fila || !confirm('¿Desactivar el link? El colega ya no podrá abrir esta clase (la nota se conserva).')) return;
+        clearTimeout(timer); timer = null;
+        while (guardando) await guardando.catch(() => {});
+        const r = await sb.from('plan_cards').update({ titulo: REEMPLAZO_OFF, contenido: ta.value, updated_at: new Date().toISOString() }).eq('id', fila.id);
         if (r.error) { pintarEstado('No se pudo desactivar. Revisa la conexión.', true); return; }
-        fila = null; ta.value = ''; pintarEstado();
+        nota.titulo = REEMPLAZO_OFF; fila = null; pintarEstado();
     };
     ta.focus();
 }
@@ -5378,7 +5386,7 @@ async function cargarPlanCards() {
     const filas = (data || []).map(r => ({ ...r }));
     // Si dos equipos la crearon a la vez, vale la primera (las otras quedan sin mostrarse)
     planInicio = filas.find(esInicioCard) || { id: null, sesion_id: sid, titulo: INICIO_TIT, contenido: '', orden: -1, updated_at: null };
-    planCards = filas.filter(r => !esInicioCard(r) && r.titulo !== '@reemplazo');   // la nota para el colega no es actividad (KF)
+    planCards = filas.filter(r => !esInicioCard(r) && !String(r.titulo || '').startsWith('@reemplazo'));   // la nota para el colega no es actividad (KF)
     pintarPlan();
 }
 
