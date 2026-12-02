@@ -11760,3 +11760,16 @@ a HV/HW.*
   etiqueta larga ya no ensancha su día; se corta con …).
 - **Prueba:** local: las 3 semanas con sus 4 días del mismo ancho; al guardar una licencia no se abre la ventana de
   links.
+- **Commit:** bdf65d0.
+
+### LL. Días fuera del año escolar sin cursos — HECHO (2026-12-02)
+- **Necesidad (PO, 🐞 7e257122, 2/12, en el Dashboard sobre el mié 16/12):** "este es según lo configurado el último
+  día del año, en los días posteriores no se deberían mostrar los contextos".
+- **Decisión del PO:** del día siguiente al término del 2º semestre hasta el 31/12 hay trabajo administrativo:
+  📋 "Sin clases" en gris suave; desde el 1/1 ☀️ "Vacaciones de verano" (verde agua) hasta el inicio del 1er semestre.
+- **Hecho:** `comun/calendario.js` lee `libro_anios` (anio, s1_inicio, s2_fin) al cargar y `diaLibre` responde esos
+  días con un evento `sintetico` (no se abre al hacer clic); un año sin el suyo configurado toma el anterior (enero
+  = verano). Se vuelve a leer cuando ⚙️ Configuración guarda (canal `profe-semestres`). Dashboard: `.fin-anio`.
+  `calendario.js?v=ll`.
+- **Prueba:** local: 16/12 normal; 17 a 31/12 📋 Sin clases; 4/1/2027 y 27/2/2026 ☀️ Vacaciones de verano; 2/3/2026
+  normal; vista Mes de diciembre revisada.
