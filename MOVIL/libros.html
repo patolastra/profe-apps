@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0b1120">
+    <title>Libros</title>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icono-192.png">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="../supabase/config.js"></script>
+    <script src="../supabase/contextos.js"></script>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+        :root {
+            --bg: #0b1120; --surface: #131c2e; --card: #1a2540; --border: #253455;
+            --text: #f1f5f9; --muted: #7a8ba8; --accent: #3b82f6; --azul: #60a5fa; --roja: #f87171;
+        }
+        html, body { height: 100%; }
+        html { background: var(--bg); }
+        body {
+            font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text);
+            display: flex; flex-direction: column; overscroll-behavior: none;
+            padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+        }
+        button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+        #top { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+        #volver { font-size: 1.6rem; line-height: 1; padding: 0 6px 0 0; }
+        #titulo { flex: 1; min-width: 0; }
+        #titulo b { display: block; font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        #titulo span { display: block; font-size: .8rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        main { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; }
+        .msg { color: var(--muted); text-align: center; padding: 40px 18px; line-height: 1.5; font-size: 1.05rem; }
+        .opcion {
+            display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%;
+            background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+            padding: 16px 18px; margin-bottom: 10px; font-size: 1.05rem; font-weight: 700; text-align: left;
+        }
+        .opcion:active { background: var(--border); }
+        .opcion small { color: var(--muted); font-weight: 600; white-space: nowrap; }
+        .opcion .en-clase { color: #f87171; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+        .sep { height: 1px; background: var(--border); margin: 6px 4px 16px; }
+
+        /* Vistas de resultados */
+        #vistas { display: flex; gap: 6px; padding: 10px 14px; background: var(--surface); border-bottom: 1px solid var(--border); }
+        #vistas[hidden] { display: none; }
+        #vistas button { flex: 1; padding: 10px; border-radius: 12px; font-weight: 700; color: var(--muted); border: 1px solid var(--border); }
+        #vistas button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .cuenta { color: var(--muted); font-size: .85rem; margin: 0 2px 10px; }
+
+        /* 📋 Lista */
+        .fila { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+        .fila:active { background: var(--surface); }
+        .fila .nom { flex: 1; min-width: 0; font-size: 1rem; }
+        .fila .com { font-size: 1.15rem; padding: 2px 6px; }
+        .fila .nota { min-width: 64px; text-align: right; font-weight: 800; font-size: 1.1rem; }
+        .azul { color: var(--azul); }
+        .roja { color: var(--roja); }
+        .pend { color: var(--muted); font-weight: 600 !important; font-size: .85rem !important; }
+
+        /* 🔍 De a uno */
+        #uno { touch-action: pan-y; }
+        .u-eval { color: var(--muted); font-size: .85rem; font-weight: 600; text-transform: uppercase; letter-spacing: .03em; margin-bottom: 14px; }
+        .u-cab { background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px 18px 16px; margin-bottom: 14px; }
+        .u-nom { font-size: 1.55rem; font-weight: 800; line-height: 1.2; }
+        .u-fila { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 14px; }
+        .u-estado { color: var(--muted); font-size: .9rem; }
+        .u-nota { font-size: 3.2rem; font-weight: 900; line-height: 1; }
+        .u-nota.pend { font-size: 1.25rem !important; }
+        .u-sec { margin-bottom: 14px; }
+        .u-sec h4 { color: var(--muted); font-size: .78rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
+        .u-sec p { line-height: 1.45; white-space: pre-wrap; }
+        .crit { display: flex; gap: 10px; justify-content: space-between; padding: 9px 0; border-bottom: 1px solid var(--border); }
+        .crit:last-child { border-bottom: 0; }
+        .crit .t { flex: 1; min-width: 0; line-height: 1.35; }
+        .crit .v { font-weight: 700; text-align: right; white-space: nowrap; }
+        .crit .v.falta { color: var(--muted); font-weight: 600; }
+        #pie-uno { display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0)); background: var(--surface); border-top: 1px solid var(--border); }
+        #pie-uno[hidden] { display: none; }
+        #pie-uno button { width: 64px; padding: 12px 0; border-radius: 14px; background: var(--card); font-size: 1.2rem; }
+        #pie-uno button:disabled { opacity: .3; }
+        #pie-uno span { flex: 1; text-align: center; color: var(--muted); font-weight: 700; }
+        .desliza-izq { animation: izq .18s ease-out; }
+        .desliza-der { animation: der .18s ease-out; }
+        @keyframes izq { from { transform: translateX(40px); opacity: .3; } to { transform: none; opacity: 1; } }
+        @keyframes der { from { transform: translateX(-40px); opacity: .3; } to { transform: none; opacity: 1; } }
+
+        /* Comentario desde la lista */
+        #hoja-fondo { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 20; }
+        #hoja { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0)); z-index: 21;
+            background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 18px; max-height: 60vh; overflow-y: auto; }
+        #hoja-fondo[hidden], #hoja[hidden] { display: none; }
+        #hoja b { display: block; margin-bottom: 8px; }
+        #hoja p { line-height: 1.45; white-space: pre-wrap; }
+    </style>
+</head>
+<body>
+<div id="top">
+    <button type="button" id="volver" aria-label="Volver">‹</button>
+    <div id="titulo"><b>📒 Libros</b><span></span></div>
+</div>
+<div id="vistas" hidden>
+    <button type="button" data-v="lista">📋 Lista</button>
+    <button type="button" data-v="uno">🔍 De a uno</button>
+</div>
+<main id="main"><p class="msg">Cargando…</p></main>
+<div id="pie-uno" hidden>
+    <button type="button" id="ant" aria-label="Anterior">◀</button>
+    <span id="pos"></span>
+    <button type="button" id="sig" aria-label="Siguiente">▶</button>
+</div>
+<div id="hoja-fondo" hidden></div>
+<div id="hoja" hidden></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════════════
+// 📒 LIBROS en el celular (deuda LA, 2026-12-02) — SOLO CONSULTA
+// Curso → sus evaluaciones abiertas → resultados en 📋 Lista o 🔍 De a uno (se desliza
+// para cambiar de estudiante). Orden por n° de lista, con "Apellido, Nombre", como el libro
+// físico. Nunca escribe en la base. Solo con señal. ?ctx=<NOMBRE> abre ese curso.
+// ═══════════════════════════════════════════════════════════════════════
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const fmtNota = n => (n == null || n === '' || isNaN(parseFloat(n))) ? '' : parseFloat(n).toFixed(1).replace('.', ',');
+const MESES = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const fechaCorta = iso => { if (!iso) return ''; const [, m, d] = iso.split('-'); return `${+d} ${MESES[+m - 1]}`; };
+const NIVELES = { 1: 'Por lograr', 2: 'Medianamente logrado', 3: 'Logrado', 4: 'Logrado con distinción' };
+const ESTADO = { evaluado: 'Evaluado', pendiente: 'Pendiente', no_aplica: 'No aplica' };
+
+let instancias = [];      // [{ id, nombre, tipo }]
+let cuenta = {};          // contexto id → evaluaciones abiertas
+let curso = null;         // instancia elegida
+let evals = [];           // evaluaciones abiertas del curso
+let ev = null;            // { e, filas, instr, items, res, adecs, grupos }
+let vista = (() => { try { return localStorage.getItem('movil_libros_vista') || 'lista'; } catch (_) { return 'lista'; } })();
+let pos = 0;              // estudiante a la vista en De a uno
+const enClaseCtx = (() => { try { return new URLSearchParams(location.search).get('clase') || ''; } catch (_) { return ''; } })();
+
+function titulo(b, s) { $('titulo').innerHTML = `<b>${esc(b)}</b><span>${esc(s || '')}</span>`; }
+function msg(t) { $('main').innerHTML = `<p class="msg">${t}</p>`; }
+function orden(nombre) {
+    const claves = typeof CTX_IDENTIDAD !== 'undefined' ? Object.keys(CTX_IDENTIDAD) : [];
+    const i = claves.indexOf(String(nombre || '').toUpperCase());
+    return i < 0 ? 999 : i;
+}
+function sinSenal() { msg(navigator.onLine ? 'No se pudo cargar. Vuelve a intentarlo.' : 'Sin señal. Los libros se consultan con conexión.'); }
+
+// ── Pantallas (con el botón atrás del celular) ──
+function ir(estado, reemplazar) {
+    const url = '#' + new URLSearchParams(Object.entries(estado).filter(([, v]) => v != null && v !== '')).toString();
+    if (reemplazar) history.replaceState(estado, '', url); else history.pushState(estado, '', url);
+    pintarEstado(estado);
+}
+window.addEventListener('popstate', e => pintarEstado(e.state || {}));
+$('volver').addEventListener('click', () => {
+    const st = history.state || {};
+    if (st.e || st.c) history.back();
+    else location.href = 'index.html';
+});
+
+async function pintarEstado(st) {
+    $('vistas').hidden = true; $('pie-uno').hidden = true; cerrarHoja();
+    if (st.e) return verEvaluacion(st.c, st.e);
+    if (st.c) return verCurso(st.c);
+    verCursos();
+}
+
+// ── 1. Cursos ──
+async function cargarCursos() {
+    const { data, error } = await sb.from('contextos').select('id, nombre, activo, tipo');
+    if (error) throw error;
+    instancias = (data || []).filter(c => c.activo !== false && c.nombre !== 'GENERAL')
+        .sort((a, b) => orden(a.nombre) - orden(b.nombre) || a.nombre.localeCompare(b.nombre));
+    const { data: evs } = await sb.from('libro_evaluaciones').select('contexto_id').eq('estado', 'abierto');
+    cuenta = {};
+    (evs || []).forEach(e => { cuenta[e.contexto_id] = (cuenta[e.contexto_id] || 0) + 1; });
+}
+function verCursos() {
+    titulo('📒 Libros', 'Evaluaciones abiertas');
+    $('main').innerHTML = instancias.map((c, i) => {
+        const info = contextoInfo(c.nombre);
+        const sep = i > 0 && /^[1-8]/.test(contextoInfo(instancias[i - 1].nombre).icono || '') && !/^[1-8]/.test(info.icono || '') ? '<div class="sep"></div>' : '';
+        const n = cuenta[c.id] || 0;
+        return `${sep}<button class="opcion" data-c="${esc(c.nombre)}"><span>${info.icono || '📁'} ${esc(info.label)}</span>
+            ${c.nombre === enClaseCtx ? '<span class="en-clase">● en clase</span>' : `<small>${n ? n + (n === 1 ? ' abierta' : ' abiertas') : '—'}</small>`}</button>`;
+    }).join('');
+    $('main').scrollTop = 0;
+}
+
+// ── 2. Evaluaciones abiertas del curso ──
+async function verCurso(nombre) {
+    curso = instancias.find(c => c.nombre === nombre);
+    if (!curso) return verCursos();
+    const info = contextoInfo(nombre);
+    titulo(`${info.icono || ''} ${info.label}`, 'Evaluaciones abiertas');
+    msg('Cargando…');
+    try {
+        const { data, error } = await sb.from('libro_evaluaciones').select('id, nombre, fecha, anio_id, contexto_id, estado')
+            .eq('contexto_id', curso.id).eq('estado', 'abierto').order('fecha', { ascending: false });
+        if (error) throw error;
+        evals = data || [];
+    } catch (_) { return sinSenal(); }
+    if (!evals.length) return msg('Este curso no tiene evaluaciones abiertas.');
+    $('main').innerHTML = evals.map(e => `<button class="opcion" data-e="${e.id}"><span>${esc(e.nombre || '(sin nombre)')}</span><small>${fechaCorta(e.fecha)}</small></button>`).join('');
+    $('main').scrollTop = 0;
+}
+
+$('main').addEventListener('click', e => {
+    const c = e.target.closest('[data-c]');
+    if (c) return ir({ c: c.dataset.c });
+    const ev_ = e.target.closest('[data-e]');
+    if (ev_) return ir({ c: curso.nombre, e: ev_.dataset.e });
+    const com = e.target.closest('.com');
+    if (com) { e.stopPropagation(); return verComentario(+com.dataset.i); }
+    const f = e.target.closest('.fila');
+    if (f) { pos = +f.dataset.i; ponerVista('uno'); }
+});
+
+// ── 3. Una evaluación ──
+async function verEvaluacion(nombre, evId) {
+    if (!curso || curso.nombre !== nombre) curso = instancias.find(c => c.nombre === nombre);
+    if (!curso) return verCursos();
+    titulo('Cargando…', contextoInfo(nombre).label);
+    msg('Cargando…');
+    try { ev = await traerEvaluacion(evId); }
+    catch (_) { return sinSenal(); }
+    if (!ev) return msg('Esta evaluación ya no existe.');
+    titulo(ev.e.nombre || '(sin nombre)', `${contextoInfo(nombre).label} · ${fechaCorta(ev.e.fecha)}${ev.e.estado === 'cerrado' ? ' · cerrada' : ''}`);
+    if (pos >= ev.filas.length) pos = 0;
+    $('vistas').hidden = false;
+    pintarVista();
+}
+
+async function traerEvaluacion(evId) {
+    const [ce, cn, cg, ca, ci] = await Promise.all([
+        sb.from('libro_evaluaciones').select('*').eq('id', evId).maybeSingle(),
+        sb.from('libro_evaluacion_notas')
+          .select('id,estudiante_id,nota,comentario,adecuacion_id,instrumento_id,estado_eval,grupo_id,estudiante:libro_estudiantes(nombre,apellido,nombre_social)')
+          .eq('evaluacion_id', evId),
+        sb.from('libro_evaluacion_grupos').select('*').eq('evaluacion_id', evId),
+        sb.from('libro_evaluacion_adecuaciones').select('*').eq('evaluacion_id', evId),
+        sb.from('libro_eval_instrumentos').select('*').eq('evaluacion_id', evId),
+    ]);
+    if (ce.error) throw ce.error;
+    if (cn.error) throw cn.error;
+    if (!ce.data) return null;
+    const e = ce.data;
+    // Lista al día (como el Libro): abierta = solo los que hoy están en el curso o taller.
+    let pobId = e.contexto_id, porMatricula = curso.tipo === 'curso';
+    const { data: vp } = await sb.from('libro_contexto_poblacion').select('poblacion_ctx_id')
+        .eq('contexto_id', e.contexto_id).eq('anio_id', e.anio_id).limit(1);
+    if (vp && vp[0]) { pobId = vp[0].poblacion_ctx_id; porMatricula = true; }
+    const posicion = {};
+    let vigentes = null;
+    if (porMatricula) {
+        const { data: mats, error } = await sb.from('libro_matriculas').select('estudiante_id,posicion,estado')
+            .eq('anio_id', e.anio_id).eq('contexto_id', pobId);
+        if (error) throw error;
+        (mats || []).forEach(m => { posicion[m.estudiante_id] = m.posicion; });
+        vigentes = new Set((mats || []).filter(m => m.estado === 'activo').map(m => m.estudiante_id));
+    } else {
+        const { data: pe, error } = await sb.from('libro_pertenencias_taller').select('estudiante_id')
+            .eq('anio_id', e.anio_id).eq('contexto_id', e.contexto_id);
+        if (error) throw error;
+        vigentes = new Set((pe || []).map(p => p.estudiante_id));
+    }
+    let notas = cn.data || [];
+    if (e.estado === 'abierto') notas = notas.filter(n => vigentes.has(n.estudiante_id));
+    const filas = notas.map(n => {
+        const es = n.estudiante || {};
+        const nom = ((es.nombre_social || '').trim() || (es.nombre || '').trim());
+        const ap = (es.apellido || '').trim();
+        return { ...n, nomCompleto: (ap + (ap && nom ? ', ' : '') + nom) || '—', clave: norm(ap + ' ' + nom), pos: posicion[n.estudiante_id] };
+    }).sort((a, b) => (a.pos ?? 9999) - (b.pos ?? 9999) || a.clave.localeCompare(b.clave));
+    // Instrumentos, criterios y resultados
+    const instr = ci.error ? [] : (ci.data || []);
+    let items = [], res = [];
+    if (instr.length) {
+        const it = await sb.from('libro_eval_instrumento_items').select('*').in('instrumento_id', instr.map(i => i.id))
+            .order('orden', { ascending: true }).order('created_at', { ascending: true });
+        items = it.error ? [] : (it.data || []);
+    }
+    if (filas.length && items.length) {
+        const rr = await sb.from('libro_eval_resultados').select('*').in('nota_id', filas.map(n => n.id));
+        res = rr.error ? [] : (rr.data || []);
+    }
+    // Lo típico de cada grupo: el nombre de su canción o su texto
+    const grupos = cg.error ? [] : (cg.data || []);
+    const cids = [...new Set(grupos.flatMap(g => tipLista(g).map(x => x.cancion_id).filter(Boolean)))];
+    const canciones = {};
+    if (cids.length) {
+        try { const { data } = await sb.from('repertorio_canciones').select('id,nombre').in('id', cids); (data || []).forEach(c => { canciones[c.id] = c.nombre; }); } catch (_) {}
+    }
+    return { e, filas, instr, items, res, adecs: ca.error ? [] : (ca.data || []), grupos, canciones };
+}
+function tipLista(g) {
+    if (!g) return [];
+    if (Array.isArray(g.tipicos)) return g.tipicos.filter(x => x && (x.cancion_id || (x.texto || '').trim()));
+    if (g.cancion_id) return [{ cancion_id: g.cancion_id }];
+    const t = (g.tipico || '').trim();
+    return t ? [{ texto: t }] : [];
+}
+function estadoDe(n) { return n.estado_eval === 'no_aplica' ? 'no_aplica' : (n.nota != null ? 'evaluado' : 'pendiente'); }
+function notaHTML(n, clase) {
+    const est = estadoDe(n);
+    if (est === 'evaluado') return `<span class="${clase} ${parseFloat(n.nota) < 4 ? 'roja' : 'azul'}">${fmtNota(n.nota)}</span>`;
+    return `<span class="${clase} pend">${ESTADO[est]}</span>`;
+}
+
+// ── Vistas ──
+function ponerVista(v) {
+    vista = v;
+    try { localStorage.setItem('movil_libros_vista', v); } catch (_) {}
+    pintarVista();
+}
+document.querySelectorAll('#vistas [data-v]').forEach(b => b.addEventListener('click', () => ponerVista(b.dataset.v)));
+function pintarVista() {
+    if (!ev) return;
+    document.querySelectorAll('#vistas [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
+    if (!ev.filas.length) { $('pie-uno').hidden = true; return msg('Esta evaluación no tiene estudiantes.'); }
+    if (vista === 'uno') return pintarUno();
+    $('pie-uno').hidden = true;
+    const nEval = ev.filas.filter(n => estadoDe(n) === 'evaluado').length;
+    const aplican = ev.filas.filter(n => estadoDe(n) !== 'no_aplica').length;
+    $('main').innerHTML = `<p class="cuenta">Evaluados: <b>${nEval}</b> de ${aplican}</p>` + ev.filas.map((n, i) =>
+        `<button class="fila" data-i="${i}"><span class="nom">${esc(n.nomCompleto)}</span>
+            ${(n.comentario || '').trim() ? `<span class="com" data-i="${i}" role="button" aria-label="Ver comentario">💬</span>` : ''}
+            ${notaHTML(n, 'nota')}</button>`).join('');
+    $('main').scrollTop = 0;
+}
+
+function pintarUno(dir) {
+    const n = ev.filas[pos];
+    const est = estadoDe(n);
+    const secs = [];
+    if ((n.comentario || '').trim()) secs.push(`<div class="u-sec"><h4>Comentario</h4><p>${esc(n.comentario.trim())}</p></div>`);
+    // Detalle del instrumento (instrumento propio → el de su adecuación → el de la evaluación)
+    const adec = n.adecuacion_id ? ev.adecs.find(a => a.id === n.adecuacion_id) : null;
+    const iid = n.instrumento_id || (adec ? adec.instrumento_id : ev.e.instrumento_id) || null;
+    const instr = iid ? ev.instr.find(i => i.id === iid) : null;
+    if (instr && est !== 'no_aplica') {
+        const its = ev.items.filter(x => x.instrumento_id === instr.id);
+        const cotejo = instr.tipo === 'cotejo';
+        const filas = its.map(it => {
+            const r = ev.res.find(x => x.nota_id === n.id && x.instrumento_item_id === it.id);
+            const v = r ? (cotejo ? (r.valor === 2 ? 'Sí' : 'No') : `${NIVELES[r.valor] || r.valor} (${r.valor})`) : '—';
+            return `<div class="crit"><span class="t">${esc(it.texto || '')}</span><span class="v${r ? '' : ' falta'}">${esc(v)}</span></div>`;
+        }).join('');
+        if (its.length) secs.push(`<div class="u-sec"><h4>${cotejo ? 'Lista de cotejo' : 'Rúbrica'} · ${esc(instr.nombre || '')}</h4>${filas}</div>`);
+    }
+    const g = n.grupo_id ? ev.grupos.find(x => x.id === n.grupo_id) : null;
+    if (g) {
+        const tip = tipLista(g).map(x => x.cancion_id ? (ev.canciones[x.cancion_id] ? '🎵 ' + ev.canciones[x.cancion_id] : '') : x.texto.trim()).filter(Boolean).join(' · ');
+        secs.push(`<div class="u-sec"><h4>Grupo</h4><p>${esc(g.nombre || '')}${tip ? ` <span class="u-estado">(${esc(tip)})</span>` : ''}</p></div>`);
+    }
+    if (adec) secs.push(`<div class="u-sec"><h4>Adecuación</h4><p>${esc(adec.texto || '')}</p></div>`);
+    $('main').innerHTML = `<div id="uno" class="${dir > 0 ? 'desliza-izq' : dir < 0 ? 'desliza-der' : ''}">
+        <div class="u-eval">${esc(ev.e.nombre || '')}</div>
+        <div class="u-cab">
+            <div class="u-nom">${esc(n.nomCompleto)}</div>
+            <div class="u-fila"><span class="u-estado">${n.pos != null ? 'N° ' + n.pos + ' · ' : ''}${ESTADO[est]}</span>${notaHTML(n, 'u-nota')}</div>
+        </div>${secs.join('')}</div>`;
+    $('main').scrollTop = 0;
+    $('pie-uno').hidden = false;
+    $('pos').textContent = `${pos + 1} de ${ev.filas.length}`;
+    $('ant').disabled = pos === 0;
+    $('sig').disabled = pos === ev.filas.length - 1;
+}
+function mover(d) {
+    if (!ev || vista !== 'uno') return;
+    const p = Math.max(0, Math.min(ev.filas.length - 1, pos + d));
+    if (p === pos) return;
+    pos = p; pintarUno(d);
+}
+$('ant').addEventListener('click', () => mover(-1));
+$('sig').addEventListener('click', () => mover(1));
+// Deslizar: a la izquierda = siguiente, a la derecha = anterior
+let toque = null;
+$('main').addEventListener('touchstart', e => { if (vista === 'uno' && e.touches.length === 1) toque = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+$('main').addEventListener('touchend', e => {
+    if (!toque) return;
+    const t = e.changedTouches[0], dx = t.clientX - toque.x, dy = t.clientY - toque.y;
+    toque = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) mover(dx < 0 ? 1 : -1);
+}, { passive: true });
+
+// 💬 Comentario desde la lista
+function verComentario(i) {
+    const n = ev.filas[i];
+    $('hoja').innerHTML = `<b>${esc(n.nomCompleto)}</b><p>${esc((n.comentario || '').trim())}</p>`;
+    $('hoja').hidden = false; $('hoja-fondo').hidden = false;
+}
+function cerrarHoja() { $('hoja').hidden = true; $('hoja-fondo').hidden = true; }
+$('hoja-fondo').addEventListener('click', cerrarHoja);
+$('hoja').addEventListener('click', cerrarHoja);
+
+// Al volver a la app, los resultados se ponen al día (otro equipo pudo evaluar)
+let ocultaDesde = 0;
+document.addEventListener('visibilitychange', async () => {
+    if (document.hidden) { ocultaDesde = Date.now(); return; }
+    if (!ev || Date.now() - ocultaDesde < 20000) return;
+    const id = ev.e.id, sid = ev.filas[pos]?.estudiante_id;
+    try {
+        const nuevo = await traerEvaluacion(id);
+        if (!nuevo || !ev || ev.e.id !== id) return;
+        ev = nuevo;
+        const p = ev.filas.findIndex(n => n.estudiante_id === sid);
+        pos = p < 0 ? 0 : p;
+        pintarVista();
+    } catch (_) {}
+});
+
+(async function init() {
+    try { await cargarCursos(); }
+    catch (_) { titulo('📒 Libros', ''); return sinSenal(); }
+    const q = new URLSearchParams(location.search);
+    const h = Object.fromEntries(new URLSearchParams(location.hash.slice(1)));
+    const ctx = (q.get('ctx') || '').toUpperCase();
+    if (h.c) {   // recarga: vuelve a donde estaba
+        history.replaceState({}, '', location.pathname + location.search);
+        if (h.e) { history.pushState({ c: h.c }, '', '#c=' + encodeURIComponent(h.c)); ir({ c: h.c, e: h.e }); }
+        else ir({ c: h.c });
+    } else if (ctx && instancias.some(c => c.nombre === ctx)) {
+        history.replaceState({}, '', location.pathname + location.search);
+        ir({ c: ctx });
+    } else ir({}, true);
+})();
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw-movil.js', { scope: '../' }).catch(() => {});
+</script>
+</body>
+</html>

@@ -11565,3 +11565,28 @@ a HV/HW.*
   terminar la clase vuelve a preguntar. Ya no abre solo el último libro mirado.
 - **Probado (2/12, sin escribir en la base, clase simulada):** sin clase, pregunta con Primero en Hoy; una tarjeta
   abre su libro; con clase de Primero abre ese libro y lo marca "en clase"; al terminar vuelve la pregunta.
+
+### LA. 📒 Libros en el celular, solo para consultar — HECHA (2026-12-02)
+- **Necesidad (PO, 2/12):** consultar desde el celular las evaluaciones de los libros por curso, con dos vistas de
+  resultados: lista y de a uno (cambiando de estudiante con el dedo).
+- **Decisión del PO (2/12):**
+  - Entrada: "📒 Libros" en el ☰ del celular y, con la clase en curso, un botón en el inicio que abre el curso de la
+    clase. Solo con señal (sin copia en el equipo). Solo consulta: no se cambia nada.
+  - Por curso, **solo las evaluaciones abiertas**.
+  - 📋 Lista: nombre y nota de cada estudiante, con un 💬 que se toca para leer el comentario si lo tiene; tocar la
+    fila la abre de a uno.
+  - 🔍 De a uno: nombre de la evaluación; en grande el estudiante como "Apellido, Nombre" y su nota (jerarquía
+    visual); estado; comentario; detalle de la rúbrica; grupo y adecuación. Se desliza para cambiar de estudiante.
+  - Orden por apellido (para ir llenando el libro físico), también en el De a uno del PC, que además, al cambiar el
+    orden, vuelve al primero de la lista (🐞 0f4c6d69).
+- **Lugares:** `MOVIL/libros.html` (nueva; sumada a `sw-movil.js`), `MOVIL/index.html` (☰ y botón en clase),
+  `LIBRO/index.html` (De a uno del PC). Sin cambios en Supabase.
+- **Hecho:** `MOVIL/libros.html`: cursos (con cuántas evaluaciones abiertas tiene cada uno) → evaluaciones abiertas →
+  📋 Lista / 🔍 De a uno (se recuerda la vista). Orden por n° de lista con "APELLIDO, NOMBRE" (el orden del libro
+  físico). De a uno: ◀ ▶ abajo y deslizar; detalle por criterio (rúbrica con su nivel, cotejo Sí/No). El atrás del
+  celular vuelve paso a paso. Al volver a la app se pone al día sola. Con clase en curso, 📒 LIBRO en el inicio.
+  PC: al entrar a 🔍 De a uno (o abrir una evaluación en esa vista) pasa a APELLIDO, NOMBRE · 1–N; el botón de orden
+  sigue funcionando y, en De a uno, al cambiarlo vuelve al primero.
+- **Probado (2/12, sin escribir en la base):** Cuarto → "Chicos y chicas": 25 en lista, 💬 abre el comentario, la
+  fila abre De a uno, deslizar avanza, atrás vuelve a las evaluaciones. PC: De a uno parte en ALVARADO 1 de 25 y
+  al cambiar el orden vuelve al primero.
