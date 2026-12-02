@@ -23,7 +23,7 @@
 //   Calendario.avisosClases(sb, [{ el, fecha, cid }]) → bajo el encabezado de cada clase de la bitácora, por qué no hubo
 //                                          clase o la hizo un colega (LI: Cursos PC y celular, 🕘 Historial del Plan)
 //   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
-//                                          (💤), o null (LD: esos días se ven sin cursos)
+//                                          (💤) o una licencia médica (🤒, LJ), o null (LD: esos días se ven sin cursos)
 //   Calendario.emojiVacaciones(evento)   → HTML: ❄️ invierno · bandera dibujada septiembre (Iconos.chile) · 🏖️ otras
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -32,7 +32,7 @@
         { id: 'evaluacion',     nombre: 'Evaluación',     fondo: '#e6f1fb', texto: '#0c447c', borde: '#b5d4f4' },
         { id: 'actividad',      nombre: 'Actividad',      fondo: '#e1f5ee', texto: '#085041', borde: '#9fe1cb' },
         { id: 'feriado',        nombre: 'Feriado',        fondo: '#fcebeb', texto: '#791f1f', borde: '#f7c1c1', sinClases: true },
-        { id: 'licencia',       nombre: 'Licencia',       fondo: '#faeeda', texto: '#633806', borde: '#fac775', sinClases: true },
+        { id: 'licencia',       nombre: 'Licencia médica',       fondo: '#faeeda', texto: '#633806', borde: '#fac775', sinClases: true },
         { id: 'administrativo', nombre: 'Administrativo', fondo: '#eeedfe', texto: '#3c3489', borde: '#cecbf6', sinClases: true, reemplazo: true },   // KG: la clase la hace un colega (no se saltan pendientes)
         { id: 'otro',           nombre: 'Otro',           fondo: '#f1efe8', texto: '#444441', borde: '#d3d1c7' },
     ];
@@ -44,10 +44,12 @@
     let conJornada = true;
     const JORNADA = { manana: 'mañana', tarde: 'tarde' };
     const conTitulo = t => !['licencia', 'administrativo'].includes(t);   // KB: licencia y administrativo no piden título
+    // LJ: la licencia médica es siempre de día completo (uno o varios días); solo el administrativo tiene media jornada
+    const conMedia = t => tipo(t).sinClases && t !== 'feriado' && t !== 'licencia';
     function texto(e) {
         const t = tipo(e.tipo);
         const base = (conTitulo(e.tipo) && e.titulo) || (t.sinClases ? t.nombre : e.titulo || t.nombre);
-        return base + (JORNADA[e.jornada] ? ` (${JORNADA[e.jornada]})` : '');
+        return base + (conMedia(e.tipo) && JORNADA[e.jornada] ? ` (${JORNADA[e.jornada]})` : '');
     }
 
     let sb = null;
@@ -118,7 +120,9 @@
         const v = vacaciones(iso);
         if (v) return { evento: v, vacaciones: true, emoji: emojiVacaciones(v) };
         const f = eventos.find(e => cubre(e, iso) && e.tipo === 'feriado' && !e.contexto_id && afecta(e));
-        return f ? { evento: f, vacaciones: false, emoji: '💤' } : null;
+        if (f) return { evento: f, vacaciones: false, emoji: '💤' };
+        const l = eventos.find(e => cubre(e, iso) && e.tipo === 'licencia');   // LJ: licencia médica, días completos
+        return l ? { evento: l, vacaciones: false, licencia: true, emoji: '🤒' } : null;
     }
 
     // ── Etapa 2: un día sin clases recién anotado saca los pendientes de sus clases ──
@@ -223,8 +227,8 @@
         const clasesSel = new Set(Array.isArray(d.clases) ? d.clases : []);
         // Media jornada (KB): las clases de ese día, para marcar las que no se hacen
         const pintarClases = () => {
-            const ti = tipo(t), media = ti.sinClases && t !== 'feriado' && jornada !== 'completa' && conJornada;
-            $('.calv-l-jornada').hidden = !(ti.sinClases && t !== 'feriado' && conJornada);
+            const media = conMedia(t) && jornada !== 'completa' && conJornada;
+            $('.calv-l-jornada').hidden = !(conMedia(t) && conJornada);
             $('.calv-l-clases').hidden = !media;
             fondo.querySelectorAll('.calv-jornada button').forEach(b => b.classList.toggle('activo', b.dataset.j === jornada));
             if (media) {
@@ -292,7 +296,7 @@
             if (!inDesde.value) { err.textContent = 'Falta la fecha.'; return; }
             if (inHasta.value && inHasta.value < inDesde.value) { err.textContent = '"Hasta" no puede ser antes de "Desde".'; return; }
             const ti = tipo(t);
-            const media = ti.sinClases && t !== 'feriado' && jornada !== 'completa' && conJornada;
+            const media = conMedia(t) && jornada !== 'completa' && conJornada;
             const fila = {
                 tipo: t,
                 titulo: conTitulo(t) ? inTit.value.trim() || (ti.sinClases ? ti.nombre : '') : '',
@@ -301,7 +305,7 @@
                 contexto_id: ti.sinClases ? null : (selCurso.value || null),
                 nota: inNota.value.trim(),
                 updated_at: new Date().toISOString(),
-                ...(conJornada ? { jornada: ti.sinClases && t !== 'feriado' ? jornada : 'completa', clases: media ? [...clasesSel] : null } : {}),
+                ...(conJornada ? { jornada: conMedia(t) ? jornada : 'completa', clases: media ? [...clasesSel] : null } : {}),
             };
             if (conTitulo(t) && !fila.titulo) { err.textContent = 'Escribe un título.'; inTit.focus(); return; }
             if (media && !fila.clases.length) { err.textContent = 'Marca las clases que no haces ese día.'; return; }
@@ -340,7 +344,7 @@
     function avisoTexto(e) {
         const jor = JORNADA[e.jornada] ? ` (${JORNADA[e.jornada]})` : '';
         if (e.tipo === 'administrativo') return `Administrativo${jor} · la clase la hizo un colega`;
-        if (e.tipo === 'licencia') return `Licencia${jor}`;
+        if (e.tipo === 'licencia') return 'Licencia médica';
         if (esVacaciones(e)) return String(e.titulo).trim();
         return 'Feriado' + (e.titulo ? ' · ' + String(e.titulo).trim() : '') + jor;
     }
