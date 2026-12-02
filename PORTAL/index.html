@@ -492,6 +492,15 @@
         /* La línea separa un curso del siguiente, no el título de sus pendientes; el mismo aire arriba y abajo (PO 2026-10-25) */
         .pend-grupo + .pend-grupo { border-top: 1px solid var(--border); padding-top: 10px; }
         .pend-grupo.sin-lista > div:last-child { display: none; }
+        /* KU: título plegable (como los títulos del editor por bloques) */
+        .pend-grupo-tit { cursor: pointer; user-select: none; display: inline-flex; align-items: baseline; gap: 4px; }
+        .pend-grupo-tri { display: inline-block; width: 0.8em; font-size: 0.7rem; color: #94a3b8; transition: transform .15s; }
+        .pend-grupo-tit:hover .pend-grupo-tri { color: var(--text); }
+        .pend-grupo.plegado .pend-grupo-tri { transform: rotate(-90deg); }
+        .pend-grupo.plegado > div:last-child { display: none; }
+        .pend-grupo-cuenta { font-size: 0.72rem; font-weight: 600; color: var(--muted); }
+        .pend-grupo:not(.plegado) .pend-grupo-cuenta { display: none; }
+        .pend-grupo.plegado .pend-grupo-vacio, .pend-grupo.plegado .pend-grupo-fecha { visibility: hidden; }
         .pend-grupo-fecha:empty { display: none; }
         .pend-grupo-comp { background: none; border: none; cursor: pointer; font: inherit; font-size: 0.72rem; font-style: italic;
             font-weight: 400; color: #b6c0cc; padding: 0 4px; opacity: 0; transition: opacity .12s; }
@@ -2729,14 +2738,28 @@ function renderPendientesDashboard() {
     dashPendListas.forEach(l => l.destruir());
     dashPendListas = [];
     body.innerHTML = '';
+    if (!window.dashPendPlegados) {
+        try { window.dashPendPlegados = new Set(JSON.parse(localStorage.getItem('profe_dash_pend_plegados') || '[]')); }
+        catch (_) { window.dashPendPlegados = new Set(); }
+    }
     const grupo = (label, esDelGrupo, cid, extra = {}) => {
         const grp = document.createElement('div');
         grp.className = 'pend-grupo' + (extra.clase ? ' ' + extra.clase : '');
-        grp.innerHTML = `<div class="pend-grupo-hdr"><span></span><span class="pend-grupo-fecha"></span><span class="pend-grupo-vacio"></span>
+        grp.innerHTML = `<div class="pend-grupo-hdr"><span class="pend-grupo-tit"><span class="pend-grupo-tri">▾</span><span class="pend-grupo-nom"></span><span class="pend-grupo-cuenta"></span></span><span class="pend-grupo-fecha"></span><span class="pend-grupo-vacio"></span>
             <button class="pend-grupo-comp" type="button" hidden></button>
             <button class="pend-grupo-add" title="${extra.tituloAdd || 'Agregar un pendiente a la próxima clase'}">＋</button></div><div></div>`;
-        grp.querySelector('.pend-grupo-hdr span').textContent = label;
+        grp.querySelector('.pend-grupo-nom').textContent = label;
         const vacio = grp.querySelector('.pend-grupo-vacio');
+        // KU: clic en el título pliega el curso; se recuerda en el equipo
+        const clavePl = cid || 'general';
+        const plegar = on => {
+            grp.classList.toggle('plegado', on);
+            grp.querySelector('.pend-grupo-tit').title = on ? 'Mostrar los pendientes' : 'Ocultar los pendientes';
+            if (on) dashPendPlegados.add(clavePl); else dashPendPlegados.delete(clavePl);
+            try { localStorage.setItem('profe_dash_pend_plegados', JSON.stringify([...dashPendPlegados])); } catch (_) {}
+        };
+        plegar(dashPendPlegados.has(clavePl));
+        grp.querySelector('.pend-grupo-tit').onclick = () => plegar(!grp.classList.contains('plegado'));
         const l = Pendientes.lista(grp.lastElementChild, {
             filtro: esDelGrupo,
             alta: extra.alta || (() => destinoPendienteDashboard(cid, cid === GENERAL_ID)),
@@ -2747,6 +2770,7 @@ function renderPendientesDashboard() {
             compEnTitulo: true,   // "N completados" va en el título, al pasar el mouse (PO 2026-10-25)
             alCambiar: n => {
                 vacio.textContent = n.activos ? '' : (extra.vacio || '- no hay pendientes');
+                grp.querySelector('.pend-grupo-cuenta').textContent = n.activos ? `(${n.activos})` : '';
                 const bc = grp.querySelector('.pend-grupo-comp');
                 bc.hidden = !n.completados;
                 bc.textContent = `${n.completados} completado${n.completados === 1 ? '' : 's'} ${n.compAbierto ? '▾' : '▸'}`;
@@ -2754,7 +2778,7 @@ function renderPendientesDashboard() {
                 grp.classList.toggle('sin-lista', !n.activos && !n.compAbierto);   // mismo espacio arriba y abajo
             },
         });
-        grp.querySelector('.pend-grupo-add').onclick = () => l.agregar();
+        grp.querySelector('.pend-grupo-add').onclick = () => { plegar(false); l.agregar(); };
         grp.querySelector('.pend-grupo-comp').onclick = () => l.completados();
         dashPendListas.push(l);
         body.appendChild(grp);
