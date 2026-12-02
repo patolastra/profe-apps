@@ -11496,3 +11496,11 @@ a HV/HW.*
 - **Lugares:** `comun/apoderados.js` (Dashboard, Plan, Workspace) y `comun/calendario.js` (Dashboard).
 - **Probado (2/12, sin escribir en la base):** Ctrl + Enter en la Nota del evento guarda y cierra; en una cita, con la
   fecha abierta, aprieta Guardar (pasa a Agendado). El motivo se guarda al salir del cuadro (como siempre).
+
+### KU. Títulos plegables en "Todos" de los pendientes del Dashboard — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 c4c4f27b):** que los títulos de cada curso en la vista "Todos" se puedan plegar, para leer mejor.
+- **Hecho:** clic en el título del curso (con ▾ a la izquierda) oculta o muestra sus pendientes; plegado muestra
+  cuántos tiene "(N)". Se recuerda en el equipo (`profe_dash_pend_plegados`). ＋ despliega el curso antes de agregar.
+- **Lugares:** solo el Dashboard (PORTAL), vista Todos. Sin cambios en Supabase.
+- **Probado (2/12):** 15 cursos en Todos; clic en "💼 Generales" lo pliega, muestra "(7)" y se recuerda; otro clic lo
+  vuelve a abrir.
