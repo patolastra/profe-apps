@@ -11640,3 +11640,18 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base):** Configuración muestra 2026 con las fechas reales y vacaciones
   19-06 al 05-07; fechas desordenadas avisan; Guardar llega a guardar y a mover el feriado (bloqueados) y el aviso
   llega a otra pestaña. Menú + con ⚙️ Configuración. Libro de Cuarto sin el botón y con 📊 Promedios por semestre.
+
+### LD. Vacaciones en el Calendario y en ⚙️ Configuración — EN CURSO (2026-12-02)
+- **Necesidad (PO, 2/12):** en vacaciones el Calendario muestra todas las clases tachadas; debe mostrar solo
+  "Vacaciones" cada día, con un emoticón. Hay otro período de vacaciones en septiembre, también configurable.
+- **Decisión del PO (2/12, opciones dibujadas):**
+  - Día de vacaciones = sin cursos: solo el emoticón grande y "Vacaciones" (Mes) o el nombre completo (3 semanas).
+  - Un emoticón por período: ❄️ invierno y, para septiembre, una **bandera de Chile dibujada** (`comun/iconos/chile.svg`,
+    `Iconos.chile`: Windows muestra 🇨🇱 como las letras "CL"; elegida por el PO). Color propio verde agua (distinto del gris de feriados).
+  - En ⚙️ Configuración, bajo los semestres, un bloque **Vacaciones**: las de invierno salen de los semestres (solo
+    se muestran) y las de septiembre se escriben (desde y hasta). Solo esos dos períodos.
+- **Cómo (sin cambios en Supabase):** las vacaciones siguen siendo Feriados de todo el colegio en
+  `calendario_eventos` cuyo título parte con "Vacaciones" ("Vacaciones de invierno", "Vacaciones de septiembre");
+  así siguen saltándolas `Pendientes.proximaClase` y el traspaso del jueves.
+- **Lugares:** `comun/calendario.js` (`Calendario.vacaciones`), `PORTAL/index.html` (3 semanas, Mes y Eventos),
+  `comun/semestres.js` (guardar un período), `CONFIG/index.html` (bloque Vacaciones).

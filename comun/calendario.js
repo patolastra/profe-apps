@@ -18,6 +18,9 @@
 //   Calendario.editar(evento | { fecha }, { cursos: () => [{ id, texto }], clasesDelDia: iso => [{ id, texto }] })
 //     opc.alGuardar(evento, nuevo) (opcional, KF): se llama después de guardar (el Dashboard ofrece los links de reemplazo)
 //   Calendario.alCambiar(cb)             → se llama al guardar, borrar o llegar un cambio de otro equipo
+//   Calendario.vacaciones('2026-07-01')  → el Feriado de todo el colegio cuyo título parte con "Vacaciones" que cubre
+//                                          ese día, o null (LD: el día se ve solo como vacaciones, sin cursos)
+//   Calendario.emojiVacaciones(evento)   → HTML: ❄️ invierno · bandera dibujada septiembre (Iconos.chile) · 🏖️ otras
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
     'use strict';
@@ -101,6 +104,11 @@
     // Un día sin clases para un curso (cid) o, sin cid, el día completo (todos los cursos)
     const afecta = (e, cid) => !Array.isArray(e.clases) || !e.clases.length ? true : cid ? e.clases.includes(cid) : false;
     function sinClases(iso, cid) { return eventos.find(e => cubre(e, iso) && tipo(e.tipo).sinClases && afecta(e, cid)) || null; }
+    // LD: vacaciones = Feriado de todo el colegio con título "Vacaciones…" (los anota ⚙️ Configuración)
+    const esVacaciones = e => e && e.tipo === 'feriado' && !e.contexto_id && /^vacaciones/i.test(String(e.titulo || '').trim());
+    function vacaciones(iso) { return eventos.find(e => cubre(e, iso) && esVacaciones(e)) || null; }
+    // HTML: la bandera es un dibujo propio (Iconos.chile; Windows no dibuja banderas)
+    const emojiVacaciones = e => /invierno/i.test(e?.titulo || '') ? '❄️' : /septiembre/i.test(e?.titulo || '') ? (window.Iconos?.chile || '🇨🇱') : '🏖️';
 
     // ── Etapa 2: un día sin clases recién anotado saca los pendientes de sus clases ──
     // Los principales van a la siguiente clase real de su curso (Pendientes.proximaClase ya salta
@@ -316,7 +324,7 @@
     }
 
     window.Calendario = {
-        TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar,
+        TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };
