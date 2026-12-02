@@ -11641,7 +11641,7 @@ a HV/HW.*
   19-06 al 05-07; fechas desordenadas avisan; Guardar llega a guardar y a mover el feriado (bloqueados) y el aviso
   llega a otra pestaña. Menú + con ⚙️ Configuración. Libro de Cuarto sin el botón y con 📊 Promedios por semestre.
 
-### LD. Vacaciones en el Calendario y en ⚙️ Configuración — EN CURSO (2026-12-02)
+### LD. Vacaciones en el Calendario y en ⚙️ Configuración — HECHA (2026-12-02, e106ce1)
 - **Necesidad (PO, 2/12):** en vacaciones el Calendario muestra todas las clases tachadas; debe mostrar solo
   "Vacaciones" cada día, con un emoticón. Hay otro período de vacaciones en septiembre, también configurable.
 - **Decisión del PO (2/12, opciones dibujadas):**
@@ -11655,3 +11655,12 @@ a HV/HW.*
   así siguen saltándolas `Pendientes.proximaClase` y el traspaso del jueves.
 - **Lugares:** `comun/calendario.js` (`Calendario.vacaciones`), `PORTAL/index.html` (3 semanas, Mes y Eventos),
   `comun/semestres.js` (guardar un período), `CONFIG/index.html` (bloque Vacaciones).
+- **Hecho:** `Calendario.vacaciones(iso)`, `esVacaciones`, `emojiVacaciones`. Dashboard (3 semanas, Mes y Eventos): el
+  día de vacaciones va en verde agua, sin cursos ni el chip del feriado, con el emoticón grande y "Vacaciones" (Mes) o
+  el nombre completo (3 semanas); clic en él abre el evento; una evaluación de ese día queda como chip.
+  `Semestres.leerVacaciones` / `ponerVacaciones` (un período; sin fecha lo quita). Configuración: bloque Vacaciones
+  (invierno calculado; septiembre desde/hasta, ambas o ninguna, en orden y del mismo año). Bandera
+  `comun/iconos/chile.svg` en `Iconos.chile` (`iconos.js?v=ld` en sus 7 páginas).
+- **Probado (2/12, sin escribir en la base):** junio y julio: 8 días de vacaciones en Mes y en 3 semanas sin cursos,
+  semana del 6 de julio normal. Configuración: invierno 19-06 al 05-07; septiembre con una fecha o al revés avisa;
+  14 al 18-09 llega a anotar "Vacaciones de septiembre" (bloqueado). La bandera se ve en Configuración y en el día.
