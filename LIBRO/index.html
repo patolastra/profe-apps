@@ -59,6 +59,13 @@
   input,textarea,select{background:#0d1117;color:var(--txt);border:1px solid var(--line);
     border-radius:7px;padding:7px 9px;font:inherit;width:100%}
   input:disabled,textarea:disabled,select:disabled{opacity:.6}
+  /* ✕ para limpiar los buscadores (KQ) */
+  input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+  .bx-wrap{position:relative;display:block;width:100%}
+  .bx-wrap > input{padding-right:32px}
+  .bx{position:absolute;right:5px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);
+    cursor:pointer;font-size:14px;line-height:1;padding:4px 6px;width:auto}
+  .bx:hover{color:var(--txt)}
   textarea{resize:vertical;min-height:52px}
   /* table-layout:fixed → anchos de columna estables e independientes de las filas
      visibles (los define <colgroup>, no el contenido). Evita el salto horizontal
@@ -1276,7 +1283,7 @@ function renderDetalle(){
     <div class="card">
       <p class="sec-title">Estudiantes (${notas.length})</p>
       ${notas.length ? `<div class="buscador">
-        <input id="buscador-est" type="text" placeholder="Buscar por nombre o apellido…" oninput="filtrarEstudiantes()" autocomplete="off">
+        <input id="buscador-est" type="search" placeholder="Buscar por nombre o apellido…" oninput="filtrarEstudiantes()" autocomplete="off">
         <button type="button" id="btn-pendientes" class="btn toggle" aria-pressed="false" onclick="togglePendientes()">Pendientes</button>
         <button type="button" class="btn" onclick="copiarPendientesEval(this)" title="Copia la lista de pendientes (incluye ausentes de hoy) para pegarla en el Plan">📋 Copiar</button>
         <button type="button" id="btn-com-filtro" class="btn toggle" onclick="cambiarFiltroCom()" title="Mostrar a todos · solo con comentario · solo sin comentario">${FILTRO_COM[estComFiltro]}</button>
@@ -1493,7 +1500,7 @@ function resPaneHTML(){
       <p class="res-cont">Evaluados: <b>${nEval}</b> de ${aplican.length} · Pendientes: <b>${aplican.length - nEval}</b></p>
       <div data-resv="uno">
         <p class="hint" style="margin:0 0 10px">Recorre la lista con las flechas (← ↓ atrás · → ↑ adelante) o escribe un nombre o apellido. Si proyectas, el curso ve solo quiénes faltan por evaluar (nunca notas).</p>
-        <input id="res-buscar" class="res-buscar" placeholder="Escribe un nombre…" oninput="resBuscar()" onkeydown="resTecla(event)" autocomplete="off">
+        <input id="res-buscar" type="search" class="res-buscar" placeholder="Escribe un nombre…" oninput="resBuscar()" onkeydown="resTecla(event)" autocomplete="off">
         <div id="res-lista"></div>
       </div>
       ${esPorToques() ? `<div data-resv="toques">${resToquesHTML()}</div>` : ''}
@@ -2631,21 +2638,24 @@ function obsGenCardHTML(cerrada){
   const val = obsGenBorrador !== null ? obsGenBorrador : obsGenGuardada();
   const nota = !existe ? 'Requiere actualizar la base de datos (supabase/libro_schema.sql).'
              : cerrada ? 'Evaluación cerrada: solo lectura. Reábrela para editar.'
-             : obsGenSucia() ? 'Cambios sin guardar…' : '';
+             : obsGenSucia() ? 'Guardando…' : 'Se guarda sola.';
   return `<div class="card">
       <p class="sec-title">Observación general</p>
       <textarea id="d-obs-gen" rows="5" placeholder="Apreciación general del proceso evaluativo" ${dis}>${esc(val)}</textarea>
       <div class="row" style="margin-top:10px">
-        <button class="btn primary" onclick="guardarObsGeneral(false)" ${dis}>Guardar observación</button>
-        <span class="hint" id="obs-gen-estado">${nota}</span>
+        <span class="hint" id="obs-gen-estado" style="margin-left:0">${nota}</span>
       </div>
     </div>`;
 }
 function bindObsGen(){
   const ta = document.getElementById('d-obs-gen');
   if (!ta || ta.disabled) return;
-  ta.addEventListener('input', () => { obsGenBorrador = ta.value; obsGenEstado(obsGenSucia() ? 'Cambios sin guardar…' : ''); });
-  ta.addEventListener('blur', () => { if (obsGenSucia()) guardarObsGeneral(true); });   // guardado automático al salir
+  let t = null;   // se guarda sola: 1 s después de dejar de escribir y al salir del campo (KQ)
+  ta.addEventListener('input', () => {
+    obsGenBorrador = ta.value; obsGenEstado(obsGenSucia() ? 'Guardando…' : '');
+    clearTimeout(t); t = setTimeout(() => { if (obsGenSucia()) guardarObsGeneral(true); }, 1000);
+  });
+  ta.addEventListener('blur', () => { clearTimeout(t); if (obsGenSucia()) guardarObsGeneral(true); });
 }
 // Toma el texto y la evaluación AL MOMENTO de la llamada (así un guardado disparado
 // al salir del campo no se pierde aunque la vista cambie mientras se envía).
@@ -4553,7 +4563,7 @@ function renderMatricula(){
     </div>
     <div class="card">
       <p class="sec-title">Estudiantes (${matriculas.length}) · matriculados: ${activos} · retirados: ${retirados}</p>
-      ${matriculas.length ? `<div class="buscador"><input id="buscador-mat" type="text" placeholder="Buscar por nombre o apellido…" oninput="filtrarMatricula()" autocomplete="off"></div>` : ''}
+      ${matriculas.length ? `<div class="buscador"><input id="buscador-mat" type="search" placeholder="Buscar por nombre o apellido…" oninput="filtrarMatricula()" autocomplete="off"></div>` : ''}
       <div id="mat-lista">${matListaHTML()}</div>
     </div>`;
 }
@@ -5046,7 +5056,7 @@ function renderPartDetalle(){
     </div>
     <div class="card">
       <p class="sec-title">Estudiantes (${partDet.length}) · participaron: <span id="pd-si">${partDet.filter(d=>d.participo).length}</span></p>
-      ${partDet.length ? `<div class="buscador"><input id="buscador-part" type="text" placeholder="Buscar por nombre o apellido…" oninput="filtrarPart()" autocomplete="off"></div>` : ''}
+      ${partDet.length ? `<div class="buscador"><input id="buscador-part" type="search" placeholder="Buscar por nombre o apellido…" oninput="filtrarPart()" autocomplete="off"></div>` : ''}
       <div style="overflow-x:auto">
       <table>
         <colgroup><col style="width:44px"><col><col style="width:96px"></colgroup>
@@ -5671,6 +5681,7 @@ async function abrirEntregaDetalle(eid){
 // Entregas para algunos: por defecto la lista muestra solo a los que aplica; el botón
 // "Mostrar no aplica (N)" despliega al resto para poder pasarlos a "Aplicar" (deuda Z).
 let entMostrarNA = false;
+let entOcultarAus = false;   // ocultar a los ausentes de hoy (KQ); se recuerda mientras el Libro esté abierto
 function renderEntregaDetalle(){
   vistaActiva = 'entrega-detalle';
   vistaCat('ent'); mostrarBtnOrden();   // identidad amarilla + toggle de orden
@@ -5680,6 +5691,7 @@ function renderEntregaDetalle(){
   const aplican    = entregaDet.filter(d => d.estado !== 'no_aplica').length;
   const entregados = entregaDet.filter(d => d.estado === 'entregado').length;
   const nNA        = entregaDet.length - aplican;
+  const nAus       = entregaDet.filter(d => ausentesHoy.has(d.estudiante_id)).length;
   const busqPrev   = document.getElementById('buscador-ent')?.value || '';
   const pendPrev   = !!document.getElementById('btn-ent-pendientes')?.classList.contains('on');
   const v = document.getElementById('vista');
@@ -5706,9 +5718,10 @@ function renderEntregaDetalle(){
     <div class="card">
       <p class="sec-title">Estudiantes (${entregaDet.length}) · ${entTxt(e).deben}: ${aplican} · ${entTxt(e).hicieron}: <span id="ed-si">${entregados}</span></p>
       ${entregaDet.length ? `<div class="buscador">
-        <input id="buscador-ent" type="text" placeholder="Buscar por nombre o apellido…" oninput="filtrarEntregas()" autocomplete="off">
+        <input id="buscador-ent" type="search" placeholder="Buscar por nombre o apellido…" oninput="filtrarEntregas()" autocomplete="off">
         <button type="button" id="btn-ent-pendientes" class="btn toggle" aria-pressed="false" onclick="toggleEntPendientes()">Pendientes</button>
         <button type="button" class="btn" onclick="copiarPendientesEntrega(this)" title="Copia la lista de pendientes para pegarla en el Plan">📋 Copiar</button>
+        ${nAus ? `<button type="button" id="btn-ent-aus" class="btn toggle${entOcultarAus ? ' on' : ''}" aria-pressed="${entOcultarAus}" onclick="toggleEntAusentes()" title="Ocultar a los marcados ausentes en la lista de esta clase">Ocultar ausentes (${nAus})</button>` : ''}
         ${nNA ? `<button type="button" id="btn-ent-na" class="btn toggle${entMostrarNA ? ' on' : ''}" aria-pressed="${entMostrarNA}" onclick="toggleEntNoAplica()">${entMostrarNA ? 'Ocultar' : 'Mostrar'} no aplica (${nNA})</button>` : ''}
       </div>` : ''}
       <div style="overflow-x:auto">
@@ -5795,10 +5808,11 @@ function filtrarEntregas(){
     const coincide = q === '' || hay.includes(q);
     const esPendiente = entregaDet[idx]?.estado === 'pendiente';
     const naOculto = entregaDet[idx]?.estado === 'no_aplica' && !entMostrarNA;
-    tr.classList.toggle('oculto', naOculto || !(coincide && (!soloPend || esPendiente)));
+    const ausOculto = entOcultarAus && ausentesHoy.has(entregaDet[idx]?.estudiante_id);
+    tr.classList.toggle('oculto', naOculto || ausOculto || !(coincide && (!soloPend || esPendiente)));
   });
   const bp = document.getElementById('btn-ent-pendientes');
-  if (bp) bp.textContent = `Pendientes (${entregaDet.filter(d => d.estado === 'pendiente').length})`;
+  if (bp) bp.textContent = `Pendientes (${entregaDet.filter(d => d.estado === 'pendiente' && !(entOcultarAus && ausentesHoy.has(d.estudiante_id))).length})`;
 }
 function copiarPendientesEntrega(btn){
   const pend = entregaDet.filter(d => d.estado === 'pendiente');
@@ -5825,6 +5839,12 @@ async function copiarNomina(btn, titulo, nombres){
     btn.textContent = `✔ Copiado (${nombres.length})`;
     clearTimeout(btn._t); btn._t = setTimeout(() => { if (btn.isConnected) btn.textContent = '📋 Copiar'; }, 1800);
   }
+}
+function toggleEntAusentes(){
+  const b = document.getElementById('btn-ent-aus'); if (!b) return;
+  entOcultarAus = !entOcultarAus;
+  b.classList.toggle('on', entOcultarAus); b.setAttribute('aria-pressed', entOcultarAus ? 'true' : 'false');
+  filtrarEntregas();
 }
 function toggleEntNoAplica(){
   const y = window.scrollY;
@@ -6069,6 +6089,25 @@ function libroTiempoReal(){
     }
   });
 }
+
+// ✕ para limpiar los buscadores (KQ): cada input[type="search"] lleva su botón, visible solo con texto.
+(function(){
+  function poner(inp){
+    inp.dataset.x = '1';
+    const w = document.createElement('span'); w.className = 'bx-wrap';
+    const mw = getComputedStyle(inp).maxWidth; if (mw && mw !== 'none') w.style.maxWidth = mw;
+    inp.parentNode.insertBefore(w, inp); w.appendChild(inp);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'bx'; b.title = 'Limpiar'; b.textContent = '✕';
+    w.appendChild(b);
+    const ver = () => { b.style.visibility = inp.value ? 'visible' : 'hidden'; };
+    inp.addEventListener('input', ver); ver();
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => { inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); });
+  }
+  const todos = () => document.querySelectorAll('input[type="search"]:not([data-x])').forEach(poner);
+  new MutationObserver(todos).observe(document.body, { childList: true, subtree: true });
+  todos();
+})();
 </script>
 </body>
 </html>
