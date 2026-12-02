@@ -11773,3 +11773,15 @@ a HV/HW.*
   `calendario.js?v=ll`.
 - **Prueba:** local: 16/12 normal; 17 a 31/12 📋 Sin clases; 4/1/2027 y 27/2/2026 ☀️ Vacaciones de verano; 2/3/2026
   normal; vista Mes de diciembre revisada.
+- **Commit:** 85f2c0e (mejora 7e257122 borrada con el sí del PO).
+
+### LM. "A:" = una actividad dentro del texto — HECHO (2026-12-02)
+- **Necesidad (PO, 🐞 0636c084, 30/11, escribiendo en el Inicio de Tercero):** "¿será necesario formalizar ese
+  markdown 'A:' como actividad?". El PO pidió implementarla (2/12).
+- **Decisión del PO:** que se destaque como actividad, igual que "O:" se destaca como objetivo; no crea nada nuevo.
+- **Hecho:** `comun/editor-bloques.js` (`esActividad`, clase `eb-actividad`, con la misma opción `objetivo`) +
+  `.css` (azul, en negrita, con aire antes). Llega a todo texto que ya destaca "O:": actividades e Inicio del Plan,
+  vista de clase, planes de los grupos, página del colega de reemplazo. `editor-bloques.js?v=lm` y `.css?v=lm`;
+  caché del celular v24.
+- **Prueba:** local: en el Plan de Tercero del 30/11 las "A:" ya escritas salen en azul; un texto de prueba con O: /
+  A: / párrafo se ve con cada uno en su estilo.

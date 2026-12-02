@@ -16,7 +16,8 @@
 //   ed.insertar(texto) → agrega esos bloques después del último bloque donde se escribió (o al final) (deuda EB)
 //   EditorBloques.zona(elemento)   → ahí se puede arrastrar un marco para seleccionar bloques
 //   EditorBloques.html(texto, op)  → vista de solo lectura (HTML); op.objetivo como en crear
-//   objetivo: un párrafo que empieza con "O:" (o "OA:") es el objetivo y se destaca (Actividades del Plan, deuda BP)
+//   objetivo: un párrafo que empieza con "O:" (o "OA:") es el objetivo y se destaca (Actividades del Plan, deuda BP);
+//             uno que empieza con "A:" es el nombre de una actividad y se destaca en azul (🐞 0636c084, deuda LM)
 //   alPendiente(texto) → { ok } (o nada): convertir bloques en pendiente (⋮⋮ / clic derecho) y los comandos (deuda DE):
 //     Enter en un bloque que empieza con /pdte texto · /msj destinatario: mensaje · /ensayo o /prueba quién: qué
 //     (deuda FJ) · /bug texto · /mejora texto lo envía y el bloque se queda marcado (☑ / ✉️ / 🎭 / 📝 / 🐞 / ✨).
@@ -176,6 +177,7 @@
 
     // ── Bloques en pantalla ─────────────────────────────────────────────
     const esObjetivo = b => b.t === 'p' && /^\s*OA?:/i.test(mdAPlano(b.x));   // "O:" u "OA:", también en minúscula (PO 2026-10-24, mejora 30/11)
+    const esActividad = b => b.t === 'p' && /^\s*A:/i.test(mdAPlano(b.x));     // "A:" = una actividad dentro del texto (LM)
     function htmlBloque(b, num, editable, vacio, op, pl) {
         let marca = '';
         if (NIVEL[b.t]) marca = `<button class="eb-marca eb-pleg" tabindex="-1" contenteditable="false" title="Plegar o desplegar lo que va bajo este título">▶&#xFE0E;</button>`;
@@ -189,7 +191,7 @@
                 <span class="eb-asa" draggable="true" data-eb-tip="<b>Arrastra</b> para mover<br><b>Haz clic</b> para abrir el menú">⋮⋮</span>
             </div>` : '';
         const vaciaCls = !editable && b.t === 'p' && !b.x ? ' eb-vacia' : '';
-        const objCls = op?.objetivo && esObjetivo(b) ? ' eb-objetivo' : '';
+        const objCls = op?.objetivo && esObjetivo(b) ? ' eb-objetivo' : op?.objetivo && esActividad(b) ? ' eb-actividad' : '';
         const pegCls = b.t === 'p' && b.pegar ? ' eb-pegar' : '';
         const plCls = (pl?.pleg ? ' eb-plegado' : '') + (pl?.oculto ? ' eb-oculto' : '');
         const prof = pl?.prof ? ` style="--eb-prof:${pl.prof}"` : '';   // dentro de un título: más a la derecha (mejora 30/11)
@@ -453,7 +455,10 @@
         if (!b) return;
         if (!txt.textContent) txt.innerHTML = '';
         b.x = mdDeDom(txt);
-        if (I.op.objetivo) txt.parentElement.classList.toggle('eb-objetivo', esObjetivo(b));
+        if (I.op.objetivo) {
+            txt.parentElement.classList.toggle('eb-objetivo', esObjetivo(b));
+            txt.parentElement.classList.toggle('eb-actividad', esActividad(b));
+        }
         if (e.inputType === 'insertText' && e.data) {
             const plano = txt.textContent, pos = cursorEn(txt);
             if (I.op.tactil && plano === '/') menuTipos(id);   // la "/" queda escrita: así se puede seguir con /pdte… (deuda DE)
