@@ -11484,3 +11484,14 @@ a HV/HW.*
   del ☰ del celular. Sin cambiar carpeta (`CURSOS/`), direcciones, claves ni tablas. El botón ✍🏼 BITÁCORA de la clase
   en curso sigue en singular (es la de esa clase). Íconos sin cambio.
 - **Probado (2/12):** la pestaña del Workspace dice "Bitácoras"; títulos del PC y del celular y el ☰ del celular, al día.
+
+### KT. Ctrl + Enter para guardar en los cuadros del Dashboard — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 12446b7c):** poder guardar con Ctrl + Enter (anotado escribiendo en una cita a apoderado).
+- **Auditoría:** pendientes, ✉️ mensajes y 🎭 ensayos ya guardan con Enter; el cuadro del evento también, salvo en la
+  Nota. Faltaba en 👪 Apoderados (motivo y acuerdos se guardaban solo al salir del cuadro; la fecha y "Agregar", solo
+  con el botón).
+- **Hecho:** en Apoderados, Ctrl + Enter aprieta el Guardar / Agregar de ese cuadro, o guarda el texto. En el cuadro
+  del evento, Ctrl + Enter guarda también desde la Nota.
+- **Lugares:** `comun/apoderados.js` (Dashboard, Plan, Workspace) y `comun/calendario.js` (Dashboard).
+- **Probado (2/12, sin escribir en la base):** Ctrl + Enter en la Nota del evento guarda y cierra; en una cita, con la
+  fecha abierta, aprieta Guardar (pasa a Agendado). El motivo se guarda al salir del cuadro (como siempre).

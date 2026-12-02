@@ -157,6 +157,14 @@
         const L = { caja, op, abiertas: false, form: false };
         caja.classList.add('ap-lista');
         listas.add(L);
+        // KT: Ctrl + Enter guarda lo que se está escribiendo (el botón Guardar / Agregar del cuadro, o el texto al salir)
+        caja.addEventListener('keydown', e => {
+            if (e.key !== 'Enter' || !(e.ctrlKey || e.metaKey) || !e.target.matches('textarea, input')) return;
+            e.preventDefault();
+            const cuadro = e.target.closest('.ap-fila, .ap-form');
+            const ok = cuadro && cuadro.querySelector('.ap-ok');
+            if (ok && !ok.disabled) ok.click(); else e.target.blur();
+        });
         caja.innerHTML = '<div class="ap-vacio">Cargando…</div>';
         cargar().then(() => pintar(L), () => { caja.innerHTML = '<div class="ap-vacio">No se pudieron cargar las citas.</div>'; });
         L.nueva = () => { L.form = true; pintar(L); };

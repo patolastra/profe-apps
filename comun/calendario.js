@@ -260,7 +260,7 @@
         };
         const teclas = e => {
             if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cerrarSiNada(); }
-            else if (e.key === 'Enter' && e.target.tagName !== 'TEXTAREA') { e.preventDefault(); guardar(); }
+            else if (e.key === 'Enter' && (e.target.tagName !== 'TEXTAREA' || e.ctrlKey || e.metaKey)) { e.preventDefault(); guardar(); }   // KT: Ctrl + Enter también en la nota
         };
         document.addEventListener('keydown', teclas, true);
         fondo.addEventListener('mousedown', e => { if (e.target === fondo && estado() === inicial) cerrar(); });
