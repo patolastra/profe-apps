@@ -11738,3 +11738,15 @@ a HV/HW.*
   sin señal, caché v23), 🕘 Historial del Plan. `calendario.js?v=li`.
 - **Prueba:** local con datos reales: Quinto muestra el administrativo del 1/12 y las vacaciones de septiembre e
   invierno en los tres lugares.
+
+### LJ. Licencia médica: siempre días completos, sin cursos y con 🤒 — HECHO (2026-12-02)
+- **Necesidad (PO, 2/12, al revisar LI):** "no existen licencias médicas por medias jornadas, siempre son jornadas
+  enteras, muchas veces por varias jornadas"; esos días sin cursos y con un ícono; que diga "Licencia médica".
+- **Decisión del PO:** ícono 🤒 (opción A), texto "Licencia médica".
+- **Hecho:** en `comun/calendario.js` el tipo se llama Licencia médica y ya no ofrece mañana / tarde (solo el
+  administrativo la tiene, `conMedia`); el rango se sigue eligiendo con Desde / Hasta. `diaLibre` incluye la licencia
+  (después de vacaciones y feriados): el Dashboard pinta esos días en ámbar, sin cursos, con 🤒 y "Licencia médica",
+  del mismo alto que los demás (`.licencia-dia`); las evaluaciones del día siguen como chip. La bitácora dice
+  "Licencia médica". No había licencias guardadas. `calendario.js?v=lj`.
+- **Prueba:** Dashboard local con una licencia simulada del 9 al 10/12 (sin guardar): días en ámbar con 🤒; en la
+  ventana del evento, la licencia no muestra Jornada y el administrativo sí.
