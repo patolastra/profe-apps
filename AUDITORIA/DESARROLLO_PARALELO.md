@@ -11704,3 +11704,22 @@ a HV/HW.*
   cursiva morada con su 🔗 y su E; en Mes "1, administrativo" con los íconos en cursiva.
 - **Ajuste (PO, 2/12, tras verlo):** todo en **gris** (texto, día y "administrativo"), menos los íconos (curso, 🔗, E),
   que van a color y **sin cursiva** (el ícono del curso en su propio span, `.cal-ico`). Probado en el 1/12.
+
+### LH. Cerrar y archivar citas y llamadas a apoderados — HECHO (2026-12-02)
+- **Necesidad (PO, 🐞 81d067dd, 30/11):** "estas acciones, las de los teléfonos, debería poder en algún momento darlas
+  por cerradas". Hoy una llamada solo termina con ✓ Atendido o vuelve a Por citar con No contestó, sin fin.
+- **Decisión del PO (2/12):**
+  - **Cerrar** en Por citar y Agendados: la cita termina sin atenderse (ya no hace falta o se resolvió de otra forma).
+  - Las **Atendidas** también se cierran (Cerrar), ya con sus acuerdos.
+  - Al cerrar **sale de la lista** y queda en el **Archivo** (ya no hay "30 días a la vista").
+- **Cómo:** columna `apoderado_citas.cerrada_en` (null = abierta; el estado dice si se atendió). SQL
+  `supabase/apoderado_citas_cerrar.sql` (cambio en Supabase autorizado; lo corre el PO): agrega la columna y deja
+  cerradas las atendidas de hace más de 30 días (ya no se veían). 🗄 Archivo al final de la lista: las cerradas, con
+  ↩ Reabrir.
+- **Lugares:** `comun/apoderados.js` (+ `.css`): Dashboard (👪 Apoderados; ☀ Hoy solo muestra las agendadas de hoy),
+  Plan (👪 Apoderados del curso), celular sin clase. Workspace la carga para ⌨ Anotar rápido (sin cambios).
+- **Hecho:** botón Cerrar en Por citar y Agendados, ✓ Cerrar en las Atendidas; 🗄 Archivo plegable al final (se trae
+  al abrirlo, últimas 300; solo mirar: cómo terminó, fecha de cierre, motivo, acuerdos; ↩ Reabrir). Sin el SQL la
+  lista sigue como antes (atendidas 30 días) y Cerrar avisa que falta correrlo. `?v=lh`; caché del celular v22.
+- **Prueba:** Dashboard local con las escrituras interceptadas: sin columna, aviso; con la columna simulada, Cerrar
+  saca la cita de Atendidas y aparece en el Archivo con ↩ Reabrir. **Falta:** que el PO corra el SQL.

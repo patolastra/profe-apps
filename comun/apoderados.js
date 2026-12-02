@@ -1,7 +1,8 @@
 // ═══════════════════════════════════════════════════════════════════════
 // Apoderados — citas a apoderados (deuda BK, 2026-10-13; pendientes, paso 3)
 // Tres etapas: Por citar (motivo) → Citado o llamada agendada (fecha y hora; ese día aparece en ☀ Hoy) →
-// Atendido (acuerdos). Si el apoderado no llega, vuelve a Por citar. De los acuerdos se
+// Atendido (acuerdos). Si el apoderado no llega, vuelve a Por citar. Cerrar (sin atender o ya atendida) la saca
+// de la lista y la deja en el 🗄 Archivo (cerrada_en; LH). De los acuerdos se
 // pueden crear pendientes del curso (a mano, nunca solo). Cada cita va ligada a un
 // estudiante de la lista del curso. Sin teléfono ni datos del apoderado (DECISIÓN del PO).
 // La usan el Dashboard (todas + las de hoy), el Plan y Cursos (las del curso).
@@ -18,8 +19,11 @@
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
     'use strict';
-    const COLS = 'id, contexto_id, estudiante_id, motivo, estado, modalidad, cita_en, acuerdos, atendido_en, created_at, libro_estudiantes(nombre, apellido, nombre_social)';
-    const DIAS_ATENDIDAS = 30;      // atendidas: se ven 30 días (no se borran)
+    const COLS0 = 'id, contexto_id, estudiante_id, motivo, estado, modalidad, cita_en, acuerdos, atendido_en, created_at, libro_estudiantes(nombre, apellido, nombre_social)';
+    let COLS = COLS0.replace('created_at,', 'created_at, cerrada_en,');
+    const DIAS_ATENDIDAS = 30;      // sin la columna cerrada_en (falta el SQL): las atendidas se ven 30 días
+    let sinCerrar = false;          // falta supabase/apoderado_citas_cerrar.sql
+    const FALTA_SQL = 'Para cerrar citas falta correr supabase/apoderado_citas_cerrar.sql en Supabase.';
     const ORDEN = ['PRIMERO', 'SEGUNDO', 'TERCERO', 'CUARTO', 'QUINTO', 'SEXTO', 'SEPTIMO', 'OCTAVO'];
 
     let sb = null, cargado = null;
@@ -66,7 +70,11 @@
         if (m.tipo === 'poner' && m.c) ponerLocal(m.c);
         if (m.tipo === 'quitar' && m.id) quitarLocal(m.id);
     };
-    function ponerLocal(c) { citas.set(c.id, c); repintarTodo(); }
+    function ponerLocal(c) {
+        if (c.cerrada_en) { citas.delete(c.id); if (archivoCargado) archivo.set(c.id, c); }
+        else { archivo.delete(c.id); citas.set(c.id, c); }
+        repintarTodo();
+    }
     function quitarLocal(id) { if (citas.delete(id)) repintarTodo(); }
     async function refrescar(id) {
         const { data } = await sb.from('apoderado_citas').select(COLS).eq('id', id).maybeSingle();
@@ -76,15 +84,21 @@
     function cargar() {
         if (cargado) return cargado;
         cargado = (async () => {
-            const desde = new Date(Date.now() - DIAS_ATENDIDAS * 864e5).toISOString();
-            const [cx, a, b] = await Promise.all([
+            const [cx, a] = await Promise.all([
                 sb.from('contextos').select('id, nombre, tipo'),
+                sb.from('apoderado_citas').select(COLS).is('cerrada_en', null),   // abiertas, atendidas o no (LH)
+            ]);
+            (cx.data || []).forEach(c => ctxs.set(c.id, c));
+            if (!a.error) { (a.data || []).forEach(c => citas.set(c.id, c)); return; }
+            // Sin la columna (falta el SQL): como antes, las atendidas de los últimos 30 días
+            sinCerrar = true; COLS = COLS0;
+            const desde = new Date(Date.now() - DIAS_ATENDIDAS * 864e5).toISOString();
+            const [x, y] = await Promise.all([
                 sb.from('apoderado_citas').select(COLS).neq('estado', 'atendido'),
                 sb.from('apoderado_citas').select(COLS).eq('estado', 'atendido').gte('atendido_en', desde),
             ]);
-            (cx.data || []).forEach(c => ctxs.set(c.id, c));
-            if (a.error) throw a.error;
-            [...(a.data || []), ...(b.data || [])].forEach(c => citas.set(c.id, c));
+            if (x.error) throw x.error;
+            [...(x.data || []), ...(y.data || [])].forEach(c => citas.set(c.id, c));
         })();
         cargado.catch(() => { cargado = null; });
         return cargado;
@@ -106,6 +120,33 @@
         if (error) { aviso('No se pudo crear la cita. Revisa la conexión.'); return null; }
         ponerLocal(data); avisar({ tipo: 'poner', c: data });
         return data;
+    }
+    // Cerrar (LH): sale de la lista y queda en el Archivo; Reabrir la devuelve.
+    async function cerrar(id, si = true) {
+        if (sinCerrar) { aviso(FALTA_SQL); return; }
+        const c = citas.get(id) || archivo.get(id);
+        if (!c) return;
+        const cerrada_en = si ? new Date().toISOString() : null;
+        Object.assign(c, { cerrada_en });
+        if (si) { citas.delete(id); archivo.set(id, c); } else { archivo.delete(id); citas.set(id, c); }
+        repintarTodo();
+        const { data, error } = await sb.from('apoderado_citas')
+            .update({ cerrada_en, updated_at: new Date().toISOString() }).eq('id', id).select(COLS).single();
+        if (error) { aviso(/cerrada_en|column/i.test(error.message || '') ? FALTA_SQL : 'No se pudo guardar la cita. Revisa la conexión.'); return; }
+        avisar({ tipo: 'poner', c: data });
+    }
+    const archivo = new Map();      // cerradas ya traídas (se piden al abrir el 🗄 Archivo)
+    let archivoCargado = null;
+    function cargarArchivo() {
+        if (archivoCargado) return archivoCargado;
+        archivoCargado = (async () => {
+            const { data, error } = await sb.from('apoderado_citas').select(COLS).not('cerrada_en', 'is', null)
+                .order('cerrada_en', { ascending: false }).limit(300);
+            if (error) throw error;
+            (data || []).forEach(c => archivo.set(c.id, c));
+        })();
+        archivoCargado.catch(() => { archivoCargado = null; });
+        return archivoCargado;
     }
     async function borrar(id) {
         quitarLocal(id);
@@ -223,6 +264,24 @@
                 caja.appendChild(h);
                 if (L.abiertas) atendidas.forEach(c => caja.appendChild(fila(L, c)));
             }
+            if (!sinCerrar) {   // 🗄 Archivo (LH): las cerradas, se traen al abrirlo
+                const arch = [...archivo.values()].filter(c => !L.op.contextoId || c.contexto_id === L.op.contextoId)
+                    .sort((a, b) => (a.cerrada_en || '') > (b.cerrada_en || '') ? -1 : 1);
+                const h = document.createElement('button');
+                h.type = 'button';
+                h.className = 'ap-sec ap-sec-arch';
+                h.textContent = `${L.archivo ? '▾' : '▸'} 🗄 Archivo${archivoCargado && arch.length ? ' · ' + arch.length : ''}`;
+                h.onclick = async () => {
+                    L.archivo = !L.archivo;
+                    if (L.archivo) { try { await cargarArchivo(); } catch (_) { aviso('No se pudo abrir el Archivo. Revisa la conexión.'); } }
+                    pintar(L);
+                };
+                caja.appendChild(h);
+                if (L.archivo) {
+                    if (!arch.length) { const v = document.createElement('div'); v.className = 'ap-vacio'; v.textContent = 'Sin citas cerradas.'; caja.appendChild(v); }
+                    arch.forEach(c => caja.appendChild(filaArchivo(L, c)));
+                }
+            }
             if (!L.form && !L.op.sinBoton) {
                 const b = document.createElement('button');
                 b.type = 'button';
@@ -283,16 +342,19 @@
             extra.querySelector('.ap-no').onclick = () => { extra.innerHTML = ''; };
         };
         if (c.estado === 'por_citar') {
+            boton('Cerrar', 'Cerrar sin atender: ya no hace falta (va al Archivo)', () => cerrar(c.id));
             boton('📞 Llamar', 'Agendar una llamada (fecha y hora)', () => pedirFecha('llamada'));
             boton('📅 Citar', 'Citar en persona (fecha y hora)', () => pedirFecha('cita'), 'ap-prim');
         } else if (c.estado === 'citado') {
             el.querySelector('.ap-fecha').onclick = () => pedirFecha();
+            boton('Cerrar', 'Cerrar sin atender: ya no hace falta (va al Archivo)', () => cerrar(c.id));
             boton(llamada ? 'No contestó' : 'No vino', llamada ? 'No contestó: vuelve a Por citar' : 'El apoderado no llegó: vuelve a Por citar',
                 () => guardar(c.id, { estado: 'por_citar', cita_en: null }));
             boton('✓ Atendido', 'Se atendió: anotar acuerdos', () => { L.abiertas = true; guardar(c.id, { estado: 'atendido', atendido_en: new Date().toISOString() }); }, 'ap-prim');
         } else {
             const d = c.atendido_en ? new Date(c.atendido_en) : null;
             if (d) { const s = document.createElement('span'); s.className = 'ap-cuando-at'; s.textContent = `${llamada ? '📞 ' : ''}atendido ${DIAS_C[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}`; acc.appendChild(s); }
+            boton('✓ Cerrar', 'Cerrar: lo conversado queda en el Archivo', () => cerrar(c.id), 'ap-prim');
             extra.innerHTML = `
                 <textarea class="ap-acuerdos" rows="2" placeholder="Acuerdos…">${esc(c.acuerdos)}</textarea>
                 <div class="ap-accion"><input type="text" class="ap-accion-txt" placeholder="Acción a tomar → pendiente del curso (Enter)"><button type="button" class="ap-btn">→ Pendiente</button></div>`;
@@ -313,6 +375,26 @@
             inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); aPend(); } };
             extra.querySelector('.ap-accion button').onclick = aPend;
         }
+        return el;
+    }
+
+    // Una cita del Archivo: solo para mirar (motivo, acuerdos, cómo terminó) y ↩ Reabrir (LH)
+    function filaArchivo(L, c) {
+        const el = document.createElement('div');
+        el.className = 'ap-fila ap-archivada';
+        const d = c.cerrada_en ? new Date(c.cerrada_en) : null;
+        const como = c.estado === 'atendido' ? `${c.modalidad === 'llamada' ? '📞 ' : ''}atendido` : 'sin atender';
+        const curso = L.op.contextoId ? '' : `<span class="ap-curso" title="${esc(display(c.contexto_id))}">${esc(icono(c.contexto_id))}</span>`;
+        el.innerHTML = `
+            <div class="ap-cab">
+                ${curso}<span class="ap-est">${esc(nombreEst(c.libro_estudiantes))}</span>
+                <span class="ap-cuando-at">${como}${d ? ` · cerrada ${DIAS_C[d.getDay()]} ${d.getDate()}/${d.getMonth() + 1}` : ''}</span>
+                <span class="ap-sp"></span>
+                <span class="ap-acc"><button type="button" class="ap-btn" title="Volver a la lista">↩ Reabrir</button></span>
+            </div>
+            ${c.motivo ? `<div class="ap-arch-txt">${esc(c.motivo)}</div>` : ''}
+            ${c.acuerdos ? `<div class="ap-arch-txt ap-arch-ac">${esc(c.acuerdos)}</div>` : ''}`;
+        el.querySelector('.ap-acc button').onclick = () => cerrar(c.id, false);
         return el;
     }
 
