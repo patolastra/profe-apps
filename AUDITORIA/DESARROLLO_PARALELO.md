@@ -11566,7 +11566,7 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base, clase simulada):** sin clase, pregunta con Primero en Hoy; una tarjeta
   abre su libro; con clase de Primero abre ese libro y lo marca "en clase"; al terminar vuelve la pregunta.
 
-### LA. 📒 Libros en el celular, solo para consultar — HECHA, falta probar en el celular (2026-12-02, 22af14d)
+### LA. 📒 Libros en el celular, solo para consultar — HECHA, pendiente de prueba en uso real (2026-12-02, 22af14d)
 - **Necesidad (PO, 2/12):** consultar desde el celular las evaluaciones de los libros por curso, con dos vistas de
   resultados: lista y de a uno (cambiando de estudiante con el dedo).
 - **Decisión del PO (2/12):**
@@ -11577,7 +11577,7 @@ a HV/HW.*
     fila la abre de a uno.
   - 🔍 De a uno: nombre de la evaluación; en grande el estudiante como "Apellido, Nombre" y su nota (jerarquía
     visual); estado; comentario; detalle de la rúbrica; grupo y adecuación. Se desliza para cambiar de estudiante.
-  - Orden por apellido (para ir llenando el libro físico), también en el De a uno del PC, que además, al cambiar el
+  - Orden por n° de lista, APELLIDO, NOMBRE (el del libro físico; confirmado por el PO el 2/12), también en el De a uno del PC, que además, al cambiar el
     orden, vuelve al primero de la lista (🐞 0f4c6d69).
 - **Lugares:** `MOVIL/libros.html` (nueva; sumada a `sw-movil.js`), `MOVIL/index.html` (☰ y botón en clase),
   `LIBRO/index.html` (De a uno del PC). Sin cambios en Supabase.
@@ -11590,8 +11590,9 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base):** Cuarto → "Chicos y chicas": 25 en lista, 💬 abre el comentario, la
   fila abre De a uno, deslizar avanza, atrás vuelve a las evaluaciones. PC: De a uno parte en ALVARADO 1 de 25 y
   al cambiar el orden vuelve al primero.
+- **Pendiente (PO, 2/12):** probar en uso real en el celular (lista, de a uno, deslizar y promedios).
 
-### LB. Semestres y promedios en el Libro — HECHA, falta correr el SQL y escribir las fechas (2026-12-02, fa58abf)
+### LB. Semestres y promedios en el Libro — HECHA, falta escribir las fechas (2026-12-02, fa58abf)
 - **Necesidad (PO, 2/12):** diferenciar 1er y 2º semestre (con unas dos semanas de vacaciones entremedio) y que el
   Libro muestre promedios de notas por semestre.
 - **Decisión del PO (2/12):**
@@ -11612,7 +11613,8 @@ a HV/HW.*
   semestre; la ficha del estudiante muestra sus notas por semestre con promedio y final. Celular: **📊 Promedios** en
   cada curso (1er · 2º · Final por estudiante, ! = le falta una nota; tocar muestra sus notas por semestre).
   Sin fechas escritas, todo se ve como antes y Promedios pide escribirlas.
-- **Supabase:** `supabase/libro_semestres.sql` (4 columnas en `libro_anios`) — **lo corre el PO** antes de escribir las fechas.
+- **PO (2/12):** 📅 Semestres está mal ubicado en el Libro; debe ir en una **configuración centralizada** del sistema (por definir).
+- **Supabase:** `supabase/libro_semestres.sql` (4 columnas en `libro_anios`) — **corrido por el PO el 2/12**.
 - **Probado (2/12, fechas simuladas y sin escribir en la base):** Cuarto: 2º semestre con 4 evaluaciones y promedio
   (Alvarado 7,0, falta 1 por el Metalófono pendiente), Año con 1er "—", lista de evaluaciones bajo "2º semestre",
   ficha de Alvarado con su promedio; celular con la misma tabla y el detalle de sus notas.
