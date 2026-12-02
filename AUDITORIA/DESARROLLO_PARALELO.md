@@ -11531,3 +11531,13 @@ a HV/HW.*
   `?v=kw` en las páginas del PC. Sin cambios en Supabase.
 - **Probado (2/12, sin escribir en la base):** texto con tamaño de letra soltado en otro bloque y el bloque de origen
   borrado por el navegador: queda sin estilos, el bloque borrado sale de la lista y se guarda lo que se ve.
+
+### KX. Marcar varios párrafos con Ctrl + Mayús + ↑ / ↓ — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 fde3f531, Cursos, nota "Individuales"):** Ctrl + Mayús + ↑ no pasaba del párrafo donde estaba;
+  debería poder marcar varios, con la nota (o la clase) como límite.
+- **Hecho:** con lo marcado ya en el borde del párrafo, Mayús (+ Ctrl) + ↑ / ↓ pasa a marcar párrafos enteros y cada
+  toque suma uno más (o quita, al volver); no sale de esa nota o bitácora. Con los párrafos marcados sirven Ctrl + C,
+  Ctrl + X, Supr y el menú, como al marcarlos con el mouse.
+- **Lugares:** `comun/editor-bloques.js` (Cursos, Estudios, Plan, Pizarra, Reemplazo). `?v=kx`. Sin cambios en Supabase.
+- **Probado (2/12):** a mitad del párrafo lo hace el navegador; al inicio marca ese y el anterior, otro ↑ suma uno, ↓
+  quita, y bajar más allá del primero marca hacia abajo.

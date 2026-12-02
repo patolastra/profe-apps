@@ -510,6 +510,20 @@
             enfocar(id, largo);
             return;
         }
+        // KX: Mayús (+ Ctrl) + ↑ / ↓ con lo marcado ya en el borde del bloque: pasa a marcar bloques enteros, dentro de esta
+        // misma nota o bitácora (cada una es su propio editor)
+        if (e.shiftKey && !e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            const sube = e.key === 'ArrowUp';
+            const r = sel.rangeCount ? sel.getRangeAt(0) : null;
+            const fin = r ? (() => { const x = document.createRange(); x.selectNodeContents(txt); x.setEnd(r.endContainer, r.endOffset); return x.toString().length; })() : off;
+            if (sube ? off === 0 && i > 0 : fin === largo && i < bs.length - 1) {
+                e.preventDefault();
+                const otro = bs[sube ? i - 1 : i + 1];
+                seleccionar(sube ? [otro.id, id] : [id, otro.id]);
+                selAncla = id; selFoco = otro.id;
+                return;
+            }
+        }
         const anterior  = () => { for (let j = i - 1; j >= 0; j--) if (bs[j].t !== 'hr') return bs[j]; };
         const siguiente = () => { for (let j = i + 1; j < bs.length; j++) if (bs[j].t !== 'hr') return bs[j]; };
         if (e.key === 'ArrowUp' && colapsada && off === 0) {
@@ -1051,6 +1065,7 @@
 
     // ── Selección de bloques (arrastrar fuera del texto, o de un bloque a otro) ──
     let seleccion = [];
+    let selAncla = null, selFoco = null;   // KX: extender la selección de bloques con Mayús + ↑ / ↓
     let marcando = null;
     function seleccionar(ids) {
         limpiarSeleccion();
@@ -1059,7 +1074,7 @@
         if (seleccion.length) { document.activeElement?.blur?.(); getSelection().removeAllRanges(); }
     }
     function limpiarSeleccion() {
-        seleccion = [];
+        seleccion = []; selAncla = selFoco = null;
         document.querySelectorAll('.eb-blq.eb-sel').forEach(n => n.classList.remove('eb-sel'));
     }
     function teclaSeleccion(e) {
@@ -1076,6 +1091,21 @@
             return corta();
         }
         if (e.key === 'Enter') { const u = ids[ids.length - 1]; limpiarSeleccion(); enfocar(u, 'fin'); return corta(); }
+        if (e.shiftKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+            const I = insDeId(ids[0]); if (!I) return corta();
+            const sube = e.key === 'ArrowUp';
+            if (!selAncla || !ids.includes(selAncla) || !ids.includes(selFoco)) {   // marcada con el mouse
+                selAncla = sube ? ids[ids.length - 1] : ids[0];
+                selFoco = sube ? ids[0] : ids[ids.length - 1];
+            }
+            const f = Math.min(I.bloques.length - 1, Math.max(0, idx(I, selFoco) + (sube ? -1 : 1)));
+            const a = idx(I, selAncla);
+            const ancla = selAncla, foco = I.bloques[f].id;
+            seleccionar(I.bloques.slice(Math.min(a, f), Math.max(a, f) + 1).map(b => b.id));
+            selAncla = ancla; selFoco = foco;
+            elDe(foco)?.scrollIntoView({ block: 'nearest' });
+            return corta();
+        }
         return false;
     }
     function bloquesEnRango(I, y1, y2) {
