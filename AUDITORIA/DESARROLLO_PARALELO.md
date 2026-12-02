@@ -11476,3 +11476,11 @@ a HV/HW.*
 - **Lugares:** `comun/calendario.js` (cuadro del evento), usado solo por el Dashboard (PORTAL). Sin cambios en Supabase.
 - **Probado (2/12, sin escribir en la base):** vacío + clic fuera cierra; con título o con otro tipo, el clic fuera no
   cierra; Esc pregunta "¿Descartar el evento?" (No = sigue, Sí = cierra); Cancelar cierra sin preguntar.
+
+### KS. La sección Cursos se llama "Bitácoras" — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 219fda5d):** la sección 🎓 Cursos debe llamarse "Bitácoras", y en el ☰ del celular "Bitácora" pasa
+  a "Bitácoras".
+- **Hecho:** solo el nombre visible: pestaña del Workspace, título de la página en el PC y en el celular, y la entrada
+  del ☰ del celular. Sin cambiar carpeta (`CURSOS/`), direcciones, claves ni tablas. El botón ✍🏼 BITÁCORA de la clase
+  en curso sigue en singular (es la de esa clase). Íconos sin cambio.
+- **Probado (2/12):** la pestaña del Workspace dice "Bitácoras"; títulos del PC y del celular y el ☰ del celular, al día.
