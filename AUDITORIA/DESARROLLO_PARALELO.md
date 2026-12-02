@@ -11516,3 +11516,18 @@ a HV/HW.*
 - **Lugares:** Libro (`LIBRO/index.html`), también dentro de 📒 Libros. Sin cambios en Supabase.
 - **Probado (2/12, sin escribir en la base):** "Juego de manos", De a uno: tras clic en ▶, sin cursor en el buscador y
   tras repintar, ← → recorren; escribiendo en el comentario no se mueve; en el buscador sigue igual.
+
+### KW. Estudios: texto arrastrado con otro tamaño y título que desaparece — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 efb8e797, c8abceb4, 8c77fe86, 25/11, Estudios "Clase ideal"):** al querer convertir "La conexión"
+  en título apareció una línea nueva con el desplegable; el texto arrastrado a ella no tomó el tamaño de título; todo
+  quedó bajo el desplegable (quería sacar desde "Cierre"); y luego el desplegable desapareció.
+- **Auditoría:** "Convertir en → Título" (⋮⋮ o ⋯ con el texto marcado) funciona bien (probado). La línea nueva sale con ＋,
+  que agrega un bloque debajo. El texto arrastrado con el mouse lo movía el navegador con su tamaño de letra y podía
+  llevarse bloques enteros sin que el editor se enterara: así se perdió el título (hoy "La conexión" está como texto).
+  Un título pliega hasta el siguiente título de su nivel: "Cierre:" es texto, por eso quedaba adentro.
+- **Hecho:** después de soltar texto arrastrado, cada bloque toma lo que quedó en pantalla, se quitan los que el navegador
+  borró y se dibuja limpio (sin el tamaño de letra de origen). "Cierre" se resuelve convirtiéndolo en título (uso).
+- **Lugares:** `comun/editor-bloques.js` (Cursos, Estudios, Plan, Pizarra, Reemplazo; el celular no arrastra texto).
+  `?v=kw` en las páginas del PC. Sin cambios en Supabase.
+- **Probado (2/12, sin escribir en la base):** texto con tamaño de letra soltado en otro bloque y el bloque de origen
+  borrado por el navegador: queda sin estilos, el bloque borrado sale de la lista y se guarda lo que se ve.

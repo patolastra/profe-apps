@@ -697,6 +697,29 @@
         finArrastre();
     });
     document.addEventListener('dragend', finArrastre);
+    // Texto arrastrado con el mouse dentro del editor (no un bloque por su ⋮⋮; mejora 25/11, deuda KW): el navegador lo
+    // mueve con sus estilos (tamaño de letra del bloque de origen) y puede llevarse bloques enteros. Después de soltar,
+    // cada bloque toma lo que quedó en pantalla, se quitan los que el navegador borró y se vuelve a dibujar limpio.
+    document.addEventListener('drop', e => {
+        if (arrastre) return;
+        const txt = e.target.closest?.('.eb[data-eb]');
+        if (!txt) return;
+        setTimeout(() => Object.values(instancias).forEach(I => {
+            if (!I.cont.isConnected) return;
+            const els = new Map([...I.cont.querySelectorAll('.eb-bloques > .eb-blq')].map(el => [el.dataset.id, el]));
+            let cambiado = false;
+            I.bloques = I.bloques.filter(b => {
+                const el = els.get(b.id);
+                if (!el) { cambiado = true; return false; }
+                const t = el.querySelector(':scope > .eb-txt');
+                if (t) { const x = mdDeDom(t); if (x !== b.x) { b.x = x; cambiado = true; } }
+                if (t && t.querySelector('[style], .eb-blq, div, p, span')) cambiado = true;
+                return true;
+            });
+            if (!cambiado) return;
+            pintar(I); cambio(I);
+        }), 0);
+    });
     function finArrastre() {
         arrastre = null; destino = null;
         document.querySelectorAll('.eb-ind').forEach(n => n.style.display = 'none');
