@@ -16,6 +16,7 @@
 //   Semestres.fmt(x)                      → '6,5'
 //   Semestres.validar(f)                  → '' | motivo          f: { s1_inicio, s1_fin, s2_inicio, s2_fin }
 //   await Semestres.guardar(sb, anioId, f) → guarda, anota las vacaciones en el Calendario y avisa a las pestañas
+//   await Semestres.leerVacaciones(sb, anio, titulo) / ponerVacaciones(sb, anio, titulo, desde|null, hasta) → un período (LD)
 //   Semestres.escuchar(fn)                → fn({ anioId }) cuando otra pestaña guardó (⚙️ Configuración; deuda LC)
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -79,23 +80,35 @@
         if (error) throw error;
         actual = { ...(actual || {}), anioId, ...f };
         escribir(CLAVE + anioId, actual);
-        // Vacaciones en el Calendario: un Feriado de todo el colegio entre los dos semestres.
-        const anio = String(f.s1_inicio).slice(0, 4);
-        const { data: ya } = await sb.from('calendario_eventos').select('id').eq('tipo', 'feriado').eq('titulo', VACACIONES)
-            .is('contexto_id', null).gte('fecha', anio + '-01-01').lte('fecha', anio + '-12-31');
+        // Vacaciones de invierno en el Calendario: un Feriado de todo el colegio entre los dos semestres.
         const desde = sumarDias(f.s1_fin, 1), hasta = sumarDias(f.s2_inicio, -1);
-        const ids = (ya || []).map(x => x.id);
-        if (desde > hasta) {
+        await ponerVacaciones(sb, String(f.s1_inicio).slice(0, 4), VACACIONES, desde <= hasta ? desde : null, hasta);
+        avisar(anioId);
+    }
+
+    // Un período de vacaciones del año en el Calendario (Feriado de todo el colegio con ese título; LD).
+    // Sin `desde` lo quita. Lee las del año con: await Semestres.leerVacaciones(sb, anio, titulo) → { desde, hasta } | null
+    async function filasVacaciones(sb, anio, titulo) {
+        const { data, error } = await sb.from('calendario_eventos').select('id,fecha,fecha_fin').eq('tipo', 'feriado').eq('titulo', titulo)
+            .is('contexto_id', null).gte('fecha', anio + '-01-01').lte('fecha', anio + '-12-31').order('fecha');
+        if (error) throw error;
+        return data || [];
+    }
+    async function leerVacaciones(sb, anio, titulo) {
+        const f = (await filasVacaciones(sb, anio, titulo))[0];
+        return f ? { desde: f.fecha, hasta: f.fecha_fin || f.fecha } : null;
+    }
+    async function ponerVacaciones(sb, anio, titulo, desde, hasta) {
+        const ids = (await filasVacaciones(sb, anio, titulo)).map(x => x.id);
+        if (!desde) {
             if (ids.length) await sb.from('calendario_eventos').delete().in('id', ids);
-            avisar(anioId);
             return;
         }
-        const fila = { tipo: 'feriado', titulo: VACACIONES, fecha: desde, fecha_fin: hasta > desde ? hasta : null, contexto_id: null };
+        const fila = { tipo: 'feriado', titulo, fecha: desde, fecha_fin: hasta > desde ? hasta : null, contexto_id: null };
         if (ids.length) {
             await sb.from('calendario_eventos').update({ ...fila, updated_at: new Date().toISOString() }).eq('id', ids[0]);
             if (ids.length > 1) await sb.from('calendario_eventos').delete().in('id', ids.slice(1));
         } else await sb.from('calendario_eventos').insert(fila);
-        avisar(anioId);
     }
 
     // Revisa las fechas antes de guardar: '' si están bien, o el motivo.
@@ -109,5 +122,5 @@
     function avisar(anioId) { try { const c = new BroadcastChannel('profe-semestres'); c.postMessage({ anioId }); c.close(); } catch (_) {} }
     function escuchar(fn) { try { new BroadcastChannel('profe-semestres').onmessage = e => fn(e.data || {}); } catch (_) {} }
 
-    window.Semestres = { cargar, de, nombre, promedio, resumen, fmt, validar, guardar, escuchar, redondear, get: () => actual };
+    window.Semestres = { cargar, de, nombre, promedio, resumen, fmt, validar, guardar, escuchar, leerVacaciones, ponerVacaciones, redondear, get: () => actual };
 })();

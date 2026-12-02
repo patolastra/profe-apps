@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Portal PROFE</title>
     <script src="../comun/registro.js?v=jm"></script>
-    <script src="../comun/iconos.js?v=jr"></script>
+    <script src="../comun/iconos.js?v=ld"></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
     <script src="../supabase/config.js"></script>
@@ -31,7 +31,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=kt"></script>
+    <script src="../comun/calendario.js?v=ld2"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
     <script src="../comun/pedidos-cancion.js?v=kh"></script>
@@ -466,6 +466,13 @@
         .cal-clase.sin-clases { font-style: italic; opacity: 0.55; }   /* clases que no se hacen: cursiva, no tachadas (mejora 30/11) */
         #cal-mensual .cal-celda.sin-clases,
         #cal-mensual .cal-sem-bloque .cal-celda.sin-clases:not(.vacia):hover { background: var(--dia-fondo); border-color: var(--dia-borde); }
+        /* LD: día de vacaciones = solo el emoticón y "Vacaciones", sin cursos, en verde agua */
+        #cal-mensual .cal-celda.vacaciones,
+        #cal-mensual .cal-sem-bloque .cal-celda.vacaciones:not(.vacia):hover { background: #e1f5ee; border-color: #9fe1cb; }
+        .cal-vac { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+                   color: #085041; font-size: 0.85rem; font-weight: 600; text-align: center; cursor: pointer; min-height: 0; }
+        .cal-vac-emoji { font-size: 1.9rem; line-height: 1; }
+        .cal-mes-grid .cal-vac-emoji { font-size: 1.5rem; }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-evento { filter: blur(0.9px) saturate(0.6); }
         #cal-mensual.con-actual .cal-sem-bloque:not(.actual) .cal-celda:hover .cal-evento { filter: none; }
         /* Vista Mes: lunes a viernes */
@@ -2421,16 +2428,29 @@ function calChipEvento(e) {
 }
 
 // Eventos del día en la celda. Un día sin clases completo pinta la celda. Las evaluaciones de un curso que ese día
-// tiene clase no van como chip: van como la E de su clase (KB). → { sc, evals: Map(cid → [evaluaciones]) }
-function calPonerEventos(celda, dStr, cids = [], antesDe = null) {
+// tiene clase no van como chip: van como la E de su clase (KB). → { sc, vac, evals: Map(cid → [evaluaciones]) }
+// LD: un día de vacaciones lleva solo su emoticón y "Vacaciones" (corto, en la vista Mes) o el nombre completo; quien
+// llama no pone las clases (vac).
+function calPonerEventos(celda, dStr, cids = [], antesDe = null, corto = false) {
     const sc = Calendario.sinClases(dStr);
-    if (sc) {
+    const vac = Calendario.vacaciones ? Calendario.vacaciones(dStr) : null;
+    if (vac) {
+        cids = [];   // sin clases a la vista: una evaluación de ese día va como chip
+        celda.classList.add('vacaciones');
+        const v = document.createElement('div');
+        v.className = 'cal-vac';
+        v.title = Calendario.texto(vac) + (vac.nota ? '\n' + vac.nota : '');
+        v.innerHTML = `<span class="cal-vac-emoji">${Calendario.emojiVacaciones(vac)}</span><span>${corto ? 'Vacaciones' : esc(Calendario.texto(vac))}</span>`;
+        v.addEventListener('click', ev => { ev.stopPropagation(); calAbrirEvento(vac); });
+        celda.insertBefore(v, antesDe);
+    } else if (sc) {
         celda.classList.add('sin-clases');   // en gris, sea feriado, licencia o administrativo (mejora 30/11); el chip lleva su color
         celda.style.setProperty('--dia-fondo', '#eef0f3');
         celda.style.setProperty('--dia-borde', '#d6dae0');
     }
     const evals = new Map();
     Calendario.delDia(dStr).forEach(e => {
+        if (vac && Calendario.esVacaciones(e)) return;
         if (e.tipo === 'evaluacion' && e.contexto_id && cids.includes(e.contexto_id)) {
             if (!evals.has(e.contexto_id)) evals.set(e.contexto_id, []);
             evals.get(e.contexto_id).push(e);
@@ -2443,7 +2463,7 @@ function calPonerEventos(celda, dStr, cids = [], antesDe = null) {
         if (ev.target === celda || ev.target.classList.contains('cal-celda-fecha') || ev.target.classList.contains('cal-mes-num')
             || ev.target.classList.contains('cal-mes-clases')) calNuevoEvento(dStr);
     });
-    return { sc, evals };
+    return { sc, vac, evals };
 }
 
 function calChipClase(h, dStr, info, corto) {
@@ -2524,10 +2544,10 @@ function renderCalMes(soloEventos = false) {
             celda.appendChild(num);
             const hs = off <= 3 ? horarioDia[off] || [] : [];
             // Eventos: cada evaluación con su detalle (curso + nombre), no como E en la clase (mejora 30/11)
-            const info = calPonerEventos(celda, dStr, soloEventos ? [] : hs.map(h => h.contexto_id));
+            const info = calPonerEventos(celda, dStr, soloEventos ? [] : hs.map(h => h.contexto_id), null, true);
             const clases = document.createElement('div');
             clases.className = 'cal-mes-clases';
-            hs.forEach(h => {
+            if (!info.vac) hs.forEach(h => {
                 if (soloEventos && !info.evals.has(h.contexto_id)) return;
                 const c = calChipClase(h, dStr, info, true); if (c) clases.appendChild(c);
             });
@@ -2605,7 +2625,7 @@ function renderCal3Semanas() {
 
             const hs = horarioDia[off] || [];
             const info = calPonerEventos(celda, dStr, hs.map(h => h.contexto_id));   // 📅 eventos del día (JZ, KB)
-            hs.forEach(h => {   // clases reales, identidad icónica, clic → Plan; sin clases → tachadas; E = evaluación
+            if (!info.vac) hs.forEach(h => {   // LD: en vacaciones, sin cursos   // clases reales, identidad icónica, clic → Plan; sin clases → tachadas; E = evaluación
                 const chip = calChipClase(h, dStr, info, false);
                 if (chip) celda.appendChild(chip);
             });
