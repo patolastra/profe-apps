@@ -11541,3 +11541,13 @@ a HV/HW.*
 - **Lugares:** `comun/editor-bloques.js` (Cursos, Estudios, Plan, Pizarra, Reemplazo). `?v=kx`. Sin cambios en Supabase.
 - **Probado (2/12):** a mitad del párrafo lo hace el navegador; al inicio marca ese y el anterior, otro ↑ suma uno, ↓
   quita, y bajar más allá del primero marca hacia abajo.
+
+### KY. Corregir la lista de hoy a un clic desde las actividades del Libro — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 95876c71):** una estudiante no estaba y luego llegó; estando en la evaluación, poder corregir rápido
+  la lista de hoy, desde cualquier actividad del Libro que cruza quién está y quién no.
+- **Hecho:** el botón "Asistencia" de arriba a la derecha (antes solo en talleres) aparece también dentro de una
+  evaluación, una participación y una entrega, con "· N ausentes". Un clic abre Pasar lista de la clase; al cerrarla, la
+  actividad se pone al día sola (ya lo hacía). En el panel del curso sigue el botón grande Asistencia.
+- **Lugares:** Libro (`LIBRO/index.html`), también dentro de 📒 Libros. Sin cambios en Supabase.
+- **Probado (2/12, sin guardar la lista):** Primero: en el panel y las listas no aparece; en "Juego de manos", una
+  entrega y una participación dice "Asistencia · 5 ausentes" y abre el tablero de Pasar lista.
