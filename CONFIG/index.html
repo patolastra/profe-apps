@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>⚙️ Configuración</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase/config.js"></script>
+<script src="../comun/semestres.js?v=lc"></script>
+<style>
+/* ⚙️ Configuración (deuda LC, 2026-12-02): lo que se configura para todo el sistema.
+   Un apartado por tema en la columna; hoy solo Año escolar (semestres). */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+    --bg: #ffffff; --lateral: #f7f7f5; --hover: #ececea; --activo: #e3e3e0;
+    --texto: #37352f; --suave: #8f8d88; --linea: #e6e6e3; --azul: #2563eb; --rojo: #b91c1c; --verde: #15803d;
+}
+html, body { height: 100%; }
+body {
+    font-family: ui-sans-serif, -apple-system, "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--texto); display: flex; overflow: hidden; font-size: 15px;
+}
+button, input, select { font: inherit; color: inherit; }
+#col { width: 210px; flex-shrink: 0; padding: 14px 8px; background: var(--lateral); border-right: 1px solid var(--linea); user-select: none; }
+#col h1 { font-size: 15px; font-weight: 600; padding: 4px 10px 12px; }
+.apartado { display: flex; gap: 8px; align-items: center; width: 100%; padding: 5px 8px; border-radius: 6px; border: 0; background: none; cursor: pointer; text-align: left; font-size: 14px; }
+.apartado:hover { background: var(--hover); }
+.apartado.activo { background: var(--activo); font-weight: 600; }
+#principal { flex: 1; min-width: 0; overflow-y: auto; padding: 40px 44px 60px; }
+h2 { font-size: 24px; font-weight: 600; display: flex; align-items: center; gap: 14px; margin-bottom: 26px; }
+h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px solid var(--linea); border-radius: 6px; background: #fff; }
+.fechas { display: grid; grid-template-columns: 130px 170px 170px; gap: 10px 14px; align-items: center; }
+.fechas .cab { font-size: 13px; color: var(--suave); }
+.fechas input { padding: 6px 8px; border: 1px solid #d1d5db; border-radius: 6px; width: 100%; }
+.vac { margin-top: 18px; font-size: 14px; color: var(--suave); min-height: 20px; }
+.pie { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
+#guardar { width: 110px; padding: 8px 0; border: 0; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 600; cursor: pointer; }
+#guardar:disabled { opacity: .6; cursor: default; }
+#estado { font-size: 14px; min-height: 20px; }
+#estado.error { color: var(--rojo); }
+#estado.ok { color: var(--verde); }
+</style>
+</head>
+<body>
+<nav id="col">
+    <h1>⚙️ Configuración</h1>
+    <button class="apartado activo">📅 <span>Año escolar</span></button>
+</nav>
+<main id="principal">
+    <h2>Año escolar <select id="anio" title="Año"></select></h2>
+    <div class="fechas">
+        <span></span><span class="cab">Inicio</span><span class="cab">Término</span>
+        <span>1er semestre</span><input type="date" data-k="s1_inicio"><input type="date" data-k="s1_fin">
+        <span>2º semestre</span><input type="date" data-k="s2_inicio"><input type="date" data-k="s2_fin">
+    </div>
+    <div class="vac" id="vac"></div>
+    <div class="pie">
+        <button id="guardar">Guardar</button>
+        <span id="estado"></span>
+    </div>
+</main>
+<script>
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+const $ = id => document.getElementById(id);
+const campos = [...document.querySelectorAll('input[data-k]')];
+let anios = [];
+
+const estado = (txt, tipo) => { $('estado').textContent = txt || ''; $('estado').className = tipo || ''; };
+const fechaCorta = iso => { const [a, m, d] = iso.split('-'); return `${d}-${m}-${a}`; };
+const sumarDias = (iso, n) => { const t = new Date(iso + 'T12:00:00'); t.setDate(t.getDate() + n); return t.toLocaleDateString('sv'); };
+const leerCampos = () => Object.fromEntries(campos.map(i => [i.dataset.k, i.value || null]));
+
+// Las vacaciones de invierno = lo que queda entre los dos semestres (van solas al Calendario).
+function pintarVacaciones() {
+    const f = leerCampos();
+    $('vac').textContent = f.s1_fin && f.s2_inicio && f.s1_fin < f.s2_inicio && sumarDias(f.s1_fin, 1) <= sumarDias(f.s2_inicio, -1)
+        ? `🏖️ Vacaciones de invierno: ${fechaCorta(sumarDias(f.s1_fin, 1))} al ${fechaCorta(sumarDias(f.s2_inicio, -1))} (van solas al Calendario)`
+        : '';
+}
+
+async function cargarAnio(id) {
+    estado('');
+    campos.forEach(i => { i.value = ''; });
+    const s = await Semestres.cargar(sb, id);
+    if (s) campos.forEach(i => { i.value = s[i.dataset.k] || ''; });
+    pintarVacaciones();
+}
+
+async function iniciar() {
+    try {
+        const { data, error } = await sb.from('libro_anios').select('id,anio,activo').order('anio', { ascending: false });
+        if (error) throw error;
+        anios = data || [];
+    } catch (e) { estado('No se pudieron leer los años: ' + e.message, 'error'); return; }
+    if (!anios.length) { estado('No hay años escolares creados.', 'error'); return; }
+    $('anio').innerHTML = anios.map(a => `<option value="${a.id}">${a.anio}</option>`).join('');
+    $('anio').value = (anios.find(a => a.activo) || anios[0]).id;
+    await cargarAnio($('anio').value);
+}
+
+$('anio').onchange = () => cargarAnio($('anio').value);
+campos.forEach(i => i.addEventListener('input', () => { estado(''); pintarVacaciones(); }));
+
+$('guardar').onclick = async () => {
+    const f = leerCampos();
+    const motivo = Semestres.validar(f);
+    if (motivo) { estado(motivo, 'error'); return; }
+    const b = $('guardar');
+    b.disabled = true; b.textContent = 'Guardando…'; estado('');
+    try {
+        await Semestres.guardar(sb, $('anio').value, f);
+        estado('Guardado. Las vacaciones quedaron en el Calendario.', 'ok');
+    } catch (e) {
+        estado(/s1_inicio|column|schema cache/i.test(e.message || '')
+            ? 'Falta preparar la base: corre supabase/libro_semestres.sql en Supabase.'
+            : 'No se pudo guardar: ' + e.message, 'error');
+    } finally { b.disabled = false; b.textContent = 'Guardar'; }
+};
+
+iniciar();
+</script>
+</body>
+</html>

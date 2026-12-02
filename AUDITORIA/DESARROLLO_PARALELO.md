@@ -11618,3 +11618,25 @@ a HV/HW.*
 - **Probado (2/12, fechas simuladas y sin escribir en la base):** Cuarto: 2º semestre con 4 evaluaciones y promedio
   (Alvarado 7,0, falta 1 por el Metalófono pendiente), Año con 1er "—", lista de evaluaciones bajo "2º semestre",
   ficha de Alvarado con su promedio; celular con la misma tabla y el detalle de sus notas.
+
+### LC. ⚙️ Configuración centralizada, con los semestres — HECHA (2026-12-02)
+- **Necesidad (PO, 2/12):** 📅 Semestres quedó mal ubicado en el Libro; lo que se configura para todo el sistema
+  debe estar en una sección de configuración centralizada.
+- **Decisión del PO (2/12):**
+  - Página nueva **⚙️ Configuración** (`CONFIG/`), aparte de ADMIN (ADMIN queda como está; se decide después).
+  - Se abre desde el **menú +** del Workspace (no es pestaña fija).
+  - Parte con un solo apartado, **Año escolar** (inicio y término de cada semestre; las vacaciones de invierno
+    siguen yendo solas al Calendario). Los demás apartados se agregan cuando se hagan (sin botones en gris).
+  - El botón 📅 Semestres **se quita del Libro**; si faltan las fechas, 📊 Promedios dice que se escriben en
+    ⚙️ Configuración (lo mismo el celular).
+- **Lugares:** `CONFIG/index.html` (nueva), `PC/workspace.html` (menú +), `LIBRO/index.html` (sin el botón; se pone
+  al día solo al guardar en Configuración), `MOVIL/libros.html` (aviso), `comun/semestres.js` (guardar y validar
+  quedan en la pieza; sale la ventana del Libro). Sin cambios en Supabase.
+- **Hecho:** `CONFIG/index.html`: columna con 📅 Año escolar; año (los de `libro_anios`, parte en el activo), inicio y
+  término de cada semestre, las vacaciones calculadas debajo y Guardar (revisa el orden de las fechas, anota o mueve
+  el Feriado de vacaciones en el Calendario y avisa a las pestañas por el canal `profe-semestres`). `Semestres.validar`,
+  `guardar` y `escuchar` en la pieza; sale `Semestres.editar`. Libro sin 📅 Semestres; al guardar en Configuración
+  recarga las fechas y repinta 📊 Promedios. Celular: el aviso apunta a ⚙️ Configuración.
+- **Probado (2/12, sin escribir en la base):** Configuración muestra 2026 con las fechas reales y vacaciones
+  19-06 al 05-07; fechas desordenadas avisan; Guardar llega a guardar y a mover el feriado (bloqueados) y el aviso
+  llega a otra pestaña. Menú + con ⚙️ Configuración. Libro de Cuarto sin el botón y con 📊 Promedios por semestre.
