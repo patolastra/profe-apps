@@ -11723,3 +11723,18 @@ a HV/HW.*
   lista sigue como antes (atendidas 30 días) y Cerrar avisa que falta correrlo. `?v=lh`; caché del celular v22.
 - **Prueba:** Dashboard local con las escrituras interceptadas: sin columna, aviso; con la columna simulada, Cerrar
   saca la cita de Atendidas y aparece en el Archivo con ↩ Reabrir. **Falta:** que el PO corra el SQL.
+- **Commit:** 5d72b97 (mejora 81d067dd borrada con el sí del PO).
+
+### LI. La bitácora dice por qué no hubo clase — HECHO (2026-12-02)
+- **Necesidad (PO, 🐞 3735a72f, 2/12, en Cursos · Quinto, clase del 1/12):** "el calendario debería consignar
+  automáticamente administrativo… así con todos aquellos eventos que 'cancelan' clases".
+- **Decisión del PO (2/12):** opción B, un aviso gris en cursiva bajo el título de la clase (no se escribe en la
+  bitácora: se calcula del Calendario).
+- **Cómo:** `Calendario.avisosClases(sb, [{ el, fecha, cid }])` en `comun/calendario.js` (consulta aparte, no toca lo
+  cargado por el Dashboard): Administrativo → "Administrativo · la clase la hizo un colega"; Licencia → "Licencia"
+  (con mañana / tarde); vacaciones → su nombre; feriado → "Feriado · nombre". Respeta el curso del evento y las
+  clases elegidas de la media jornada. La nota del evento va al pasar el mouse.
+- **Lugares:** Cursos del PC (curso y ☀ Hoy), Cursos del celular (curso y Hoy; el Calendario se suma a lo guardado
+  sin señal, caché v23), 🕘 Historial del Plan. `calendario.js?v=li`.
+- **Prueba:** local con datos reales: Quinto muestra el administrativo del 1/12 y las vacaciones de septiembre e
+  invierno en los tres lugares.
