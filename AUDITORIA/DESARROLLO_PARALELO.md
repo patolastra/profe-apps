@@ -11506,3 +11506,13 @@ a HV/HW.*
   vuelve a abrir.
 - **Ajuste (PO, 2/12):** arriba a la derecha de Todos, "▾ Plegar todos" / "▸ Desplegar todos" (ancho fijo).
 - **Probado (2/12):** Plegar todos pliega los 15; abrir uno vuelve el botón a "Plegar todos"; Desplegar todos abre todos.
+
+### KV. Las flechas de Resultados "De a uno" dejan de responder — HECHA (2026-12-02)
+- **Necesidad (PO, 🐞 d59f96f1):** en el Libro (evaluación "Juego de manos", Resultados de a uno) las flechas para ir
+  atrás / adelante no funcionaban.
+- **Auditoría:** las flechas del teclado solo se atendían con el cursor en el buscador; un clic en ◀ ▶ (que se redibujan),
+  en la nota, o un cambio que llega de otro equipo (repinta la evaluación) le quitaba el foco y dejaban de responder.
+- **Hecho:** las flechas recorren "De a uno" en toda la vista, salvo mientras se escribe en otro cuadro (comentario).
+- **Lugares:** Libro (`LIBRO/index.html`), también dentro de 📒 Libros. Sin cambios en Supabase.
+- **Probado (2/12, sin escribir en la base):** "Juego de manos", De a uno: tras clic en ▶, sin cursor en el buscador y
+  tras repintar, ← → recorren; escribiendo en el comentario no se mueve; en el buscador sigue igual.
