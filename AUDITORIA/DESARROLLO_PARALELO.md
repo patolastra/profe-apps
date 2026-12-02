@@ -11504,3 +11504,5 @@ a HV/HW.*
 - **Lugares:** solo el Dashboard (PORTAL), vista Todos. Sin cambios en Supabase.
 - **Probado (2/12):** 15 cursos en Todos; clic en "💼 Generales" lo pliega, muestra "(7)" y se recuerda; otro clic lo
   vuelve a abrir.
+- **Ajuste (PO, 2/12):** arriba a la derecha de Todos, "▾ Plegar todos" / "▸ Desplegar todos" (ancho fijo).
+- **Probado (2/12):** Plegar todos pliega los 15; abrir uno vuelve el botón a "Plegar todos"; Desplegar todos abre todos.
