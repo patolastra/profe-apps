@@ -3,9 +3,9 @@
 // todo lo demás (Workspace, Planificador…) pasa directo, como si no existiera.
 // Siempre pide primero a internet (así llegan las versiones nuevas) y, sin señal,
 // usa la última copia guardada.
-const CACHE = 'profe-movil-v18';
+const CACHE = 'profe-movil-v19';
 const PROPIAS = [
-    'MOVIL/', 'MOVIL/index.html', 'MOVIL/evaluar.html', 'MOVIL/manifest.webmanifest',
+    'MOVIL/', 'MOVIL/index.html', 'MOVIL/evaluar.html', 'MOVIL/libros.html', 'MOVIL/manifest.webmanifest',
     'MOVIL/icono-192.png', 'MOVIL/icono-512.png',
     'MOVIL/cursos.html', 'MOVIL/subir.html', 'MOVIL/recortar.html', 'comun/lame.min.js', 'MEMORIA/index.html',
     'comun/clase-vivo.js', 'comun/asistencia.js', 'comun/pendientes.js', 'comun/pendientes.css',
