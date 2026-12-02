@@ -23,7 +23,9 @@
 //   Calendario.avisosClases(sb, [{ el, fecha, cid }]) → bajo el encabezado de cada clase de la bitácora, por qué no hubo
 //                                          clase o la hizo un colega (LI: Cursos PC y celular, 🕘 Historial del Plan)
 //   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
-//                                          (💤) o una licencia médica (🤒, LJ), o null (LD: esos días se ven sin cursos)
+//                                          (💤), una licencia médica (🤒, LJ) o fuera del año escolar (LL: 📋 Sin clases
+//                                          tras el 2º semestre hasta el 31/12; ☀️ Vacaciones de verano hasta el 1er
+//                                          semestre; evento.sintetico), o null (LD: esos días se ven sin cursos)
 //   Calendario.emojiVacaciones(evento)   → HTML: ❄️ invierno · bandera dibujada septiembre (Iconos.chile) · 🏖️ otras
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
@@ -55,6 +57,7 @@
     let sb = null;
     let eventos = [];        // de calendario_eventos
     let libro = [];          // de libro_evaluaciones (solo lectura)
+    let anios = [];          // LL: { anio, s1_inicio, s2_fin } de libro_anios (⚙️ Configuración)
     let rango = null;
     let falta = false;       // la tabla aún no existe en Supabase
     const oyentes = [];
@@ -63,6 +66,8 @@
     function conectar(cliente) {
         if (sb || !cliente) return;
         sb = cliente;
+        // LL: ⚙️ Configuración guardó otras fechas del año → se vuelve a leer
+        try { new BroadcastChannel('profe-semestres').onmessage = () => { if (rango) cargar(rango[0], rango[1]).then(avisar); }; } catch (_) {}
         if (window.TiempoReal) TiempoReal.alVolver(() => { if (rango) cargar(rango[0], rango[1]).then(avisar); });
     }
     // Al instante entre equipos: solo cuando la tabla ya existe (un canal fallido haría que
@@ -85,11 +90,13 @@
         rango = [desde, hasta];
         if (!sb) return;
         const leer = cols => sb.from('calendario_eventos').select(cols).lte('fecha', hasta).or(`fecha.gte.${desde},fecha_fin.gte.${desde}`);
-        let [ev, lb] = await Promise.all([
+        let [ev, lb, an] = await Promise.all([
             leer(COLS),
             sb.from('libro_evaluaciones').select('id, nombre, fecha, contexto_id, estado')
                 .gte('fecha', desde).lte('fecha', hasta),
+            sb.from('libro_anios').select('anio, s1_inicio, s2_fin'),
         ]);
+        if (!an.error) anios = an.data || [];
         if (ev.error && conJornada) {        // aún sin las columnas de la jornada (KB)
             const ev2 = await leer(COLS_BASE);
             if (!ev2.error) { ev = ev2; conJornada = false; COLS = COLS_BASE; }
@@ -116,7 +123,21 @@
     // HTML: la bandera es un dibujo propio (Iconos.chile; Windows no dibuja banderas)
     const emojiVacaciones = e => /invierno/i.test(e?.titulo || '') ? '❄️' : /septiembre/i.test(e?.titulo || '') ? (window.Iconos?.chile || '🇨🇱') : '🏖️';
     // LD: día libre de todo el colegio = vacaciones o un feriado completo (💤); el día se ve sin cursos
+    // LL: fuera del año escolar (fechas de ⚙️ Configuración). Del día siguiente al término del 2º semestre hasta el
+    // 31 de diciembre: 📋 Sin clases (hay trabajo administrativo); del 1 de enero al día antes del inicio del 1er
+    // semestre: ☀️ Vacaciones de verano. Un año sin esas fechas no cambia nada.
+    function fueraDeAnio(iso) {
+        const a = anios.find(x => String(x.anio) === iso.slice(0, 4));
+        const ev = (titulo, vac) => ({ id: null, sintetico: true, tipo: vac ? 'feriado' : 'otro', titulo, fecha: iso, contexto_id: null, nota: '' });
+        if (a && a.s2_fin && iso > a.s2_fin) return { evento: ev('Sin clases', false), vacaciones: false, finAnio: true, emoji: '📋' };
+        if (a && a.s1_inicio && iso < a.s1_inicio) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
+        const ant = anios.find(x => String(x.anio) === String(+iso.slice(0, 4) - 1));
+        if (!a && ant && ant.s2_fin) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
+        return null;
+    }
     function diaLibre(iso) {
+        const fa = fueraDeAnio(iso);
+        if (fa) return fa;
         const v = vacaciones(iso);
         if (v) return { evento: v, vacaciones: true, emoji: emojiVacaciones(v) };
         const f = eventos.find(e => cubre(e, iso) && e.tipo === 'feriado' && !e.contexto_id && afecta(e));
