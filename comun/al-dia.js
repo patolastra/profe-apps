@@ -65,7 +65,8 @@
             let c = null; try { c = JSON.parse(a.contenido || 'null'); } catch (_) {}
             if (!c || c.fijo) return false;
             if (tipo === 'tempo') return true;
-            if (tipo === 'melodia') return c.melodia && c.melodia.origen === id;
+            if (tipo === 'melodia') return !!((c.melodia && c.melodia.origen === id) || (c.metal && c.metal.mels && c.metal.mels[id])     // LX: también
+                || Object.values(c.cuerdas || {}).some(cu => cu && cu.mels && cu.mels[id]));                                          // metalófono y cuerdas
             if (tipo === 'armonia') return !!(c.armonia && c.armonia.origen === id);   // JT
             return !!(c.cajon && c.cajon.ritmos && c.cajon.ritmos[id]);
         });

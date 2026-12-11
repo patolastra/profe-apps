@@ -11930,3 +11930,16 @@ a HV/HW.*
 - **Prueba:** local, Editor musical de Go Away: sacada de la lista "Comping cuasi5tas guit" (como si el aviso se hubiera
   perdido), vuelve al pasar de ♬ Melodía a 🎼 Arreglo y también al abrir la lista Melodía del piano; el arreglo no queda
   "Sin guardar".
+
+### LX. 🎼 Arreglo: lo modificado en una Melodía o Armonía se ve solo — HECHO (2026-12-11)
+- **Necesidad (PO, probando LW):** si se modifica una Armonía o Melodía que el arreglo usa, debe verse lo nuevo sin más.
+- **Auditoría:** el arreglo ya trae los cambios de su Armonía, de la melodía del piano y de las del metalófono al
+  recibir el aviso (y al abrirse); tres huecos: (1) las melodías copiadas a 🎸🪕 cuerdas no se traían con el aviso
+  (solo al abrir); (2) un aviso perdido deja la copia vieja hasta recargar; (3) para los estudiantes, al cambiar una
+  melodía solo se rehacían los arreglos que la usan en el piano, no en el metalófono ni en las cuerdas.
+- **Alcance:** `ARREGLO/index.html` (el aviso también para las melodías de las cuerdas; al entrar al Arreglo o abrir
+  una lista, además de releer las listas, trae los cambios de sus copias, salvo 📌 Fijado) y `comun/al-dia.js`
+  (rehacer también los arreglos con esa melodía en el metalófono o las cuerdas; ?v= en sus 6 páginas).
+- **Prueba:** local, Editor musical de Go Away (la guitarra usa la melodía "Comping cuasi5tas guit"): con la copia de
+  la guitarra alterada a mano (15 de 16 notas), el aviso de esa melodía la deja como el original; alterada de nuevo, pasar
+  de ♬ Melodía a 🎼 Arreglo también; el arreglo queda sin "Sin guardar".
