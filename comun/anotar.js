@@ -513,7 +513,14 @@
     function barrer(w, nivel = 0) {
         if (nivel > 5) return;
         enganchar(w);
-        try { w.document.querySelectorAll('iframe').forEach(f => barrer(f.contentWindow, nivel + 1)); } catch (_) {}
+        try {
+            w.document.querySelectorAll('iframe').forEach(f => {
+                // Una ventana que se abre o se recarga (p. ej. las vistas previas del Arreglo) queda con el atajo al cargar,
+                // sin esperar la próxima revisión (deuda LR)
+                if (!f.__anotarLoad) { f.__anotarLoad = true; f.addEventListener('load', () => barrer(f.contentWindow, nivel + 1)); }
+                barrer(f.contentWindow, nivel + 1);
+            });
+        } catch (_) {}
     }
     function escuchar(w) { barrer(w); }
 

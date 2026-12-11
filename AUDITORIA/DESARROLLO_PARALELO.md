@@ -11859,3 +11859,11 @@ a HV/HW.*
   Coda) y la melodía ligada: Mapa → Piano: Coro + Melodía, Coda; Metalófono: Coro desde c. 1, Parte C desde c. 9;
   Guitarra y Bajo: acordes en Coro y Coda; repartir de nuevo no cambia nada.
 - **Deuda (Notion):** "Arreglo: Línea de bajo propia como material de la canción".
+
+### LR. ⌨ Anotar en las ventanas recién abiertas — HECHO (2026-12-11)
+- **Necesidad:** el PO lanza muchas notas desde el Editor musical; en el Arreglo, Ctrl + Shift + Ñ a veces no abría nada.
+- **Causa:** el atajo se engancha a cada ventana interna revisando cada 1,5 s; las vistas previas del Arreglo (piano,
+  metalófono, cajón, Lector) se recargan al cambiar de instrumento o sección y, mientras tanto, la tecla no llegaba.
+- **Hecho:** `comun/anotar.js` engancha cada ventana interna apenas termina de cargar (evento `load`), además de la revisión.
+- **Prueba:** local: recargada la vista previa del metalófono, el atajo abre el cuadro de inmediato; Armonía, Melodía,
+  Mapa, piano, cajón y Lector también.
