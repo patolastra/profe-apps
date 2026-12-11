@@ -52,6 +52,10 @@
     .sep { flex: 1; }
     #b-variante { width: 104px; visibility: hidden; }
     #b-variante.ver { visibility: visible; }
+    /* Mezcla canción ↔ acordes (LS): solo con grabación; oculta, no quitada (barra estable) */
+    #mezcla { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; visibility: hidden; }
+    #mezcla.ver { visibility: visible; }
+    #mezcla input { width: 90px; accent-color: var(--acento); }
     #estado { width: 100px; text-align: right; color: var(--tenue); font-size: 13px; }
     #b-guardar { height: 32px; width: 100px; border-radius: 8px; border: 1px solid #22c55e; background: #15803d; color: #fff; cursor: pointer; font-weight: 600; }
     #b-guardar:disabled { opacity: .45; cursor: default; }
@@ -120,6 +124,7 @@
     <div id="info"></div>
     <div class="sep"></div>
     <button class="btn" id="b-variante" title="＋ Variante: una Armonía nueva de la canción a partir de esta (p. ej. Simplificada); esta no cambia">＋ Variante</button>
+    <span id="mezcla" title="Mezcla al escuchar con la grabación: a la izquierda más canción, a la derecha más acordes (al medio, las dos)"><span>💿</span><input type="range" id="vol-mezcla" min="0" max="100" step="5"><span>🎶</span></span>
     <div id="estado"></div>
     <button id="b-guardar" disabled>Guardar</button>
 </div>
@@ -522,7 +527,7 @@ function nota(c, m, t, dur, vol) {
     o.type = 'triangle'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
     g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.2, dur));
-    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
+    o.connect(g); g.connect(tocando?.grab ? salidaAcordes(c) : c.destination); o.start(t); o.stop(t + dur + 0.05);
     tocando?.osc.push(o);
 }
 function voces(a) {     // bajo cerca de Mi2 y el acorde entre Sol3 y Fa♯4
@@ -568,12 +573,29 @@ function tocar(pi) {
 }
 // ▶ de una sección (LP): la grabación desde un compás antes y los acordes en cada compás de esa vez, siguiendo el mapa de
 // tempo (cada compás dura lo que dura en la grabación), en el tono de la Armonía
-let grab = null, grabSalida = null;
+let grab = null, grabSalida = null, acordesSalida = null;
 function grabacion() {
     const c = audio();
-    if (!grab) { grabSalida = c.createGain(); grabSalida.gain.value = 0.75; grabSalida.connect(c.destination); grab = GrabacionTono.crear(c, grabSalida); }
+    if (!grab) { grabSalida = c.createGain(); grabSalida.gain.value = 0.75 * nivelMezcla().cancion; grabSalida.connect(c.destination); grab = GrabacionTono.crear(c, grabSalida); }
     return grab;
 }
+// 💿 ↔ 🎶 Mezcla (LS): 0 = solo la canción, 50 = las dos enteras, 100 = solo los acordes; recordada en el equipo
+const CLAVE_MEZCLA = 'profe_armonia_mezcla';
+let mezcla = (() => { const v = parseInt(localStorage.getItem(CLAVE_MEZCLA), 10); return isNaN(v) ? 50 : Math.min(100, Math.max(0, v)); })();
+const nivelMezcla = () => ({ cancion: Math.min(1, (100 - mezcla) / 50), acordes: Math.min(1, mezcla / 50) });
+function salidaAcordes(c) {
+    if (!acordesSalida) { acordesSalida = c.createGain(); acordesSalida.gain.value = nivelMezcla().acordes; acordesSalida.connect(c.destination); }
+    return acordesSalida;
+}
+$('vol-mezcla').value = mezcla;
+$('vol-mezcla').addEventListener('input', e => {
+    mezcla = +e.target.value;
+    try { localStorage.setItem(CLAVE_MEZCLA, String(mezcla)); } catch (_) {}
+    const n = nivelMezcla(), t = ctx?.currentTime || 0;
+    grabSalida?.gain.setTargetAtTime(0.75 * n.cancion, t, 0.03);
+    acordesSalida?.gain.setTargetAtTime(n.acordes, t, 0.03);
+});
+$('vol-mezcla').addEventListener('dblclick', e => { e.target.value = 50; e.target.dispatchEvent(new Event('input')); });
 function semisGrabacion() {
     const t = mapa?.tonalidad || ficha?.tonalidad; if (!t) return 0;
     let d = ((pcDe(H.tonica) - pcDe(t.tonica)) % 12 + 12) % 12;
@@ -774,6 +796,7 @@ async function iniciar() {
             const g = aud.find(a => a.rol === 'melodia') || aud.find(a => a.rol !== 'karaoke' && a.rol !== 'segunda') || aud.find(a => a.rol === 'karaoke');
             audioUrl = g ? publica(g.storage_path) : null;
         }
+        $('mezcla').classList.toggle('ver', !!(audioUrl && mapa && !mapa.vacio));
     } catch (err) { toast('No se pudo cargar: ' + (err.message || err)); }
     if (!assetId && !VARIANTE) {          // nueva: parte en el tono de la Ficha, con una parte de 4 compases
         const t = ficha?.tonalidad;

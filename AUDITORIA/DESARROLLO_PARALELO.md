@@ -11867,3 +11867,20 @@ a HV/HW.*
 - **Hecho:** `comun/anotar.js` engancha cada ventana interna apenas termina de cargar (evento `load`), además de la revisión.
 - **Prueba:** local: recargada la vista previa del metalófono, el atajo abre el cuadro de inmediato; Armonía, Melodía,
   Mapa, piano, cajón y Lector también.
+
+### LS. 🎶 Armonía: mezcla entre la canción y los acordes — HECHO (2026-12-11)
+- **Necesidad (🐞 Mejoras, 879d194b):** al escuchar una sección con la grabación, el PO no oye la armonía que escribe
+  encima de la canción; pide una barra para mezclar entre la canción y el instrumento.
+- **Alcance:** `ARMONIA/index.html`: una barra en la barra de arriba (💿 canción ↔ 🎶 acordes; al medio, las dos
+  enteras), recordada en el equipo; solo se ve si la canción tiene grabación y solo actúa en ▶ con la grabación.
+- **Lugares de uso:** la Armonía se abre sola (Biblioteca) y en la pestaña 🎶 Armonía del Editor musical: es la misma página.
+- **Hecho:** 💿 ━●━ 🎶 entre ＋ Variante y el estado; doble clic vuelve al medio. Los acordes de ▶ con la grabación
+  salen por su propio volumen; sin grabación suenan como siempre.
+- **Prueba:** local, Go Away: ▶ Coro con la grabación; barra en 20 → acordes 0,4 y canción entera; en 90 → acordes
+  enteros y canción 0,15; cambia mientras suena y queda recordada.
+
+### LT. 📚 Biblioteca: el buscador sin el cuadro que tapa — HECHO (2026-12-11)
+- **Necesidad (🐞 Mejoras, bca4a364):** al escribir en el buscador aparece un cuadro que no sirve y tapa los resultados.
+- **Causa:** es el cuadro de "búsquedas anteriores" del navegador (el campo no lo apagaba).
+- **Alcance:** `REPERTORIO/index.html`: el buscador del catálogo con `autocomplete="off"`.
+- **Prueba:** local: el campo queda sin sugerencias del navegador y el filtro sigue igual ("from" → From the Start).
