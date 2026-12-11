@@ -14,6 +14,9 @@
   Se guarda como recurso `melodia` de la canción (repertorio_assets: contenido = la melodía en
   grados, en texto JSON) y un MIDI en repertorio-assets/melodia/<id>.mid para el Metalófono.
   Dirección: ?cancion=<id> (nueva) · ?asset=<id> (editar).
+  📋 En la canción (deuda LQ): `inicio` = compás de la canción donde cae el compás 1 de la melodía (paso ②). Con él,
+  las secciones de la Ficha se ven sobre los compases y ▶ Escuchar suena con la grabación de la canción en su lugar
+  (mapa de tempo), en el tono de la melodía; el arreglo lo usa para repartirla por sección.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
@@ -22,6 +25,7 @@
 <script src="../comun/un-sonido.js"></script>
 <script src="../comun/al-dia.js?v=jt"></script>
 <script src="../comun/ficha.js?v=js"></script>
+<script src="../comun/grabacion-tono.js?v=ir"></script>
 <style>
     :root {
         --bg: #0f172a; --panel: #1e293b; --borde: #334155; --texto: #e2e8f0; --tenue: #94a3b8;
@@ -113,6 +117,12 @@
         color: #c4b5fd; font-size: 11px; cursor: pointer; visibility: hidden; }
     .compas:hover .parte-mas { visibility: visible; }
     .compas .parte-mas:hover { background: rgba(124,58,237,.3); }
+    /* 📋 Secciones de la Ficha sobre los compases (LQ) */
+    .compas.secf-ini { box-shadow: inset 2px 0 0 #22d3ee; }
+    .compas .secf { position: absolute; top: 19px; left: 4px; height: 16px; line-height: 16px; padding: 0 7px; border-radius: 4px;
+        background: #155e75; color: #cffafe; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 1; }
+    #inicio { width: 64px; height: 32px; background: #0f172a; color: var(--texto); border: 1px solid #475569; border-radius: 7px; padding: 0 6px; }
+    #inicio-sec { height: 32px; width: 190px; background: #0f172a; color: var(--texto); border: 1px solid #475569; border-radius: 7px; }
     #pop-parte { position: fixed; z-index: 30; background: #1e293b; border: 1px solid #7c3aed; border-radius: 9px; padding: 8px;
         display: none; gap: 6px; align-items: center; box-shadow: 0 6px 20px rgba(0,0,0,.45); }
     #pop-parte.on { display: flex; }
@@ -219,6 +229,9 @@
             <div class="seg" id="seg-modo"><button data-v="mayor" class="on">Mayor</button><button data-v="menor">Menor</button></div>
             <button class="dif" id="dif-ton"></button>
         </div>
+        <div class="grupo" title="Dónde va esta melodía en la canción: con esto ▶ Escuchar suena con la grabación y el arreglo la reparte por sección"><span>📋 En la canción, empieza en el compás</span>
+            <input id="inicio" type="number" step="1" placeholder="—"><select id="inicio-sec"></select>
+        </div>
     </div>
     <div class="paso" data-paso="3">
         <div class="grupo"><span>Ver como</span>
@@ -257,7 +270,7 @@ const PARAMS = new URLSearchParams(location.search);
 const sb = (() => { try { return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON); } catch (_) { return null; } })();
 const BUCKET = 'repertorio-assets';
 
-const M = { tempo: 90, cifra: '4/4', compas: 4, pulso: 1, fig: 2, tonica: 'C', modo: 'mayor', notas: [], instrumentos: [], mano: 'der', secciones: [] };
+const M = { tempo: 90, cifra: '4/4', compas: 4, pulso: 1, fig: 2, tonica: 'C', modo: 'mayor', notas: [], instrumentos: [], mano: 'der', secciones: [], inicio: null };
 // 🧩 Partes de la melodía (IL): M.secciones = [{ id, nombre, compas }] (compás desde 1), ordenadas; las usa el Metalófono
 // Cifras del sistema (deudas FN y FO, TempoMapa.cifraInfo): M.cifra ('6/8'…), M.compas = negras por compás y
 // M.pulso = negras por pulso contado (2/2: 2 · 6/8: 1,5 · 3/8: 0,5). M.tempo va siempre en negras por minuto y en
@@ -385,14 +398,61 @@ UnSonido.alDetener(() => { detenerRepro(); if (rec) terminarGrabacion(); }, () =
 function detenerRepro() {
     if (!repro) return;
     clearTimeout(repro.timer); cancelAnimationFrame(repro.raf);
+    if (repro.grab) grab?.detener();
     try { repro.salida.gain.setValueAtTime(0, audio().currentTime); repro.salida.disconnect(); } catch (_) {}
     repro = null;
     pintarSonando(-1);
     pintarBotones();
 }
+// 📋 Con la grabación (LQ): la melodía ligada a un compás de la canción suena junto a su grabación, cada nota en su
+// lugar según el mapa de tempo (cada compás dura lo que dura en la grabación), en el tono de la melodía
+let audioUrl = null, grab = null;
+const mapaGrab = () => (oficial && !oficial.vacio ? oficial : null);
+const conGrabacion = () => M.inicio !== null && !!audioUrl && !!mapaGrab();
+const PC_LET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const pcTon = t => (PC_LET[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0) + 12) % 12;
+function segDeTick(tk) {
+    const m = mapaGrab(), T = tpc(), k = Math.floor(tk / T), cc = M.inicio + k;
+    return m.segDePulso(m.pulsoDeCompas(cc) + (tk - k * T) / T * m.cifraEn(cc));
+}
+function tickDeSeg(s) {
+    const m = mapaGrab(), p = m.pulsoDeSeg(s), c = m.compasDePulso(p).compas;
+    return (c - M.inicio + (p - m.pulsoDeCompas(c)) / m.cifraEn(c)) * tpc();
+}
+async function escucharConGrabacion() {
+    const c = audio(), desde = compasSel !== null ? compasSel * tpc() : 0;
+    const yo = repro = { grab: true, cargando: true };
+    pintarBotones();
+    try {
+        if (!grab) { const g = c.createGain(); g.gain.value = 0.75; g.connect(c.destination); grab = GrabacionTono.crear(c, g); }
+        await grab.cargar(audioUrl); await GrabacionTono.cargarLib();
+    } catch (_) { if (repro === yo) detenerRepro(); toast('No se pudo cargar la grabación de la canción'); return; }
+    if (repro !== yo) return;
+    const t = oficial.tonalidad;
+    let semis = t ? ((pcTon(M.tonica) - pcTon(t.tonica)) % 12 + 12) % 12 : 0; if (semis > 6) semis -= 12;
+    const seg0 = Math.max(0, segDeTick(desde - tpc())), en = c.currentTime + 0.25;   // un compás antes, para entrar
+    await grab.tocar(seg0, semis, 1, null, { en });
+    if (repro !== yo) { grab.detener(); return; }
+    const sal = c.createGain(); sal.connect(c.destination);
+    salida = sal;
+    const aT = x => en + (x - seg0);
+    for (const n of M.notas) if (n.t >= desde) { const a = segDeTick(n.t); sonarNota(n, aT(a), (segDeTick(n.t + n.d) - a) * 0.95); }
+    salida = null;
+    const ultimo = Math.max(...M.notas.map(n => n.t + n.d));
+    Object.assign(yo, { cargando: false, salida: sal, timer: setTimeout(detenerRepro, (aT(segDeTick(ultimo)) - c.currentTime + 0.6) * 1000) });
+    const cuadro = () => {
+        if (repro !== yo) return;
+        const s = grab.oido();
+        if (s !== null) { const tk = tickDeSeg(s); pintarSonando(M.notas.findIndex(n => tk >= n.t && tk < n.t + n.d)); }
+        yo.raf = requestAnimationFrame(cuadro);
+    };
+    cuadro();
+    UnSonido.suena('melodia', true);
+}
 function escuchar() {
     if (repro) { detenerRepro(); return; }
     if (!M.notas.length) return;
+    if (conGrabacion()) { escucharConGrabacion(); return; }
     const c = audio();
     // Desde el compás elegido (clic en el compás o en una nota); si no hay, desde el comienzo
     const desde = compasSel !== null ? compasSel * tpc() : 0;
@@ -587,7 +647,9 @@ function htmlCompases(desde, hasta) {
     for (let c = desde; c < hasta; c++) {
         const pt = (M.secciones || []).find(x => x.compas === c + 1);
         const et = s => String(s).replace(/[<&"]/g, ch => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[ch]);
-        h += `<div class="compas${c === compasSel ? ' sel' : ''}${pt ? ' parte-ini' : ''}" data-c="${c}" style="left:${c * tpc() * PX}px;width:${tpc() * PX}px"><span class="num">${c + 1}</span>`
+        const sf = M.inicio !== null ? seccionesCancion().find(x => x.compas === M.inicio + c) : null;   // LQ
+        h += `<div class="compas${c === compasSel ? ' sel' : ''}${pt ? ' parte-ini' : ''}${sf ? ' secf-ini' : ''}" data-c="${c}" style="left:${c * tpc() * PX}px;width:${tpc() * PX}px"${M.inicio !== null ? ` title="Compás ${M.inicio + c} de la canción"` : ''}><span class="num">${c + 1}</span>`
+            + (sf ? `<span class="secf" title="Sección de la Ficha de la canción (compás ${sf.compas})">📋 ${et(sf.nombre)}</span>` : '')
             + (pt ? `<span class="parte" title="Parte: clic para cambiar el nombre o quitarla">🧩 ${et(pt.nombre)}</span>` : `<span class="parte-mas" title="Empieza aquí una parte">＋ parte</span>`) + `</div>`;
         for (let p = M.pulso; p < M.compas - 1e-9; p += M.pulso) h += `<div class="pulso" style="left:${(c * tpc() + p * 4) * PX}px"></div>`;
     }
@@ -771,6 +833,7 @@ document.getElementById('largo').addEventListener('change', e => {
 function pintarTodo() {
     pintarLargo();
     pintarDif();
+    pintarInicio();
     pintarBloques();
     pintarPartitura();
     pintarBotones();
@@ -1021,6 +1084,26 @@ function pintarDif() {
     dt.textContent = difT ? `≠ canción: ${TempoMapa.nombreTonalidad(t)}` : '';
     dt.title = difT ? `La canción está en ${TempoMapa.nombreTonalidad(t)} (su Ficha). Toca para usarla: la melodía se mueve con ella.` : '';
 }
+// 📋 Las secciones de la Ficha con su compás (LQ), y el lugar de la melodía en la canción
+const seccionesCancion = () => (oficial?.secciones || []).filter(x => x.compas !== null && x.compas !== undefined);
+function pintarInicio() {
+    const inp = document.getElementById('inicio'), sel = document.getElementById('inicio-sec'), S = seccionesCancion();
+    if (document.activeElement !== inp) inp.value = M.inicio ?? '';
+    const et = t => String(t).replace(/[<&"]/g, ch => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[ch]);
+    sel.innerHTML = `<option value="">${S.length ? 'o elige una sección…' : 'La Ficha no tiene secciones'}</option>`
+        + S.map(x => `<option value="${x.compas}">${et(x.nombre)} · c. ${x.compas}</option>`).join('');
+    sel.value = S.some(x => x.compas === M.inicio) ? String(M.inicio) : '';
+    sel.disabled = !S.length;
+    const b = document.getElementById('b-escuchar');
+    b.title = conGrabacion() ? 'Escuchar con la grabación de la canción, en su lugar (desde el compás elegido)' : M.inicio === null && audioUrl ? 'Escuchar (para oírla con la grabación: ② En la canción, empieza en el compás)' : 'Escuchar';
+}
+function ponerInicio(v) {
+    const n = String(v).trim() === '' ? null : Math.round(+v);
+    M.inicio = Number.isFinite(n) ? Math.max(-8, n) : null;
+    detenerRepro(); huboCambio(); pintarTodo();
+}
+document.getElementById('inicio').addEventListener('change', e => ponerInicio(e.target.value));
+document.getElementById('inicio-sec').addEventListener('change', e => { e.target.blur(); if (e.target.value) ponerInicio(e.target.value); });
 // Lo oficial sobre la melodía: tonalidad y compás siempre; el tempo solo al crearla (se practica más lento a propósito)
 function usarOficial({ tempo = false } = {}) {
     if (!oficial) return;
@@ -1045,7 +1128,7 @@ try {
     new BroadcastChannel('profe-tempo').onmessage = async e => {
         if (e.data?.tipo !== 'tempo-guardado' || e.data.cancion !== cancionId) return;
         oficial = await TempoMapa.cargarFicha(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`, cancionId);
-        pintarDif();
+        pintarTodo();
     };
 } catch (_) {}
 function llenarTonicas() {
@@ -1217,6 +1300,7 @@ function contenidoActual() {
         ...(M.secciones?.length ? { secciones: M.secciones.map(({ id, nombre, compas }) => ({ id, nombre, compas })) } : {}),
         ...(M.llegada && Object.keys(M.llegada).length ? { llegada: M.llegada } : {}),
         ...(M.iguales && Object.keys(M.iguales).length ? { iguales: M.iguales } : {}),
+        ...(M.inicio !== null ? { inicio: M.inicio } : {}),   // LQ: compás de la canción donde empieza
         ...(M.de ? { de: M.de } : {}) });   // JV: variante de otra melodía de la canción
 }
 let etiquetaBase = '';
@@ -1240,6 +1324,7 @@ function cargarContenido(txt) {
     M.llegada = j.llegada || null;   // 🔚 nota de llegada por sección (IC): la anota el Metalófono; aquí solo se conserva
     M.iguales = j.iguales || null;   // ＝ partes iguales (IG): ídem
     M.de = j.de || null;             // JV: de qué melodía es variante
+    M.inicio = Number.isFinite(j.inicio) ? j.inicio : null;   // LQ
     ordenar();
 }
 function aplicarControles() {
@@ -1302,6 +1387,7 @@ async function subirMidi(id) {
 async function subirJson(id, etiqueta) {
     const datos = { v: 1, cancion: cancionNombre, etiqueta, tempo: M.tempo, compas: M.compas, pulso: M.pulso, cifra: M.cifra, tonalidad: nombreTonalidad(),
         instrumentos: M.instrumentos, mano: M.mano, compases: totalCompases(),
+        ...(M.inicio !== null ? { inicio: M.inicio } : {}),   // LQ: el arreglo la reparte por sección
         secciones: (M.secciones || []).map(({ id, nombre, compas }) => ({ id, nombre, compas })),   // 🧩 partes (IL): las lee el Metalófono
         ...(M.llegada && Object.keys(M.llegada).length ? { llegada: M.llegada } : {}),   // IN: el estudiante también las usa
         ...(M.iguales && Object.keys(M.iguales).length ? { iguales: M.iguales } : {}),
@@ -1443,8 +1529,12 @@ async function iniciar() {
         if (sb && cancionId) {
             const { data } = await sb.from('repertorio_canciones').select('nombre').eq('id', cancionId).single();
             cancionNombre = data?.nombre || '';
-            const { data: audios } = await sb.from('repertorio_assets').select('id').eq('cancion_id', cancionId).eq('tipo', 'audio').limit(1);
+            const { data: audios } = await sb.from('repertorio_assets').select('rol, storage_path, orden').eq('cancion_id', cancionId).eq('tipo', 'audio');
             document.getElementById('b-cancion').classList.toggle('on', !!audios?.length);
+            // La grabación para ▶ (LQ): la misma elección que el Entrenador y el Arreglo (Melodía; si no hay, el Karaoke)
+            const aud = (audios || []).filter(a => a.storage_path).sort((a, b) => (a.orden || 0) - (b.orden || 0));
+            const g = aud.find(a => a.rol === 'melodia') || aud.find(a => a.rol !== 'karaoke' && a.rol !== 'segunda') || aud.find(a => a.rol === 'karaoke');
+            audioUrl = g ? `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${g.storage_path}` : null;
             oficial = await TempoMapa.cargarFicha(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`, cancionId);
         }
     } catch (err) { toast('No se pudo cargar: ' + (err.message || err)); }
@@ -1475,7 +1565,8 @@ window.anotarContexto = () => {
     const p = [`melodía "${(document.getElementById('etiqueta')?.value || '').trim() || 'sin nombre'}" de "${cancionNombre || '?'}"`];
     p.push(`paso ${paso}`, `${M.tonica} ${M.modo}`, M.cifra, `${M.tempo} bpm`);
     if (rec) p.push('grabando el ritmo');
-    if (repro) p.push('sonando');
+    if (repro) p.push(repro.grab ? 'sonando con la grabación' : 'sonando');
+    if (M.inicio !== null) p.push(`empieza en el compás ${M.inicio} de la canción`);
     if (M.notas[cursor]) p.push(`cursor en la nota ${cursor + 1} de ${M.notas.length}`);
     if (compasSel !== null) p.push(`compás ${compasSel + 1} elegido`);
     if (assetId) p.push(`[recurso ${assetId}]`);

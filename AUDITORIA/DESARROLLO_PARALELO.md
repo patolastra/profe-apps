@@ -11833,3 +11833,29 @@ a HV/HW.*
   "Parte libre" queda en Sin sección y ligada a Coda pasa a ser la Coda. Sin guardar nada en la base.
 - **Sigue (etapa 2, falta aprobar):** la Melodía por las secciones y con la grabación; el arreglo reparte las
   secciones de la Armonía y la Melodía a sus instrumentos solo (hoy se eligen a mano por secuencia).
+
+### LQ. Etapa 2: la Melodía ligada a la canción y el arreglo que reparte solo — HECHO (2026-12-11)
+- **Necesidad (PO):** sigue LP: la Melodía también debe seguir la estructura y sonar con la grabación, y el arreglo
+  debe repartir Armonía y Melodía a sus instrumentos.
+- **Decisión del PO (11/12):** (1) la Melodía se sigue grabando de corrido y se liga **desde un compás de la canción**
+  ("empieza en el compás 49"); sobre sus compases se ven las secciones de la Ficha y ▶ suena con la grabación;
+  (2) el arreglo reparte **solo, sin pisar** lo elegido a mano (al agregar un instrumento o elegir la Armonía o la
+  Melodía); (3) qué toca cada uno: 🎵 Metalófono, por ahora siempre melodía · 🎹 Piano, acordes y melodía (mano
+  derecha donde la haya) · 🎸 Guitarra y 🪕 Ukelele, acordes (la melodía, a mano por sección) · 🎸 Bajo, hoy la
+  fundamental con un patrón; **deuda:** una "Línea de bajo" propia como material de la canción (Notion) · Flauta, no
+  todavía · 🪘 Cajón, aparte (sus ritmos).
+- **Alcance:** `MELODIA/index.html` (`inicio`: contenido y `melodia/<id>.json`; secciones de la Ficha sobre los
+  compases; ▶ con la grabación) y `ARREGLO/index.html` (repartir por sección de la Ficha).
+- **Hecho:** Melodía: paso ② "📋 En la canción, empieza en el compás" (número o una sección de la Ficha); con él,
+  cada sección de la Ficha se ve sobre su compás (📋 Coro…) y ▶ Escuchar suena con la grabación desde un compás antes,
+  cada nota en su lugar del mapa de tempo, en el tono de la melodía. `inicio` va en el contenido y en
+  `melodia/<id>.json`. Arreglo: `repartir()` llena solo lo vacío de cada sección de la Ficha que suena: 🎹 Piano, la
+  secuencia de su parte de la Armonía (se crea si falta) y la melodía ligada en la mano derecha (`melodia`, `melDesde`);
+  🎵 Metalófono, la melodía ligada desde su compás; 🎸 Guitarra, 🪕 Ukelele y 🎸 Bajo, los acordes con su patrón. Se
+  reparte al agregar un instrumento en el Mapa (no el cajón), al elegir la Armonía, al copiar al piano una melodía
+  ligada y en un arreglo nuevo (toma la primera Armonía por secciones).
+- **Prueba:** local, Go Away, sin guardar: melodía ligada al c. 49 → 📋 Coro y 📋 Parte C sobre sus compases; ▶ con
+  la grabación en sincronía (segundo 107,3 = la nota que se resalta). Arreglo nuevo con una Armonía de prueba (Coro,
+  Coda) y la melodía ligada: Mapa → Piano: Coro + Melodía, Coda; Metalófono: Coro desde c. 1, Parte C desde c. 9;
+  Guitarra y Bajo: acordes en Coro y Coda; repartir de nuevo no cambia nada.
+- **Deuda (Notion):** "Arreglo: Línea de bajo propia como material de la canción".

@@ -1229,6 +1229,12 @@ $('b-copiar-mel').onclick = async () => {
         const j = await r.json();
         A.melodia = { origen: id, etiqueta: j.etiqueta || melodias.find(m => m.id === id)?.etiqueta || '', tonalidad: j.tonalidad || '', mano: j.mano || 'der',
             notas: (j.notas || []).map(n => ({ t: n.t, d: n.d, m: n.m, nombre: n.nombre, ...(n.dig?.piano || n.dig?.melodica ? { dedo: n.dig.piano || n.dig.melodica } : {}) })) };
+        if (modoFicha() && Number.isFinite(j.inicio)) {   // LQ: ligada a la canción → en las secciones donde suena
+            melsJson[id] = j;
+            toast('Melodía copiada al arreglo'); pintarTodo();
+            repartir(['piano'], { melPiano: true });
+            return;
+        }
         if (!A.secciones.some(s => s.melodia) && A.secciones.length === 0) {
             A.secciones.push({ id: genId(), nombre: A.melodia.etiqueta || 'Melodía', acordes: '', melodia: true, melDesde: 1 });
         }
@@ -1765,6 +1771,15 @@ async function alAbrir() {
     if (c.length) { toast('Se trajeron los cambios ' + c.join(' y ')); pintarTodo(); }
     if (!armonias.length) await leerArmonias();   // JT
     pintarSecciones();
+    // LQ: un arreglo nuevo y vacío parte con la Armonía de la canción por secciones (la primera) y lo reparte al piano
+    if (!assetId && !A.secciones.length && !A.armonia?.origen && modoFicha()) {
+        const arm = armonias.find(a => a.d.partes.some(p => p.seccion && String(p.acordes || '').trim()));
+        if (arm) {
+            A.armonia = { origen: arm.id, etiqueta: arm.etiqueta, tonica: arm.d.tonica, modo: arm.d.modo };
+            pintarArmonia();
+            await repartir(['piano']);
+        }
+    }
 }
 // 🎶 Elegir otra Armonía de la canción: cada secuencia toma su parte (por la misma parte o por el nombre)
 $('arm-sel').onchange = e => {
@@ -1778,6 +1793,7 @@ $('arm-sel').onchange = e => {
         if (p) { s.parte = p.id; s.acordes = transportar(p.acordes, semisArm(arm), A.tonica, A.modo); }
     });
     completarVoicings(); pintarTodo(); cambio();
+    repartir(['piano', ...Object.keys(A.cuerdas || {})]);   // LQ: lo vacío, por secciones
 };
 // ＋ Variante: una Armonía nueva de la canción a partir de la actual (se crea al guardar el arreglo)
 $('arm-nueva').onclick = e => {
@@ -2527,6 +2543,104 @@ $('cu-todas').addEventListener('click', e => {
     });
     pintarCuerdas(); cambio();
 });
+// ══ Repartir solo (deuda LQ) ═══════════════════════════════════════════════════════════════
+// El arreglo reparte la 🎶 Armonía (sus partes ligadas a las secciones de la Ficha, LP) y la ♬ Melodía ligada a la
+// canción (la que dice en qué compás empieza, `inicio`) a sus instrumentos, sección por sección, solo donde aún no hay
+// nada: nunca pisa lo elegido a mano. 🎹 Piano: acordes y la melodía en la mano derecha donde la haya · 🎵 Metalófono:
+// la melodía · 🎸 Guitarra, 🪕 Ukelele y 🎸 Bajo: los acordes (la melodía, a mano). El 🪘 Cajón va aparte (sus ritmos).
+// Se reparte al agregar un instrumento en el Mapa, al elegir la Armonía o la melodía del piano y en un arreglo nuevo.
+const secBase = t => normSec(String(t || '').replace(/\s+\d+$/, ''));
+const melsJson = {};   // id → melodia/<id>.json (o null)
+async function jsonMelodia(id) {
+    if (!(id in melsJson)) melsJson[id] = await fetch(publica(`melodia/${id}.json`) + '?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).catch(() => null);
+    return melsJson[id];
+}
+// La melodía ligada a la canción: la del piano si lo está; si no, la primera de la canción que lo esté
+async function melodiaLigada() {
+    for (const id of [...new Set([A.melodia?.origen, ...melodias.map(m => m.id)].filter(Boolean))]) {
+        const j = await jsonMelodia(id);
+        if (j && Number.isFinite(j.inicio)) return { id, j };
+    }
+    return null;
+}
+// Compás de la melodía (desde 1) que suena al comienzo de la sección x, si la melodía tiene notas en esa sección
+function desdeMelodia(j, x) {
+    const Q = (j.compas || A.compas) * 4, d = x.compas - j.inicio + 1;
+    if (d < 1) return null;                    // la sección empieza antes que la melodía: a mano
+    const a = (d - 1) * Q, b = a + x.largo * Q;
+    return (j.notas || []).some(n => n.t + n.d > a && n.t < b) ? d : null;
+}
+const suenaItem = (x, C) => { const q = compasesQueSuenan(x, C); return x.incluida && (!q || q.length); };
+// La secuencia que toca la parte de la Armonía ligada a la sección x (se crea si falta)
+function secuenciaArmonia(x) {
+    const arm = armActual(); if (!arm) return null;
+    const p = arm.d.partes.find(q => q.seccion && secBase(q.seccion) === secBase(x.nombre) && String(q.acordes || '').trim());
+    if (!p) return null;
+    let sq = A.secciones.find(s => s.parte === p.id);
+    if (!sq) { sq = { id: genId(), nombre: p.nombre || x.nombre, acordes: transportar(p.acordes, semisArm(arm), A.tonica, A.modo), parte: p.id, melodia: false, melDesde: 1 }; A.secciones.push(sq); }
+    return sq;
+}
+async function repartir(insts, { melPiano = false } = {}) {
+    if (!modoFicha()) return 0;
+    const C = cortesArreglo(), hechos = new Set();
+    const lig = (insts.includes('metal') || insts.includes('piano')) ? await melodiaLigada() : null;
+    // 🎹 Piano: cada sección vacía toma la secuencia de su parte de la Armonía
+    if (insts.includes('piano')) {
+        fijarEstructura();
+        let its = itemsEstructura();
+        its.forEach((x, i) => {
+            if (!suenaItem(x, C) || x.sec) return;
+            const sq = secuenciaArmonia(x); if (!sq) return;
+            A.estructura[i].sec = sq.id; hechos.add('piano');
+        });
+        // La melodía en la mano derecha: la ligada, si el piano aún no tiene una
+        if (lig && !A.melodia) {
+            const j = lig.j;
+            A.melodia = { origen: lig.id, etiqueta: j.etiqueta || melodias.find(m => m.id === lig.id)?.etiqueta || '', tonalidad: j.tonalidad || '', mano: j.mano || 'der',
+                notas: (j.notas || []).map(n => ({ t: n.t, d: n.d, m: n.m, nombre: n.nombre, ...(n.dig?.piano || n.dig?.melodica ? { dedo: n.dig.piano || n.dig.melodica } : {}) })) };
+            melPiano = true;
+        }
+        if (melPiano && lig && A.melodia?.origen === lig.id) {
+            its = itemsEstructura();
+            A.secciones.forEach(sq => {
+                if (sq.melodia) return;
+                const x = its.find(y => y.sec === sq.id && suenaItem(y, C)); if (!x) return;
+                const d = desdeMelodia(lig.j, x); if (!d) return;
+                sq.melodia = true; sq.melDesde = d; hechos.add('piano');
+            });
+        }
+        completarVoicings();
+    }
+    // 🎵 Metalófono: la melodía ligada, desde su compás que cae en cada sección
+    if (insts.includes('metal') && lig) {
+        let mel = null;
+        for (const x of itemsEstructura()) {
+            if (!suenaItem(x, C) || A.metal?.sec?.[claveItem(x)]) continue;
+            const d = desdeMelodia(lig.j, x); if (!d) continue;
+            if (!mel) { try { mel = A.metal?.mels?.[lig.id] || await leerMelodia(lig.id); } catch (_) { break; } }
+            A.metal = A.metal || { mels: {}, sec: {} }; A.metal.mels = A.metal.mels || {}; A.metal.sec = A.metal.sec || {};
+            A.metal.mels[lig.id] = mel; A.metal.sec[claveItem(x)] = { mel: lig.id, desde: d }; hechos.add('metal');
+        }
+    }
+    // 🎸 Cuerdas: los acordes de la secuencia de cada sección (o de su parte de la Armonía)
+    insts.filter(esCuerda).forEach(inst => {
+        fijarEstructura();
+        const rasg = A.cuerdas?.[inst]?.rasgUltimo || patronInicial(inst);
+        itemsEstructura().forEach((x, i) => {
+            if (!suenaItem(x, C) || A.cuerdas?.[inst]?.sec?.[claveItem(x)]) return;
+            if (!x.sec) { const sq = secuenciaArmonia(x); if (!sq) return; A.estructura[i].sec = sq.id; }
+            ponerCuerda(inst, itemsEstructura()[i], { rasg }); hechos.add(inst);
+        });
+        completarVoicings();
+    });
+    if (hechos.size) {
+        pintarTodo(); cambio();
+        const N = { piano: '🎹 Piano', metal: 'Metalófono', ...CUERDAS };
+        toast(`Repartido a ${[...hechos].map(k => N[k]).join(', ')}: lo que estaba vacío, según la Armonía y la Melodía de la canción`);
+    }
+    return hechos.size;
+}
+
 // ══ Mapa instrumentos × secciones (deuda JU) ═══════════════════════════════════════════════
 // Solo para mirar el arreglo entero. Columnas = secciones de la versión (sin secciones en la Ficha: "Toda la canción");
 // filas = los instrumentos que el arreglo usa. Clic en una fila o casilla → la pantalla de ese instrumento.
@@ -2590,7 +2704,7 @@ function pintarMapa() {
 $('mapa').addEventListener('click', e => {
     const t = e.target.closest('[data-ir]'); if (!t) return;
     const k = t.dataset.ir, i = +(t.dataset.i ?? -1);
-    if (t.dataset.agregar) mapaAgregados.add(k);
+    if (t.dataset.agregar) { mapaAgregados.add(k); if (k !== 'cajon') repartir([k]); }   // LQ
     ponerInst(k);
     let foco = null;
     if (i >= 0 && k === 'cajon') foco = document.querySelector(`#cj-lista .cj-fila[data-i="${i}"]`);
