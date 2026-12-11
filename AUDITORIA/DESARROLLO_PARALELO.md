@@ -11797,3 +11797,14 @@ a HV/HW.*
   `apoderados.css?v=ln`; caché del celular v25.
 - **Prueba:** local, Dashboard 👪 Apoderados con los datos reales: Por citar · 1 con 🗄 Archivo a la derecha,
   ▸ En curso · 1; Archivo · 1 con la cita cerrada y ← Volver devuelve la lista.
+
+### LO. ✂ Adaptación elegida desde el Mapa del arreglo — HECHO (2026-12-11)
+- **Necesidad (PO):** con una canción con Ficha, estructura y adaptación lista, al empezar el arreglo no encontraba
+  cómo elegir la adaptación: el Mapa (lo primero que se abre) la muestra como rótulo fijo y el selector vive solo en
+  ⑤ Grabación de cada instrumento.
+- **Decisión del PO:** el rótulo ✂ del Mapa pasa a ser el selector (Canción completa + adaptaciones de la Ficha).
+- **Alcance:** solo `ARREGLO/index.html` (`pintarMapa`); usa el mismo dato `A.audio.adaptacion` que ⑤ Grabación.
+- **Hecho:** el rótulo ✂ del Mapa es una lista (Canción completa + adaptaciones con tramos omitidos); elegir una
+  actualiza ⑤ Grabación, la Estructura y las columnas del Mapa (✂ N de M compases). Sin adaptaciones queda el rótulo.
+- **Prueba:** local, arreglo nuevo de Estrechez de Corazón: elegir "Castigadas 2026" marca ✂ en Intro marcha y dos
+  secciones más y ⑤ Grabación queda con la misma adaptación (sin guardar en la base).
