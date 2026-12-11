@@ -11896,3 +11896,24 @@ a HV/HW.*
   cambia nada; solo con la Biblioteca a la vista lleva a la sesión del curso.
 - **Prueba:** local: Entrenador en "Estrechez de Corazón" (abierta desde la ficha) + aviso de clase en Séptimo → sigue
   en esa canción; con la Biblioteca a la vista, el mismo aviso abre la sesión "Séptimo 2026" (JE sigue igual).
+
+### LV. 🎼 Arreglo: el ritmo de acompañamiento por instrumento — HECHO (2026-12-11)
+- **Necesidad (🐞 Mejoras, 6acf0ae6):** el ritmo de la 🎶 Armonía lo toma solo el piano; el PO quiere decidirlo por
+  instrumento.
+- **Decisión del PO (11/12):** la Armonía queda como referencia ("el ritmo de la canción"); en el Arreglo cada
+  instrumento elige por sección: 🎶 Como la Armonía · un patrón listo · 🥁 Propio (la cuadrícula del piano). Al
+  repartir solo, parte con "Como la Armonía" si ella tiene ritmo; si no, con su patrón de siempre.
+- **Alcance:** `ARREGLO/index.html`, pestañas 🎸 Guitarra, 🪕 Ukelele y 🎸 Bajo (el piano ya lo tenía: 🥁 por
+  sección, y sin ritmo propio sigue a la Armonía). Guitarra y ukelele: cada golpe de la cuadrícula (filas Acordes y
+  Bajo) es un rasgueo, ↓ en el tiempo y ↑ entre tiempos. Bajo: la fila Bajo (si está vacía, la de Acordes) con la
+  fundamental de cada acorde. `A.cuerdas[inst].sec[k] = { rasg: 'arm' }` o `{ rasg: 'propio', ritmo }`. El Lector no
+  cambia: recibe los golpes ya armados.
+- **Lugares de uso:** vista previa del Lector en el Arreglo, archivo público `arreglo/<id>.json` (estudiante
+  `t/?r=&i=`), Mapa del Arreglo, chips del Plan (abren el Lector).
+- **Hecho:** el menú de cada sección suma 🎶 Como la Armonía (apagado si su parte no tiene ritmo) y 🥁 Propio… (abre
+  la cuadrícula; ✏️ la vuelve a abrir; "Usar el ritmo de la Armonía" la quita); debajo, la tira del ritmo. "Acordes",
+  "Acordes en todas" y el reparto solo parten con la Armonía si tiene ritmo. Cambiar la cifra acomoda los ritmos propios.
+  El Mapa muestra 🎶 Armonía / 🥁 Propio.
+- **Prueba:** local, Go Away, sin guardar: con un ritmo "Bajo + acorde" puesto a mano en el Coro de la Armonía, la
+  guitarra sigue la Armonía en el Coro (↓ en cada tiempo, cambio de acorde en el 3) y Pop en Parte C (sin ritmo); el bajo,
+  la fundamental en el 1 y al cambiar de acorde; Propio abre la cuadrícula y queda guardado en la sección.
