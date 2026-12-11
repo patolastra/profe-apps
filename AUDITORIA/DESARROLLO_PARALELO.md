@@ -11884,3 +11884,15 @@ a HV/HW.*
 - **Causa:** es el cuadro de "búsquedas anteriores" del navegador (el campo no lo apagaba).
 - **Alcance:** `REPERTORIO/index.html`: el buscador del catálogo con `autocomplete="off"`.
 - **Prueba:** local: el campo queda sin sugerencias del navegador y el filtro sigue igual ("from" → From the Start).
+
+### LU. 📚 Biblioteca: volver a la pestaña en clase no cambia la canción abierta — HECHO (2026-12-11)
+- **Necesidad (🐞 Mejoras, f7449dec):** en clase (Séptimo), con una canción abierta en el Entrenador y sonando, el PO
+  cambia de pestaña del Workspace, vuelve a la Biblioteca y la canción se detiene y salta a la primera de la sesión
+  del curso ("Si antes te hubiera conocido").
+- **Causa:** JE: un clic en la pestaña Biblioteca con una clase en curso lleva a la sesión del curso; solo se quedaba
+  quieto si el Entrenador ya estaba en esa misma sesión. Con la canción abierta de otra forma (desde la ficha), la
+  reemplazaba.
+- **Alcance:** `REPERTORIO/index.html`: si el Entrenador (o el Metalófono) ya está abierto, entrar a la pestaña no
+  cambia nada; solo con la Biblioteca a la vista lleva a la sesión del curso.
+- **Prueba:** local: Entrenador en "Estrechez de Corazón" (abierta desde la ficha) + aviso de clase en Séptimo → sigue
+  en esa canción; con la Biblioteca a la vista, el mismo aviso abre la sesión "Séptimo 2026" (JE sigue igual).
