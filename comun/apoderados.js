@@ -237,6 +237,23 @@
         caja.innerHTML = '';
         if (L.op.soloHoy) {
             citados.forEach(c => caja.appendChild(fila(L, c)));
+        } else if (L.archivo && !sinCerrar) {
+            // 🗄 Archivo (LH, LN): reemplaza la lista; ← Volver la trae de vuelta
+            const arch = [...archivo.values()].filter(c => !L.op.contextoId || c.contexto_id === L.op.contextoId)
+                .sort((a, b) => (a.cerrada_en || '') > (b.cerrada_en || '') ? -1 : 1);
+            const h = document.createElement('div');
+            h.className = 'ap-sec ap-sec-arch ap-sec-fila';
+            const tit = document.createElement('span');
+            tit.textContent = `🗄 Archivo${archivoCargado && arch.length ? ' · ' + arch.length : ''}`;
+            const volver = document.createElement('button');
+            volver.type = 'button';
+            volver.className = 'ap-btn ap-arch-btn';
+            volver.textContent = '← Volver';
+            volver.onclick = () => { L.archivo = false; pintar(L); };
+            h.append(tit, volver);
+            caja.appendChild(h);
+            if (!arch.length) { const v = document.createElement('div'); v.className = 'ap-vacio'; v.textContent = archivoCargado ? 'Sin citas cerradas.' : 'Cargando…'; caja.appendChild(v); }
+            arch.forEach(c => caja.appendChild(filaArchivo(L, c)));
         } else {
             if (L.form) caja.appendChild(formNueva(L));
             const sec = (titulo, arr, cls) => {
@@ -259,28 +276,25 @@
                 const h = document.createElement('button');
                 h.type = 'button';
                 h.className = 'ap-sec ap-sec-at';
-                h.textContent = `${L.abiertas ? '▾' : '▸'} Atendidas · ${atendidas.length}`;
+                h.textContent = `${L.abiertas ? '▾' : '▸'} En curso · ${atendidas.length}`;   // atendidas, aún sin cerrar (LN)
                 h.onclick = () => { L.abiertas = !L.abiertas; pintar(L); };
                 caja.appendChild(h);
                 if (L.abiertas) atendidas.forEach(c => caja.appendChild(fila(L, c)));
             }
-            if (!sinCerrar) {   // 🗄 Archivo (LH): las cerradas, se traen al abrirlo
-                const arch = [...archivo.values()].filter(c => !L.op.contextoId || c.contexto_id === L.op.contextoId)
-                    .sort((a, b) => (a.cerrada_en || '') > (b.cerrada_en || '') ? -1 : 1);
-                const h = document.createElement('button');
-                h.type = 'button';
-                h.className = 'ap-sec ap-sec-arch';
-                h.textContent = `${L.archivo ? '▾' : '▸'} 🗄 Archivo${archivoCargado && arch.length ? ' · ' + arch.length : ''}`;
-                h.onclick = async () => {
-                    L.archivo = !L.archivo;
-                    if (L.archivo) { try { await cargarArchivo(); } catch (_) { aviso('No se pudo abrir el Archivo. Revisa la conexión.'); } }
+            if (!sinCerrar) {   // 🗄 Archivo (LH): botón arriba, en la línea del primer grupo (LN); se trae al abrirlo
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'ap-btn ap-arch-btn';
+                b.textContent = '🗄 Archivo';
+                b.title = 'Las citas cerradas';
+                b.onclick = async () => {
+                    L.archivo = true; pintar(L);
+                    try { await cargarArchivo(); } catch (_) { aviso('No se pudo abrir el Archivo. Revisa la conexión.'); }
                     pintar(L);
                 };
-                caja.appendChild(h);
-                if (L.archivo) {
-                    if (!arch.length) { const v = document.createElement('div'); v.className = 'ap-vacio'; v.textContent = 'Sin citas cerradas.'; caja.appendChild(v); }
-                    arch.forEach(c => caja.appendChild(filaArchivo(L, c)));
-                }
+                const primera = caja.querySelector('div.ap-sec');
+                if (primera) { primera.classList.add('ap-sec-fila'); primera.appendChild(b); }
+                else { const t = document.createElement('div'); t.className = 'ap-sec ap-sec-fila'; t.appendChild(b); caja.insertBefore(t, caja.firstChild); }
             }
             if (!L.form && !L.op.sinBoton) {
                 const b = document.createElement('button');

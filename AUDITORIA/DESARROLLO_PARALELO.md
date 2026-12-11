@@ -11785,3 +11785,15 @@ a HV/HW.*
   caché del celular v24.
 - **Prueba:** local: en el Plan de Tercero del 30/11 las "A:" ya escritas salen en azul; un texto de prueba con O: /
   A: / párrafo se ve con cada uno en su estilo.
+- **Commit:** bc76abb (mejora 0636c084 borrada con el sí del PO).
+
+### LN. Apoderados: 🗄 Archivo arriba y "En curso" — HECHO (2026-12-02)
+- **Necesidad (PO, 🐞 0e95ca66, 3ed1307d, 61fa8dee, 0925da44):** "Atendidas" suena a cerradas; el Archivo al final de
+  la lista queda escondido.
+- **Decisión del PO:** "Atendidas" pasa a **"En curso"** (atendidas que aún no se cierran). Opción A: un botón
+  **🗄 Archivo** arriba, en la línea de "Por citar"; al tocarlo el Archivo reemplaza la lista, con **← Volver**.
+- **Hecho:** `comun/apoderados.js` (`pintar`: vista Archivo aparte; botón en la línea del primer grupo) +
+  `.css` (`.ap-sec-fila`, `.ap-arch-btn`). Llega al Dashboard, al Plan y al celular. `apoderados.js?v=ln`,
+  `apoderados.css?v=ln`; caché del celular v25.
+- **Prueba:** local, Dashboard 👪 Apoderados con los datos reales: Por citar · 1 con 🗄 Archivo a la derecha,
+  ▸ En curso · 1; Archivo · 1 con la cita cerrada y ← Volver devuelve la lista.
