@@ -11808,3 +11808,28 @@ a HV/HW.*
   actualiza ⑤ Grabación, la Estructura y las columnas del Mapa (✂ N de M compases). Sin adaptaciones queda el rótulo.
 - **Prueba:** local, arreglo nuevo de Estrechez de Corazón: elegir "Castigadas 2026" marca ✂ en Intro marcha y dos
   secciones más y ⑤ Grabación queda con la misma adaptación (sin guardar en la base).
+
+### LP. El Arreglo manda: Armonía por las secciones de la Ficha y ▶ con la grabación — HECHO etapa 1 (2026-12-11)
+- **Necesidad (PO):** en el Editor musical, el Arreglo debería ir primero y la Armonía y la Melodía seguir su
+  estructura: mostrarla de inmediato y, al dar ▶ a una parte, que suene la canción en su lugar exacto (mapa de
+  tempo), para revisar los acordes con la grabación. Además, que Armonía y Melodía sean materiales que el arreglo
+  reparte a sus instrumentos.
+- **Decisión del PO (preguntas del 11/12):** (1) la Armonía y la Melodía **siguen siendo de la canción** (diseño
+  JO): sus partes son las **secciones de la Ficha**, las mismas columnas del arreglo, y varios arreglos las comparten;
+  (2) una sección que se repite se escribe **una vez por nombre** (Estrofa 1 y Estrofa 2 → "Estrofa"; ▶ toca la
+  primera vez, se puede elegir otra); (3) las partes que no son una sección se **ligan a una**; mientras no, quedan
+  abajo "sin sección" y suenan sin grabación; (4) **etapas: primero la Armonía**, la Melodía después.
+- **Alcance etapa 1:** `EDITOR/index.html` (pestaña 🎼 Arreglo primero) y `ARMONIA/index.html` (partes por sección,
+  `partes[].seccion`; ▶ con la Melodía de la canción en su compás, en el tono de la Armonía, con `GrabacionTono`).
+  Los arreglos no cambian (siguen eligiendo partes por id).
+- **Hecho (etapa 1):** Editor musical: pestañas 🎼 Arreglo · 🎶 Armonía · ♬ Melodía, abre en el Arreglo. Armonía: las
+  secciones de la Ficha aparecen solas en el orden de la canción (vacías hasta escribirlas; no se guardan vacías);
+  una parte guardada se liga sola si su nombre es el de una sección; "＋ Una por sección de la Ficha" se quitó; las
+  demás van abajo en **Sin sección**, con "Ligar a una sección…"; cada sección avisa si tiene otro número de compases
+  que en la canción y, si se repite, elige qué vez suena (1ª vez · c. 39…). ▶ de una sección: la grabación (Melodía o
+  Karaoke) un compás antes y los acordes en cada compás según el mapa de tempo, en el tono de la Armonía.
+- **Prueba:** local, Go Away (Ficha: Coro c. 49, Parte C, Coro final, Coda): las 4 secciones salen solas; ▶ del Coro:
+  la grabación suena desde c. 48 y el compás marcado calza con lo que suena (segundo 106,5 = compás 2 del Coro); una
+  "Parte libre" queda en Sin sección y ligada a Coda pasa a ser la Coda. Sin guardar nada en la base.
+- **Sigue (etapa 2, falta aprobar):** la Melodía por las secciones y con la grabación; el arreglo reparte las
+  secciones de la Armonía y la Melodía a sus instrumentos solo (hoy se eligen a mano por secuencia).
