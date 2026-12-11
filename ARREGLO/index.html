@@ -1583,6 +1583,33 @@ async function leerArmonias() {
     pintarArmonia();
 }
 const armActual = () => armonias.find(x => x.id === A.armonia?.origen) || null;
+// Las Melodías y Armonías de la canción, releídas al entrar al Arreglo y al abrir una de sus listas (LW): si un aviso
+// de AlDia se perdió, lo nuevo (o lo renombrado, o lo borrado) igual aparece. Repinta solo si algo cambió.
+let listasT = 0;
+async function refrescarListas() {
+    if (!sb || !cancionId || REHACER || Date.now() - listasT < 1500) return;
+    listasT = Date.now();
+    try {
+        const { data, error } = await sb.from('repertorio_assets').select('id, tipo, rol, etiqueta, tonalidad, orden, created_at')
+            .eq('cancion_id', cancionId).eq('tipo', 'melodia');
+        if (error) return;
+        const firma = L => JSON.stringify(L.map(m => [m.id, m.etiqueta || '', m.tonalidad || '']));
+        const nuevas = (data || []).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.created_at || '').localeCompare(String(b.created_at || '')));
+        const armAntes = JSON.stringify(armonias.map(x => [x.id, x.etiqueta]));
+        if (firma(nuevas) !== firma(melodias)) {
+            const sel = $('mel-elegir').value;
+            melodias = nuevas;
+            pintarTodo(); pintarCuerdas();
+            if (melodias.some(m => m.id === sel)) $('mel-elegir').value = sel;
+        }
+        await leerArmonias();
+        if (JSON.stringify(armonias.map(x => [x.id, x.etiqueta])) !== armAntes) pintarTodo();
+    } catch (_) {}
+}
+window.addEventListener('focus', refrescarListas);
+document.addEventListener('mousedown', e => { if (e.target.closest?.('#mel-elegir, #arm-sel, [data-mt-sel], [data-cu-mel], [data-cu-que]')) refrescarListas(); }, true);
+// El Editor musical avisa cuando esta pestaña se muestra
+window.addEventListener('message', e => { if (e.source === window.parent && e.data?.tipo === 'editor-visible') refrescarListas(); });
 // 🥁 Ritmo de la 🎶 Armonía (KA): el de la parte que toca la secuencia, o el propio de su compás ci (desde 0).
 // Se lleva a la cifra del arreglo; null si la parte no tiene.
 const ritArmCache = new Map();

@@ -11917,3 +11917,16 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: con un ritmo "Bajo + acorde" puesto a mano en el Coro de la Armonía, la
   guitarra sigue la Armonía en el Coro (↓ en cada tiempo, cambio de acorde en el 3) y Pop en Parte C (sin ritmo); el bajo,
   la fundamental en el 1 y al cambiar de acorde; Propio abre la cuadrícula y queda guardado en la sección.
+
+### LW. 🎼 Arreglo: las Melodías y Armonías nuevas aparecen solas — HECHO (2026-12-11)
+- **Necesidad (🐞 Mejoras, ff7ff9d5):** el PO guardó una melodía nueva de Go Away ("Comping cuasi5tas guit") y, un
+  minuto después, no estaba en la lista Melodía del piano del Arreglo abierto en el Editor musical.
+- **Auditoría:** el Arreglo ya escucha el aviso de una melodía o armonía nueva (AlDia, por el canal del equipo y por
+  Supabase); probado local con los dos caminos, la lista se pone al día. No se pudo reproducir la falla: un aviso
+  perdido deja la lista vieja hasta recargar.
+- **Alcance:** `ARREGLO/index.html`: además del aviso, relee las melodías y armonías de la canción al entrar al
+  Arreglo (pestaña del Editor musical o foco de la ventana) y al abrir una de sus listas; repinta solo si cambió algo.
+  `EDITOR/index.html`: avisa al editor cuando su pestaña se muestra.
+- **Prueba:** local, Editor musical de Go Away: sacada de la lista "Comping cuasi5tas guit" (como si el aviso se hubiera
+  perdido), vuelve al pasar de ♬ Melodía a 🎼 Arreglo y también al abrir la lista Melodía del piano; el arreglo no queda
+  "Sin guardar".
