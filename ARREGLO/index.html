@@ -527,6 +527,24 @@ function secuencia() {
     for (const s of A.secciones) compasesDe(s).compases.forEach(c => out.push(...c));   // también las que aún no están en el orden
     return out.filter(n => n !== LIGA);
 }
+// MY: las posiciones van por el nombre del acorde; si solo cambia cómo se escribe (Gb → F#, suena igual), la posición
+// elegida pasa al nombre nuevo. forzar: manda la del nombre anterior aunque el nuevo ya tenga una; si no, solo cuando al
+// nuevo le falta o la suya es la automática, sin tocar a mano (arreglos que la perdieron al pasar de Re♭ a Do♯).
+function sonidoAcorde(n) { const a = leerAcorde(n); return a ? a.pcs.join() + '|' + (a.bajo ?? '') : null; }
+function pasarPosiciones(forzar = false) {
+    const usados = [...new Set(secuencia())], auto = {};
+    let previo = null, n = 0;
+    for (const x of secuencia()) { if (!auto[x]) auto[x] = voicingAuto(x, previo); if (auto[x]) previo = auto[x].m; }
+    const pasar = (mapa, nombres, puede) => nombres.forEach(x => {
+        const k = sonidoAcorde(x); if (!k) return;
+        const viejo = Object.keys(mapa).find(y => y !== x && !nombres.includes(y) && sonidoAcorde(y) === k); if (!viejo) return;
+        if (!mapa[x] || forzar || puede(x)) { if (JSON.stringify(mapa[x]) !== JSON.stringify(mapa[viejo])) n++; mapa[x] = mapa[viejo]; }
+        delete mapa[viejo];
+    });
+    pasar(A.voicings, usados, x => !A.voicings[x].dedosDer && JSON.stringify([A.voicings[x].m, A.voicings[x].dedos]) === JSON.stringify([auto[x]?.m, auto[x]?.dedos]));
+    for (const [inst, cu] of Object.entries(A.cuerdas || {})) if (cu?.pos) pasar(cu.pos, usados.map(x => trAcorde(x, inst)), () => false);
+    return n;
+}
 function completarVoicings(todos = false) {
     if (todos) A.voicings = {};
     let previo = null;
@@ -1268,7 +1286,7 @@ function cambiarTonica(nueva) {
     const d = (pcDe(nueva) - pcDe(A.tonica) + 12) % 12;
     if (d || nueva !== A.tonica) A.secciones.forEach(x => { if ((x.acordes || '').trim()) x.acordes = transportar(x.acordes, d, nueva, A.modo, A.tonica); });
     A.tonica = nueva;
-    if (d) completarVoicings();
+    if (d || antesTon !== nueva) { pasarPosiciones(!d); completarVoicings(); }   // MY
     if (d || antesTon !== nueva) pintarSecciones();
 }
 // MV: la Ficha manda la tonalidad (MM); si cambia solo su escritura (Re♭ → Do♯, suena igual), el arreglo la sigue solo
@@ -1854,6 +1872,7 @@ async function sincronizarCopias() {
     if (!sb || A.fijo) return [];
     const cambios = [];
     seguirEscrituraFicha(cambios);  // MV
+    if (pasarPosiciones()) cambios.push('de las posiciones de los acordes');   // MY
     await seguirArmonia(cambios);   // JT
     if (A.melodia?.origen) {
         try {

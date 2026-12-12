@@ -12339,3 +12339,12 @@ a HV/HW.*
   el Lector lo dibuja (manda sobre el dedo de regla). Las Notas del acorde mantienen sus dedos fijos (1 y 3).
 - **Prueba:** local, Go Away, bajo, sin guardar: dedo 2 en la primera nota → `dedo: { "53:0:37": 2 }`, estado Sin
   guardar, y tras redibujarse la vista previa la nota sigue con el dedo 2.
+
+### MY. Las posiciones de los acordes se conservan al cambiar la escritura de la tonalidad — HECHO (2026-12-12)
+- **Necesidad (PO):** el piano de Go Away cambió las octavas que el PO eligió (Do1 La0 Fa0 Sol0). Causa: efecto de MV; las
+  posiciones se guardan por nombre del acorde y al pasar de Re♭ a Do♯ (Gb → F#) la app armó posiciones automáticas.
+- **Hecho:** ARREGLO, `pasarPosiciones`: si el acorde solo cambia de escritura, su posición y sus dedos pasan al nombre
+  nuevo (también la posición elegida en guitarra y ukelele, `cuerdas[inst].pos`). Al abrir, recupera las perdidas si la
+  nueva es la automática; una cambiada a mano no se toca. Un arreglo 📌 fijado no cambia.
+- **Prueba:** local, Go Away, sin guardar: el archivo del estudiante (piano en Do) da Do 48-52-55, Lam 45-48-52,
+  Fa 41-45-48, Sol 43-47-50; Do♯ → Re♭ → Do♯ conserva las mismas posiciones.
