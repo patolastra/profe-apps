@@ -1596,7 +1596,8 @@ let _lastAudioPerf      = 0;      // performance.now() en el último timeupdate 
 let tabAudioEl          = document.getElementById('tab-audio');
 // Cuerdas de un arreglo (deuda JX): ?vista=arreglo (Editor de arreglos) o ?r= (estudiante). Ver arrCargar.
 const ARR = { activo: /[?&](vista=arreglo|r=)/.test(location.search), vista: /[?&]vista=arreglo/.test(location.search),
-    datos: null, grab: null, gain: null, mudo: null, url: null, lista: false, tok: 0, semis: 0, saltos: null, corrigiendo: false };
+    datos: null, grab: null, gain: null, mudo: null, url: null, lista: false, tok: 0, semis: 0, saltos: null, corrigiendo: false,
+    sel: new Set() };   // LZ: claves de las notas seleccionadas en la vista previa
 let currentTabAssetId   = null;   // id del asset tab activo (para guardar sync)
 let currentTabCancionId = null;   // cancion_id del asset tab activo
 let syncCurrentTab      = 'grid'; // tab activa en modal de config
@@ -3647,6 +3648,12 @@ function drawPill(x, y, w, note, noteIdx = -1) {
 
     ctx.restore();
 
+    if (ARR.sel.size && note.xmlEl && ARR.sel.has(note.xmlEl.getAttribute('clave'))) {   // LZ: nota seleccionada
+        ctx.save();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+        roundRect(x - 4, y - NOTE_R - 4, w + 8, NOTE_R * 2 + 8, NOTE_R + 3);
+        ctx.stroke(); ctx.restore();
+    }
     if (editorMode && noteIdx === editorActiveIdx) {
         ctx.save();
         ctx.strokeStyle = '#fff';
@@ -8267,13 +8274,14 @@ function arrAsignarMelodia(d) {
         const oct = OCT[c.findIndex(v => v >= max * 0.9)];
         let prev = lo + (hi - lo) / 2;
         for (const n of todas) {
-            let ms = n.m + 12 * oct;
+            const o2 = oct + (+d.oct?.[n.k] || 0);   // LZ: octavas elegidas a mano para esa nota
+            let ms = n.m + 12 * o2;
             const elegida = d.nota?.[n.k];
             let L = arrLugares(ms, tun, lo, hi);
             if (!L.length) L = arrLugares(ms, tun);
             for (let k = 1; !L.length && k <= 3; k++) {   // fuera del instrumento: a la octava que cabe
-                ms = n.m + 12 * (oct + k); L = arrLugares(ms, tun);
-                if (!L.length) { ms = n.m + 12 * (oct - k); L = arrLugares(ms, tun); }
+                ms = n.m + 12 * (o2 + k); L = arrLugares(ms, tun);
+                if (!L.length) { ms = n.m + 12 * (o2 - k); L = arrLugares(ms, tun); }
             }
             if (!L.length) { delete n.f; continue; }
             const man = elegida && arrLugares(ms, tun, 0, 19).find(x => x.s === elegida - 1);
@@ -8357,8 +8365,94 @@ if (ARR.vista) canvas.addEventListener('click', e => {
         const dd = Math.hypot(cx - px, cy - py);
         if (dd < dist) { dist = dd; mejor = n; }
     }
-    if (mejor) abrirCuerdasNota(mejor, e.clientX, e.clientY); else cerrarPosiciones();
+    // LZ: clic selecciona, Ctrl + clic suma o quita; la ventana de las cuerdas va con doble clic
+    if (arrTrasRecuadro) { arrTrasRecuadro = false; return; }
+    cerrarPosiciones();
+    const cl = mejor?.xmlEl.getAttribute('clave');
+    if (e.ctrlKey || e.metaKey) { if (cl) { if (ARR.sel.has(cl)) ARR.sel.delete(cl); else ARR.sel.add(cl); } }
+    else { ARR.sel.clear(); if (cl) ARR.sel.add(cl); }
 });
+// La nota (con clave) bajo un punto de la pantalla, o null
+function arrNotaEn(clientX, clientY) {
+    const r = canvas.getBoundingClientRect();
+    const cx = (clientX - r.left) * (canvas.width / r.width), cy = (clientY - r.top) * (canvas.height / r.height);
+    let mejor = null, dist = Infinity;
+    for (const n of notes) {
+        if (n.esAcordeReal || !n.xmlEl?.getAttribute('clave')) continue;
+        const nw = n.durSec * n.zoom, { x: px, y: py } = project(getX(n.time) + nw / 2, START_Y + (n.string - 1) * STR_SPACING);
+        if (Math.abs(cx - px) > nw / 2 + 8 || Math.abs(cy - py) > STR_SPACING / 2) continue;
+        const dd = Math.hypot(cx - px, cy - py);
+        if (dd < dist) { dist = dd; mejor = n; }
+    }
+    return mejor;
+}
+if (ARR.vista) canvas.addEventListener('dblclick', e => {
+    if (selIn || selOut || cifradoMode) return;
+    const n = arrNotaEn(e.clientX, e.clientY);
+    if (n) abrirCuerdasNota(n, e.clientX, e.clientY);
+});
+// Arrastrar con el mouse: un recuadro que selecciona las notas que toca (Ctrl: las suma)
+let arrTrasRecuadro = false;
+if (ARR.vista) (() => {
+    let ini = null, caja = null;
+    canvas.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'touch' || e.button !== 0 || selIn || selOut || cifradoMode) return;
+        ini = { x: e.clientX, y: e.clientY, ctrl: e.ctrlKey || e.metaKey };
+    });
+    window.addEventListener('pointermove', e => {
+        if (!ini) return;
+        if (!caja) {
+            if (Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 6) return;
+            caja = document.createElement('div');
+            caja.style.cssText = 'position:fixed;z-index:50;border:2px dashed #fff;background:rgba(255,255,255,.12);pointer-events:none';
+            document.body.appendChild(caja);
+        }
+        const x1 = Math.min(ini.x, e.clientX), y1 = Math.min(ini.y, e.clientY);
+        Object.assign(caja.style, { left: x1 + 'px', top: y1 + 'px', width: Math.abs(e.clientX - ini.x) + 'px', height: Math.abs(e.clientY - ini.y) + 'px' });
+    });
+    window.addEventListener('pointerup', e => {
+        if (!ini) return;
+        const a = ini; ini = null;
+        if (!caja) return;
+        caja.remove(); caja = null; arrTrasRecuadro = true; setTimeout(() => { arrTrasRecuadro = false; }, 0);
+        const r = canvas.getBoundingClientRect(), k = canvas.width / r.width, kh = canvas.height / r.height;
+        const X1 = (Math.min(a.x, e.clientX) - r.left) * k, X2 = (Math.max(a.x, e.clientX) - r.left) * k;
+        const Y1 = (Math.min(a.y, e.clientY) - r.top) * kh, Y2 = (Math.max(a.y, e.clientY) - r.top) * kh;
+        if (!a.ctrl) ARR.sel.clear();
+        for (const n of notes) {
+            const cl = n.xmlEl?.getAttribute('clave'); if (n.esAcordeReal || !cl) continue;
+            const nw = n.durSec * n.zoom, { x: px, y: py } = project(getX(n.time) + nw / 2, START_Y + (n.string - 1) * STR_SPACING);
+            if (px + nw / 2 >= X1 && px - nw / 2 <= X2 && py + NOTE_R >= Y1 && py - NOTE_R <= Y2) ARR.sel.add(cl);
+        }
+    });
+})();
+// Ctrl + ↑ / ↓: la cuerda de arriba / abajo (como se ve); Ctrl + Shift + ↑ / ↓: una octava. Sin selección, nada (el capo).
+// Las notas que no pueden, se quedan. Se manda todo junto al Editor de arreglos ('arreglo-notas').
+if (ARR.vista) document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && ARR.sel.size) { ARR.sel.clear(); return; }
+    if (!ARR.sel.size || !(e.ctrlKey || e.metaKey) || (e.code !== 'ArrowUp' && e.code !== 'ArrowDown')) return;
+    if (e.target.closest?.('input, textarea, select')) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const tun = TUNING[currentInstrument] || TUNING.guitarra, arriba = e.code === 'ArrowUp', cambios = [];
+    const vistas = new Set();
+    for (const n of notes) {
+        const el = n.xmlEl, cl = el?.getAttribute('clave');
+        if (!cl || !ARR.sel.has(cl) || vistas.has(cl)) continue;
+        vistas.add(cl);
+        const ms = +el.getAttribute('m'), s0 = n.string - 1;
+        if (e.shiftKey) {
+            const ms2 = ms + (arriba ? 12 : -12), L = arrLugares(ms2, tun, 0, 19);
+            if (!L.length) continue;
+            cambios.push({ clave: cl, oct: (+ARR.datos?.oct?.[cl] || 0) + (arriba ? 1 : -1), cuerda: L.some(x => x.s === s0 && x.f <= 12) ? s0 + 1 : null });   // muy arriba en la misma cuerda: la elige la app
+        } else {
+            const o = arrLugares(ms, tun, 0, 19).find(x => x.s === s0 + (arriba ? -1 : 1));
+            if (o) cambios.push({ clave: cl, cuerda: o.s + 1 });
+        }
+    }
+    if (!cambios.length) return;
+    if (e.shiftKey) { ensureAudio(); const n0 = notes.find(n => n.xmlEl?.getAttribute('clave') === cambios[0].clave); if (n0) playNote(+n0.xmlEl.getAttribute('m') + (arriba ? 12 : -12) + capoFret, 0.8); }
+    window.parent.postMessage({ tipo: 'arreglo-notas', instrumento: currentInstrument, cambios }, '*');
+}, true);
 
 // ¿Ese pulso del mapa cae en lo omitido por la adaptación? (sus tramos van al 1 de los compases)
 function arrOmitido(m, i) {

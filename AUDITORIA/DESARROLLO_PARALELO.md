@@ -11966,3 +11966,23 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: Coro en Fundamental · corcheas → Re♭ 5ª cuerda traste 4, Si♭ 5ª traste 1,
   Sol♭ 6ª traste 2, todas amarillas (dedo 1); Quinta → la cuerda de al lado +2, celestes (dedo 3); Quintas → las dos
   juntas; Cada tiempo → negras; el bajo en corcheas; el Mapa dice "Fundamental · Corcheas".
+
+### LZ. 🎼 Arreglo: elegir cuerda y octava de las notas con el teclado, varias a la vez — HECHO (2026-12-11)
+- **Necesidad (PO, Go Away):** el bajo propone notas en cuerdas que el PO quiere cambiar; hoy es nota por nota con
+  clic y una ventanita. Quiere seleccionar (también varias) y mover con el teclado.
+- **Auditoría:** la vista previa del Lector ya permite cambiar la cuerda de una nota de melodía o bajo (clic → ventana,
+  `A.cuerdas[inst].nota[clave]`); no hay octava por nota ni selección. Ctrl + Shift + ↑ / ↓ es un atajo oculto del capo.
+  Con el mouse, arrastrar sobre la tablatura no hace nada (solo el dedo la desliza).
+- **Decisión del PO:** clic selecciona, Ctrl + clic suma o quita, arrastrar = recuadro, Esc deselecciona; la ventana
+  pasa al doble clic. Ctrl + ↑ / ↓ = cuerda de arriba / abajo tal como se ve (si no hay, esa nota no se mueve);
+  Ctrl + Shift + ↑ / ↓ = octava (si no cabe, nada); sin selección sigue el capo. Fuera: Notas del acorde (forma fija).
+- **Alcance:** `tabs/index.html` (selección, recuadro, atajos, octava por nota al ubicar) y `ARREGLO/index.html`
+  (guarda varias notas de una vez: `nota[clave]` cuerda y `oct[clave]` octavas; va en el archivo público).
+- **Lugares de uso:** vista previa del Lector en el Arreglo (bajo, melodías de guitarra y ukelele); lo guardado lo ven
+  el estudiante `t/?r=&i=` y la copia en la Pizarra (JY).
+- **Hecho:** selección con borde blanco; Ctrl + ↑ / ↓ manda todas las notas que pueden en un solo cambio
+  (`arreglo-notas`); la octava guarda `oct[clave]` y conserva la cuerda si queda hasta el traste 12 (si no, la elige la
+  app) y suena la nota nueva; Esc deselecciona; doble clic abre la ventana de siempre.
+- **Prueba:** local, Go Away, bajo del Coro en Acordes (sin guardar): clic + Ctrl + clic en dos notas, Ctrl + ↓ → las dos
+  a la cuerda de abajo (misma nota); Ctrl + Shift + ↑ → una octava arriba, capo sin cambio; recuadro → las 4 notas del
+  compás; Esc → ninguna; doble clic → "Do♯ · cambiar de cuerda".
