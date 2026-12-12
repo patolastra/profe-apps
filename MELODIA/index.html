@@ -121,6 +121,24 @@
     .compas.secf-ini { box-shadow: inset 2px 0 0 #22d3ee; }
     .compas .secf { position: absolute; top: 19px; left: 4px; height: 16px; line-height: 16px; padding: 0 7px; border-radius: 4px;
         background: #155e75; color: #cffafe; font-size: 11px; font-weight: 700; white-space: nowrap; pointer-events: none; z-index: 1; }
+    /* Sobre la canción (NI): controles, y la onda con las secciones alineada a los compases */
+    #sobre { display: none; height: 46px; flex: 0 0 auto; align-items: center; gap: 14px; padding: 0 12px; background: #131c2e; border-bottom: 1px solid var(--borde); }
+    #sobre.on { display: flex; }
+    #sel-donde { width: 210px; }
+    #sobre-c { display: flex; align-items: center; gap: 14px; flex: 1; visibility: hidden; }
+    #sobre-c.on { visibility: visible; }
+    #vel { width: 64px; text-align: center; font-variant-numeric: tabular-nums; }
+    #bucle { width: 170px; visibility: hidden; background: #0e7490; border-color: var(--acento); }
+    #sobre-c.on #bucle.on { visibility: visible; }
+    #mezcla { width: 120px; accent-color: var(--acento); }
+    #tira { display: none; height: 74px; flex: 0 0 auto; border-bottom: 1px solid var(--borde); background: #0b1222; }
+    #tira.on { display: flex; }
+    #tira-izq { flex: 0 0 var(--izq, 90px); border-right: 1px solid var(--borde); background: #131c2e; }
+    #tira-der { flex: 1; position: relative; overflow: hidden; cursor: pointer; touch-action: none; }
+    #tira-der canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+    #tira-linea, #linea { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--cursor); pointer-events: none; visibility: hidden; z-index: 3; }
+    .compas.antes { background: rgba(148,163,184,.07); }
+    .compas.en-bucle { background: rgba(34,211,238,.09); }
     #inicio { width: 64px; height: 32px; background: #0f172a; color: var(--texto); border: 1px solid #475569; border-radius: 7px; padding: 0 6px; }
     #inicio-sec { height: 32px; width: 190px; background: #0f172a; color: var(--texto); border: 1px solid #475569; border-radius: 7px; }
     #pop-parte { position: fixed; z-index: 30; background: #1e293b; border: 1px solid #7c3aed; border-radius: 9px; padding: 8px;
@@ -248,6 +266,17 @@
     </div>
 </div>
 
+<div id="sobre">
+    <select id="sel-donde" title="Sobre qué se escribe la melodía"></select>
+    <div id="sobre-c">
+        <div class="seg" id="seg-fuente"><button data-v="cancion" class="on" title="▶ suena con la grabación">Canción</button><button data-v="clic" title="▶ suena sin la grabación: la melodía contra el clic">Clic</button></div>
+        <div class="grupo"><span>Velocidad</span><button class="btn" id="vel-menos">−</button><button class="btn" id="vel" title="Volver a la velocidad normal">100 %</button><button class="btn" id="vel-mas">+</button></div>
+        <button class="btn" id="bucle" title="Dejar de repetir"></button>
+        <div class="sep"></div>
+        <div class="grupo"><span id="mezcla-izq" style="width:48px;text-align:right">Canción</span><input type="range" id="mezcla" min="0" max="100" step="5" value="50" title="Mezcla entre la canción (o el clic) y las notas"><span>Notas</span></div>
+    </div>
+</div>
+<div id="tira"><div id="tira-izq"></div><div id="tira-der"><canvas id="onda"></canvas><div id="tira-linea"></div></div></div>
 <div id="bloques-wrap">
     <div id="filas"></div>
     <div id="bloques"><div id="lienzo"></div></div>
@@ -270,7 +299,7 @@ const PARAMS = new URLSearchParams(location.search);
 const sb = (() => { try { return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON); } catch (_) { return null; } })();
 const BUCKET = 'repertorio-assets';
 
-const M = { tempo: 90, cifra: '4/4', compas: 4, pulso: 1, fig: 2, tonica: 'C', modo: 'mayor', notas: [], instrumentos: [], mano: 'der', secciones: [], inicio: null };
+const M = { tempo: 90, cifra: '4/4', compas: 4, pulso: 1, fig: 2, tonica: 'C', modo: 'mayor', notas: [], instrumentos: [], mano: 'der', secciones: [], inicio: null, adaptacion: null };
 // 🧩 Partes de la melodía (IL): M.secciones = [{ id, nombre, compas }] (compás desde 1), ordenadas; las usa el Metalófono
 // Cifras del sistema (deudas FN y FO, TempoMapa.cifraInfo): M.cifra ('6/8'…), M.compas = negras por compás y
 // M.pulso = negras por pulso contado (2/2: 2 · 6/8: 1,5 · 3/8: 0,5). M.tempo va siempre en negras por minuto y en
@@ -395,8 +424,9 @@ function detenerRepro() {
     if (!repro) return;
     clearTimeout(repro.timer); cancelAnimationFrame(repro.raf);
     if (repro.grab) grab?.detener();
-    try { repro.salida.gain.setValueAtTime(0, audio().currentTime); repro.salida.disconnect(); } catch (_) {}
-    repro = null;
+    for (const g of [repro.salida, repro.salidaClic]) try { g.gain.setValueAtTime(0, audio().currentTime); g.disconnect(); } catch (_) {}
+    if (repro.enl) UnSonido.suena('melodia', false);
+    repro = null; pintarLinea(null);
     pintarSonando(-1);
     pintarBotones();
 }
@@ -407,48 +437,338 @@ const mapaGrab = () => (oficial && !oficial.vacio ? oficial : null);
 const conGrabacion = () => M.inicio !== null && !!audioUrl && !!mapaGrab();
 const PC_LET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const pcTon = t => (PC_LET[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0) + 12) % 12;
+// ══ Sobre la canción (deuda NI) ════════════════════════════════════════════════════════════
+// La línea de la canción: los compases que suenan, pegados uno tras otro (la canción completa, o una ✂ adaptación de la
+// Ficha sin lo omitido). La melodía va adentro: sus ticks siguen partiendo en su compás 1 (M.inicio, compás de la canción)
+// y los compases de la línea que van antes tienen ticks negativos. En pantalla todo se corre pre() compases.
+const adaptActual = () => (M.adaptacion && mapaGrab()?.adaptacion(M.adaptacion)) || null;
+const omitidos = () => adaptActual()?.omitir || [];
+let lineaMemo = null;
+function linea() {
+    const m = mapaGrab(), ad = adaptActual(), dur = grab?.duracion || Infinity, ini = ad ? 0 : Math.min(1, M.inicio ?? 1);
+    if (lineaMemo && lineaMemo.m === m && lineaMemo.ad === ad && lineaMemo.dur === dur && lineaMemo.ini === ini) return lineaMemo;
+    const L = [], om = ad?.omitir || [], c0 = m.compasDePulso(-m.compas1).compas;
+    for (let c = ad ? c0 : Math.min(c0, ini), fin = m.compasFin(); c < fin; c++) {
+        const x = m.segDePulso(m.pulsoDeCompas(c)), y = m.segDePulso(m.pulsoDeCompas(c + 1)), med = (x + y) / 2;
+        if (x > dur - 0.2 || om.some(t => med >= t.desde && med < t.hasta)) continue;
+        L.push(c);
+    }
+    if (!L.length) L.push(1);
+    // Las secciones de la Ficha sobre esos compases, en grupos seguidos
+    const grupos = [], segDe = c => m.segDePulso(m.pulsoDeCompas(c));
+    L.forEach((c, i) => {
+        const sec = m.seccionEnSeg(segDe(c) + 0.05), u = grupos[grupos.length - 1];
+        if (u && u.sec === sec) u.b = i;
+        else grupos.push({ a: i, b: i, sec, viene: !sec || sec.seg < segDe(c) - 0.05 });
+    });
+    // Uno o dos compases antes de la primera sección son la precuenta
+    const g0 = grupos[0], precuenta = ad && grupos.length > 1 && g0.viene && g0.b < 2 ? g0.b + 1 : 0;
+    grupos.forEach((g, i) => { g.nombre = !i && precuenta ? 'Precuenta' : g.sec ? g.sec.nombre + (g.viene ? ' (sigue)' : '') : ''; });
+    return lineaMemo = { m, ad, dur, ini, L, grupos, precuenta };
+}
+function pre() {          // compases de la línea antes del compás 1 de la melodía
+    if (!conGrabacion()) return 0;
+    const { L } = linea(), u = L[L.length - 1];
+    if (M.inicio > u) return L.length + M.inicio - u - 1;
+    return L.findIndex(c => c >= M.inicio);
+}
+const X = tk => (tk + pre() * tpc()) * PX;        // dónde se dibuja un tick
+function compasReal(k) {  // compás de la canción del compás k (desde 0) de la melodía
+    const { L } = linea(), i = k + pre();
+    return i < 0 ? L[0] + i : i < L.length ? L[i] : L[L.length - 1] + i - L.length + 1;
+}
+const numCompas = k => !conGrabacion() ? k + 1 : adaptActual() ? k + pre() + 1 : compasReal(k);   // el número que se ve
 function segDeTick(tk) {
-    const m = mapaGrab(), T = tpc(), k = Math.floor(tk / T), cc = M.inicio + k;
+    const m = mapaGrab(), T = tpc(), k = Math.floor(tk / T + 1e-9), cc = compasReal(k);
     return m.segDePulso(m.pulsoDeCompas(cc) + (tk - k * T) / T * m.cifraEn(cc));
 }
 function tickDeSeg(s) {
-    const m = mapaGrab(), p = m.pulsoDeSeg(s), c = m.compasDePulso(p).compas;
-    return (c - M.inicio + (p - m.pulsoDeCompas(c)) / m.cifraEn(c)) * tpc();
+    const m = mapaGrab(), p = m.pulsoDeSeg(s), c = m.compasDePulso(p).compas, { L } = linea(), u = L.length - 1;
+    let f = (p - m.pulsoDeCompas(c)) / m.cifraEn(c), i = L.indexOf(c);
+    if (i < 0) { if (c < L[0]) i = c - L[0]; else if (c > L[u]) i = u + c - L[u]; else { i = L.findIndex(x => x > c); f = 0; } }
+    return (i - pre() + f) * tpc();
 }
-async function escucharConGrabacion() {
-    const c = audio(), desde = compasSel !== null ? compasSel * tpc() : 0;
-    const yo = repro = { grab: true, cargando: true };
+// Segundos sin lo omitido (lo que de verdad transcurre al sonar) y de vuelta a la grabación
+const aVirtual = s => omitidos().reduce((v, t) => v - Math.max(0, Math.min(s, t.hasta) - t.desde), s);
+const aReal = v => { let r = v, q = 0; for (const t of omitidos()) { if (t.desde - q <= v + 1e-9) { r += t.hasta - t.desde; q += t.hasta - t.desde; } else break; } return r; };
+const virtTick = tk => aVirtual(segDeTick(tk));
+
+let vel = 1, fuente = 'cancion', bal = 0.5;   // velocidad · qué suena con las notas (cancion | clic) · mezcla
+let bucle = null;          // { a, b } compases de la línea (desde 0) que se repiten
+let puntero = null;        // tick de la línea donde parte ▶ (clic en la onda); vale mientras no se elija otro compás
+let gCancion = null, gClic = null, gNotas = null, picos = null;
+try { bal = Math.max(0, Math.min(1, +(localStorage.getItem('melodia_mezcla') ?? 0.5))); } catch (_) {}
+function mezclar() {
+    if (!gCancion) return;
+    gCancion.gain.value = 0.75 * Math.min(1, 2 * (1 - bal)); gClic.gain.value = 1.4 * Math.min(1, 2 * (1 - bal)); gNotas.gain.value = 1.6 * Math.min(1, 2 * bal);
+}
+async function cargarGrabacion() {
+    const c = ctx || (ctx = new (window.AudioContext || window.webkitAudioContext)());
+    if (!gCancion) {
+        [gCancion, gClic, gNotas] = [0, 0, 0].map(() => { const g = c.createGain(); g.connect(c.destination); return g; });
+        mezclar(); grab = GrabacionTono.crear(c, gCancion);
+    }
+    await grab.cargar(audioUrl);
+    if (!picos) {          // un pico por milisegundo, como la Ficha
+        const b = grab.buffer, sr = b.sampleRate, n = Math.ceil(b.length * 1000 / sr), c0 = b.getChannelData(0), c1 = b.numberOfChannels > 1 ? b.getChannelData(1) : c0;
+        const P = new Float32Array(n); let tope = 0;
+        for (let k = 0; k < n; k++) {
+            let mx = 0; const o = Math.floor(k * sr / 1000), f = Math.min(b.length, Math.floor((k + 1) * sr / 1000));
+            for (let i = o; i < f; i += 2) { const v = Math.abs(c0[i]) + Math.abs(c1[i]); if (v > mx) mx = v; }
+            P[k] = mx; if (mx > tope) tope = mx;
+        }
+        if (tope) for (let k = 0; k < n; k++) P[k] /= tope;
+        picos = P;
+        pintarSobre();
+    }
+}
+function prepararOnda() { if (conGrabacion() && !picos) cargarGrabacion().catch(() => toast('No se pudo cargar la grabación de la canción')); }
+
+// Toca la línea desde un tick hasta otro (repitiendo `vuelta` = { a, b } ticks si viene): la canción o el clic, y las notas.
+// Cada pasada toma las notas como estén en ese momento. Devuelve false si se cortó antes de empezar.
+async function sonarLinea({ desde, hasta, vuelta = null, espera = 0.2, grabando = false }) {
+    detenerRepro();
+    const c = audio(), yo = repro = { enl: true, grab: true, cargando: true, pases: [], vel };
     pintarBotones();
-    try {
-        if (!grab) { const g = c.createGain(); g.gain.value = 0.75; g.connect(c.destination); grab = GrabacionTono.crear(c, g); }
-        await grab.cargar(audioUrl); await GrabacionTono.cargarLib();
-    } catch (_) { if (repro === yo) detenerRepro(); toast('No se pudo cargar la grabación de la canción'); return; }
-    if (repro !== yo) return;
+    try { await cargarGrabacion(); if (fuente === 'cancion') await GrabacionTono.cargarLib(); }
+    catch (_) { if (repro === yo) detenerRepro(); toast('No se pudo cargar la grabación de la canción'); return false; }
+    if (repro !== yo) return false;
     const t = oficial.tonalidad;
     let semis = t ? ((pcTon(M.tonica) - pcTon(t.tonica)) % 12 + 12) % 12 : 0; if (semis > 6) semis -= 12;
-    const seg0 = Math.max(0, segDeTick(desde - tpc())), en = c.currentTime + 0.25;   // un compás antes, para entrar
-    await grab.tocar(seg0, semis, 1, null, { en });
-    if (repro !== yo) { grab.detener(); return; }
-    const sal = c.createGain(); sal.connect(c.destination);
-    salida = sal;
-    const aT = x => en + (x - seg0);
-    for (const n of M.notas) if (n.t >= desde) { const a = segDeTick(n.t); sonarNota(n, aT(a), (segDeTick(n.t + n.d) - a) * 0.95); }
-    salida = null;
-    const ultimo = Math.max(...M.notas.map(n => n.t + n.d));
-    Object.assign(yo, { cargando: false, salida: sal, timer: setTimeout(detenerRepro, (aT(segDeTick(ultimo)) - c.currentTime + 0.6) * 1000) });
+    yo.salida = c.createGain(); yo.salida.connect(gNotas);
+    yo.salidaClic = c.createGain(); yo.salidaClic.connect(gClic);
+    const pase = async (a, b, en) => {
+        const v0 = virtTick(a), T = tpc(), h = tk => en + (virtTick(tk) - v0) / yo.vel, fin = h(b);
+        yo.pases.push({ en, v0 });
+        if (fuente === 'cancion') await grab.tocar(Math.max(0, segDeTick(a)), semis, yo.vel, omitidos(), { en, relevo: yo.pases.length > 1 });
+        if (repro !== yo) { if (!repro) grab.detener(); return false; }
+        if (!grabando) {
+            salida = yo.salida;
+            for (const n of M.notas) if (n.t >= a - 1e-6 && n.t < b) { const x = h(n.t); sonarNota(n, x, (h(Math.min(b, n.t + n.d)) - x) * 0.95); }
+        }
+        if (fuente === 'clic') {
+            salida = yo.salidaClic;
+            const q = infoM().pulsos;
+            for (let j = Math.ceil(a / T * q - 1e-6); j < b / T * q - 1e-6; j++) clic(h(j * T / q), ((j % q) + q) % q === 0);
+        }
+        salida = null;
+        const falta = fin - c.currentTime;
+        yo.timer = vuelta ? setTimeout(() => { if (repro === yo) pase(vuelta.a, vuelta.b, Math.max(fin, c.currentTime + 0.1)); }, Math.max(0, falta - 0.4) * 1000)
+            : setTimeout(() => { if (repro === yo) (rec ? terminarGrabacion : detenerRepro)(); }, (falta + 0.5) * 1000);
+        return true;
+    };
+    if (!(await pase(desde, hasta, c.currentTime + espera))) return false;
+    yo.cargando = false;
     const cuadro = () => {
         if (repro !== yo) return;
-        const s = grab.oido();
-        if (s !== null) { const tk = tickDeSeg(s); pintarSonando(M.notas.findIndex(n => tk >= n.t && tk < n.t + n.d)); }
+        const tk = posicion(); pintarLinea(tk, true);
+        pintarSonando(M.notas.findIndex(n => tk >= n.t && tk < n.t + n.d));
         yo.raf = requestAnimationFrame(cuadro);
     };
     cuadro();
     UnSonido.suena('melodia', true);
+    return true;
+}
+function posicion() {      // el tick que se oye ahora
+    const t = audio().currentTime - latencia(), P = repro.pases;
+    let p = P[0]; for (const x of P) if (x.en <= t) p = x;
+    return tickDeSeg(aReal(p.v0 + Math.max(0, t - p.en) * repro.vel));
+}
+function escucharConGrabacion(desde = null) {
+    const T = tpc(), P = pre(), { L } = linea(), vuelta = bucle ? { a: (bucle.a - P) * T, b: (bucle.b + 1 - P) * T } : null;
+    let d = desde ?? (vuelta ? vuelta.a : puntero !== null ? puntero - P * T : compasSel !== null ? compasSel * T : (M.notas.length && !adaptActual() ? Math.max(-P, -1) : -P) * T);
+    if (vuelta && (d < vuelta.a || d >= vuelta.b - 0.5)) d = vuelta.a;
+    const finLinea = (L.length - P) * T, conNotas = compasesNotas() * T;
+    let h = vuelta ? vuelta.b : fuente === 'clic' && M.notas.length && d < conNotas ? conNotas : finLinea;
+    if (h <= d) { d = -P * T; h = Math.max(h, finLinea); }
+    return sonarLinea({ desde: d, hasta: h, vuelta });
+}
+const sonandoEn = () => repro?.enl && !rec && repro.pases.length ? posicion() : null;
+
+// ── Grabar el ritmo sobre la canción: los golpes quedan en su compás real, a cualquier velocidad ──
+// Con un bucle (o ⟲ un compás) se graba solo ese trozo; si no, desde el lugar elegido hasta Enter. Lo demás no se toca.
+async function grabarSobre(rango = null) {
+    const T = tpc(), P = pre(), r = rango || (bucle ? { a: bucle.a - P, b: bucle.b - P } : null);
+    const a = r ? r.a : puntero !== null ? Math.floor(puntero / T) - P : compasSel ?? -P;
+    if (!r && M.notas.some(n => n.t + n.d > a * T) && !confirm(`Se reemplaza el ritmo desde el compás ${numCompas(a)} hasta donde termines. ¿Seguir?`)) return;
+    const hay = a > -P, ini = a * T, desde = hay ? ini - T : ini;      // la entrada: el compás anterior de la canción…
+    const dur = (virtTick(ini + T) - virtTick(ini)) / vel;              // …o, si no hay, un compás de clic
+    const fin = r ? (r.b + 1) * T : null;
+    if (!(await sonarLinea({ desde, hasta: fin ?? Math.max(a + 1, linea().L.length - P) * T, espera: hay ? 0.3 : 0.3 + dur, grabando: true }))) return;
+    const en = repro.pases[0].en, q = infoM().pulsos;
+    if (!hay) { salida = repro.salidaClic; for (let j = 0; j < q; j++) clic(en - dur + j * dur / q, j === 0); salida = null; }
+    rec = { cancion: true, ini, fin, soloCompas: null, abierta: null, golpes: [], nueva: !M.notas.length };
+    const pc = document.getElementById('precuenta'); pc.style.visibility = 'visible';
+    const mirar = () => {
+        if (!rec) return;
+        const t = audio().currentTime - latencia(), tk = posicion();
+        const antes = t < en ? (hay ? 0 : (t - en + dur) / dur) : tk < ini ? (tk - desde) / T : null;
+        pc.textContent = antes === null ? '●' : String(Math.max(1, Math.min(q, Math.floor(antes * q) + 1)));
+        if (fin !== null && tk > fin + M.fig) { terminarGrabacion(); return; }
+        pintarVivo();
+        rec.raf = requestAnimationFrame(mirar);
+    };
+    pintarTodo(); mirar();
+}
+function terminarSobre() {
+    if (rec.abierta !== null) tapArriba();
+    const r = rec, T = tpc(), q = M.fig, para = repro?.pases?.length ? posicion() : Math.max(r.ini, ...r.golpes.map(g => g[1]));
+    cancelAnimationFrame(r.raf); rec = null;
+    document.getElementById('precuenta').style.visibility = 'hidden';
+    detenerRepro();
+    let ini = r.ini, g = r.golpes;
+    if (r.fin !== null) g = g.filter(([a]) => a > ini - q);
+    else if (g.length && g[0][0] < ini - q / 2) ini = Math.floor(Math.round(g[0][0] / q) * q / T) * T;   // partió antes (anacrusa)
+    const nuevas = cuantizar(g.map(([a, b]) => [a - ini, b - ini]), ini, r.fin ?? Infinity, 1);
+    if (!nuevas.length) { pintarTodo(); return; }
+    const tope = r.fin ?? Math.max(para, nuevas[nuevas.length - 1].t + 1);
+    const viejas = M.notas.filter(n => n.t >= ini && n.t < tope), despues = M.notas.filter(n => n.t >= tope), ant = M.notas.filter(n => n.t < ini);
+    const lim = Math.min(r.fin ?? Infinity, despues.length ? despues[0].t : Infinity);
+    nuevas.forEach(n => { if (n.t + n.d > lim) n.d = Math.max(1, lim - n.t); });
+    if (nuevas.length === viejas.length) nuevas.forEach((n, i) => Object.assign(n, { g: viejas[i].g, o: viejas[i].o, a: viejas[i].a, ...(viejas[i].dig ? { dig: viejas[i].dig } : {}) }));
+    const ua = ant[ant.length - 1]; if (ua && ua.t + ua.d > ini) ua.d = ini - ua.t;
+    M.notas = [...ant, ...nuevas, ...despues];
+    cursor = M.notas.indexOf(nuevas[0]);
+    ajustarInicio(r.nueva);
+    toast(`${nuevas.length} golpes`);
+    huboCambio(); pintarTodo();
+}
+// La melodía parte en el compás de su primera nota: si se escribe antes se corre sola; al grabarla por primera vez, también hacia adelante
+function ajustarInicio(nueva = false) {
+    if (!conGrabacion() || !M.notas.length) return;
+    const T = tpc(), k = -Math.floor(M.notas[0].t / T);       // compases que se agregan (o quitan) adelante
+    if (k === 0 || (k < 0 && (!nueva || M.secciones.length))) return;
+    const ini = compasReal(-k);
+    M.notas.forEach(n => { n.t += k * T; }); M.secciones.forEach(x => { x.compas += k; });
+    if (M.largo) M.largo = k > 0 ? M.largo + k : null;
+    if (compasSel !== null) compasSel += k;
+    M.inicio = ini;
+}
+
+// ── En pantalla ──
+const escSec = t => String(t).replace(/[<&"]/g, ch => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[ch]);
+function pintarSobre() {
+    const hay = !!mapaGrab() && !!audioUrl, si = conGrabacion(), sel = document.getElementById('sel-donde');
+    document.getElementById('sobre').classList.toggle('on', hay);
+    document.getElementById('sobre-c').classList.toggle('on', si);
+    document.getElementById('tira').classList.toggle('on', si);
+    if (!hay) return;
+    sel.innerHTML = '<option value="">Sin la canción</option><option value="*">Canción completa</option>'
+        + mapaGrab().adaptaciones.filter(a => a.omitir.length).map(a => `<option value="${escSec(a.id)}">✂ ${escSec(a.nombre)}</option>`).join('');
+    sel.value = !si ? '' : adaptActual() ? M.adaptacion : '*';
+    sel.disabled = !!rec;
+    setSeg('seg-fuente', fuente);
+    document.getElementById('mezcla-izq').textContent = fuente === 'clic' ? 'Clic' : 'Canción';
+    document.getElementById('vel').textContent = Math.round(vel * 100) + ' %';
+    document.getElementById('vel-menos').disabled = vel <= 0.41; document.getElementById('vel-mas').disabled = vel >= 0.99;
+    const b = document.getElementById('bucle'); b.classList.toggle('on', !!bucle && si);
+    if (bucle && si) { const x = numCompas(bucle.a - pre()), y = numCompas(bucle.b - pre()); b.textContent = `⟳ ${x === y ? 'Compás ' + x : `Compases ${x} a ${y}`} ✕`; }
+    if (si) pintarOnda();
+}
+function pintarOnda() {
+    const cv = document.getElementById('onda'), w = cv.clientWidth, h = cv.clientHeight; if (!w || !conGrabacion()) return;
+    const dpr = window.devicePixelRatio || 1; cv.width = w * dpr; cv.height = h * dpr;
+    const g = cv.getContext('2d'); g.scale(dpr, dpr);
+    const { L, grupos, m } = linea(), B = tpc() * PX, sx = document.getElementById('bloques').scrollLeft, yS = 20, med = (yS + h) / 2 + 1, amp = (h - yS) / 2 - 3;
+    if (bucle) { g.fillStyle = 'rgba(34,211,238,.16)'; g.fillRect(bucle.a * B - sx, 0, (bucle.b - bucle.a + 1) * B, h); }
+    for (let i = Math.max(0, Math.floor(sx / B)); i < L.length && i * B < sx + w; i++) {
+        const p0 = m.pulsoDeCompas(L[i]), n = m.cifraEn(L[i]), x0 = i * B - sx;
+        g.fillStyle = '#475569'; g.fillRect(x0, yS, 1, h - yS);
+        if (!picos) continue;
+        g.fillStyle = '#38bdf8';
+        for (let x = Math.max(0, Math.ceil(x0)); x < Math.min(w, x0 + B); x++) {
+            const a = m.segDePulso(p0 + (x - x0) / B * n) * 1000, b = m.segDePulso(p0 + (x + 1 - x0) / B * n) * 1000;
+            let v = 0; for (let k = Math.max(0, Math.floor(a)); k <= b && k < picos.length; k++) if (picos[k] > v) v = picos[k];
+            g.fillRect(x, med - v * amp, 1, Math.max(1, v * amp * 2));
+        }
+    }
+    g.font = '700 11px system-ui, sans-serif'; g.textBaseline = 'middle';
+    grupos.forEach((q, i) => {
+        const a = q.a * B - sx, b = (q.b + 1) * B - sx; if (b < 0 || a > w || !q.nombre) return;
+        g.fillStyle = q.nombre === 'Precuenta' && !i ? '#334155' : i % 2 ? '#0e7490' : '#155e75'; g.fillRect(a + 1, 1, b - a - 2, 17);
+        g.save(); g.beginPath(); g.rect(a, 0, b - a - 4, 19); g.clip();
+        g.fillStyle = '#ecfeff'; g.fillText(q.nombre, Math.max(a + 8, 6), 10); g.restore();     // el nombre queda a la vista al correr
+    });
+    if (!picos) { g.fillStyle = '#94a3b8'; g.fillText('Cargando la canción…', 10, med); }
+}
+// La línea naranja: lo que suena (tick), o dónde partirá ▶
+function pintarLinea(tk, sigue = false) {
+    const a = document.getElementById('tira-linea'), b = document.getElementById('linea'); if (!b) return;
+    const si = conGrabacion() && (tk !== null || puntero !== null);
+    a.style.visibility = b.style.visibility = si ? 'visible' : 'hidden';
+    if (!si) return;
+    const x = tk !== null ? X(tk) : puntero * PX, bl = document.getElementById('bloques');
+    if (sigue && !tira && !arrastre && (x > bl.scrollLeft + bl.clientWidth - 60 || x < bl.scrollLeft)) bl.scrollLeft = Math.max(0, x - 120);
+    b.style.left = x + 'px'; a.style.left = (x - bl.scrollLeft) + 'px';
+}
+function elegirDonde(v, { alAbrir = false } = {}) {
+    if (rec) return;
+    detenerRepro(); bucle = null; puntero = null; compasSel = null;
+    if (!v) { M.inicio = null; M.adaptacion = null; }
+    else {
+        const antes = M.inicio;
+        M.adaptacion = v === '*' ? null : v; M.inicio = antes ?? 1;
+        const { L, precuenta } = linea();
+        if (antes === null || !M.notas.length || !L.includes(antes)) M.inicio = L[precuenta];
+    }
+    if (alAbrir) return;
+    huboCambio(); pintarTodo(); prepararOnda();
+    if (!M.notas.length) document.getElementById('bloques').scrollLeft = 0;
+}
+document.getElementById('sel-donde').addEventListener('change', e => { e.target.blur(); elegirDonde(e.target.value); });
+document.getElementById('seg-fuente').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || rec || b.dataset.v === fuente) return;
+    b.blur(); const d = sonandoEn();
+    fuente = b.dataset.v; if (d !== null) escucharConGrabacion(d); pintarSobre();
+});
+function ponerVel(v) {
+    v = Math.max(0.4, Math.min(1, Math.round(v * 10) / 10)); if (rec || v === vel) return;
+    const d = sonandoEn();
+    vel = v; if (d !== null) escucharConGrabacion(d); pintarSobre();
+}
+document.getElementById('vel-menos').onclick = e => { e.target.blur(); ponerVel(vel - 0.1); };
+document.getElementById('vel-mas').onclick = e => { e.target.blur(); ponerVel(vel + 0.1); };
+document.getElementById('vel').onclick = e => { e.target.blur(); ponerVel(1); };
+document.getElementById('bucle').onclick = e => {
+    e.target.blur(); if (rec) return;
+    const d = sonandoEn(); bucle = null; if (d !== null) escucharConGrabacion(d); pintarTodo();
+};
+document.getElementById('mezcla').value = bal * 100;
+document.getElementById('mezcla').addEventListener('input', e => { bal = e.target.value / 100; mezclar(); try { localStorage.setItem('melodia_mezcla', bal); } catch (_) {} });
+document.getElementById('mezcla').addEventListener('change', e => e.target.blur());
+// La onda: clic lleva ahí (y si está sonando, sigue desde ahí) · arrastrar deja esos compases en bucle
+let tira = null;
+{
+    const el = document.getElementById('tira-der');
+    const tkEn = e => Math.max(0, (e.clientX - el.getBoundingClientRect().left + document.getElementById('bloques').scrollLeft) / PX);
+    const comp = tk => Math.max(0, Math.min(linea().L.length - 1, Math.floor(tk / tpc())));
+    el.addEventListener('pointerdown', e => {
+        if (rec || e.button !== 0 || !conGrabacion()) return;
+        e.preventDefault(); document.activeElement?.blur?.();
+        tira = { x: e.clientX, tk: tkEn(e), antes: bucle, movio: false };
+        try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    el.addEventListener('pointermove', e => {
+        if (!tira || (!tira.movio && Math.abs(e.clientX - tira.x) < 6)) return;
+        tira.movio = true; const a = comp(tira.tk), b = comp(tkEn(e));
+        bucle = { a: Math.min(a, b), b: Math.max(a, b) }; pintarSobre();
+    });
+    el.addEventListener('pointerup', () => {
+        if (!tira) return; const t = tira; tira = null;
+        const suena = sonandoEn() !== null;
+        if (t.movio) { puntero = null; compasSel = null; pintarTodo(); if (suena) escucharConGrabacion(); return; }
+        const c = comp(t.tk); puntero = Math.min(t.tk, linea().L.length * tpc() - 1); compasSel = c - pre();
+        if (bucle && (c < bucle.a || c > bucle.b)) bucle = null;      // fuera del bucle: se deja de repetir
+        pintarBloques(); pintarSobre(); pintarBotones();
+        if (suena) escucharConGrabacion(puntero - pre() * tpc()); else pintarLinea(null);
+    });
+    el.addEventListener('pointercancel', () => { if (tira) { bucle = tira.antes; tira = null; pintarSobre(); } });
+    el.addEventListener('wheel', e => { e.preventDefault(); document.getElementById('bloques').scrollLeft += e.deltaY || e.deltaX; }, { passive: false });
 }
 function escuchar() {
     if (repro) { detenerRepro(); return; }
-    if (!M.notas.length) return;
     if (conGrabacion()) { escucharConGrabacion(); return; }
+    if (!M.notas.length) return;
     const c = audio();
     // Desde el compás elegido (clic en el compás o en una nota); si no hay, desde el comienzo
     const desde = compasSel !== null ? compasSel * tpc() : 0;
@@ -486,6 +806,7 @@ function pintarSonando(i) {
 let rec = null;
 function grabar(soloCompas = null) {
     if (rec) { terminarGrabacion(); return; }
+    if (conGrabacion()) { grabarSobre(soloCompas !== null ? { a: soloCompas, b: soloCompas } : null); return; }   // NI
     detenerRepro();
     if (soloCompas === null && M.notas.length && !confirm('Se reemplaza el ritmo grabado. ¿Seguir?')) return;
     const c = audio();
@@ -522,7 +843,7 @@ function grabar(soloCompas = null) {
     if (soloCompas === null) { M.notas = []; cursor = 0; }
     pintarTodo();
 }
-const ahoraRec = () => audio().currentTime - latencia() - rec.cero;
+const ahoraRec = () => rec.cancion ? posicion() : audio().currentTime - latencia() - rec.cero;
 function tapAbajo() { if (rec && rec.abierta === null) rec.abierta = ahoraRec(); }
 function tapArriba() {
     if (!rec || rec.abierta === null) return;
@@ -530,8 +851,8 @@ function tapArriba() {
     rec.abierta = null;
 }
 // Golpes (segundos) → notas en la grilla de la figura más corta
-function cuantizar(golpes, desdeTick, hastaTick) {
-    const st = segTick(), q = M.fig;
+function cuantizar(golpes, desdeTick, hastaTick, st = segTick()) {   // st = 1: los golpes ya vienen en ticks (NI)
+    const q = M.fig;
     const notas = [];
     for (const [a, b] of golpes) {
         let t = Math.round(a / st / q) * q + desdeTick;
@@ -545,7 +866,7 @@ function cuantizar(golpes, desdeTick, hastaTick) {
         notas.push({ t, d: Math.min(fin, hastaTick) - t, g: null, o: 0, a: 0, suelta: b });
     }
     // Un tap corto dura hasta el golpe siguiente; solo si se suelta y se espera casi un pulso queda un silencio
-    const pulso = 60 / M.tempo;
+    const pulso = 4 * st;
     notas.forEach((n, i) => {
         const sig = notas[i + 1];
         if (sig && (sig.t - desdeTick) * st - n.suelta < pulso * 0.75) n.d = sig.t - n.t;
@@ -555,6 +876,7 @@ function cuantizar(golpes, desdeTick, hastaTick) {
 }
 function terminarGrabacion() {
     if (!rec) return;
+    if (rec.cancion) { terminarSobre(); return; }
     if (rec.abierta !== null) tapArriba();
     clearTimeout(rec.timerMet); cancelAnimationFrame(rec.raf);
     document.getElementById('precuenta').style.visibility = 'hidden';
@@ -605,18 +927,18 @@ function pintarBloques() {
     const yFila = s => TOPE + (hi - s) * ALTO;
     const yRitmo = TOPE + nFilas * ALTO;
     const alto = yRitmo + ALTO + 8;
-    const compases = totalCompases() + 1;
+    const P = pre(), compases = Math.max(P + totalCompases() + 1, conGrabacion() ? linea().L.length : 0);   // NI: toda la línea
     const ancho = compases * tpc() * PX + 40;
     let h = '';
     for (let s = lo; s <= hi; s++) h += `<div class="fila${((s % 7) + 7) % 7 === 0 ? ' tonica' : ''}" style="top:${yFila(s)}px;height:${ALTO}px"></div>`;
     h += `<div class="fila ritmo" style="top:${yRitmo}px;height:${ALTO}px"></div>`;
-    h += htmlCompases(0, compases);
+    h += htmlCompases(-P, compases - P);
     M.notas.forEach((n, i) => {
         const y = n.g > 0 ? yFila(n.o * 7 + n.g - 1) : yRitmo;
         const cls = n.g === null ? ' sin' : n.g === 0 ? ' silencio' : '';
-        h += `<div class="nota${cls}${i === cursor && !rec ? ' cur' : ''}" data-i="${i}" style="left:${n.t * PX + 1}px;width:${Math.max(6, n.d * PX - 2)}px;top:${y + 1}px;height:${ALTO - 2}px">${paso === 4 && instDig && n.g > 0 ? `<span class="dedo">${n.dig?.[instDig] || '·'}</span>` : ''}<span class="lbl">${etiquetaNota(n)}</span><span class="borde"></span></div>`;
+        h += `<div class="nota${cls}${i === cursor && !rec ? ' cur' : ''}" data-i="${i}" style="left:${X(n.t) + 1}px;width:${Math.max(6, n.d * PX - 2)}px;top:${y + 1}px;height:${ALTO - 2}px">${paso === 4 && instDig && n.g > 0 ? `<span class="dedo">${n.dig?.[instDig] || '·'}</span>` : ''}<span class="lbl">${etiquetaNota(n)}</span><span class="borde"></span></div>`;
     });
-    h += '<div id="vivo"></div>';
+    h += '<div id="vivo"></div><div id="linea"></div>';
     lienzo.innerHTML = h;
     lienzo.style.width = ancho + 'px'; lienzo.style.height = alto + 'px';
     lienzo.dataset.compases = compases;
@@ -626,9 +948,10 @@ function pintarBloques() {
     filas.innerHTML = `<div style="position:relative;height:${alto}px">${f}</div>`;
     filas.scrollTop = document.getElementById('bloques').scrollTop;
     const msj = document.getElementById('mensaje');
-    msj.textContent = !M.notas.length && !rec ? 'Pulsa ● Grabar: suena un compás de precuenta y luego tapeas el ritmo con Espacio (mantener = nota larga). Enter termina.' : '';
+    msj.textContent = M.notas.length || rec ? '' : conGrabacion() ? 'Pulsa ● Grabar y marca el ritmo con Espacio sobre la canción (mantener = nota larga). Enter termina.' : 'Pulsa ● Grabar: suena un compás de precuenta y luego tapeas el ritmo con Espacio (mantener = nota larga). Enter termina.';
     lienzo.dataset.yritmo = yRitmo;
     filasVista = { lo, hi };
+    pintarLinea(repro?.enl && repro.pases.length ? posicion() : null);
 }
 let filasVista = { lo: 0, hi: 7 };
 // Fila bajo una altura del lienzo: un escalón de la escala, o null = fila de ritmo (sin nota)
@@ -643,17 +966,22 @@ function htmlCompases(desde, hasta) {
     for (let c = desde; c < hasta; c++) {
         const pt = (M.secciones || []).find(x => x.compas === c + 1);
         const et = s => String(s).replace(/[<&"]/g, ch => ({ '<': '&lt;', '&': '&amp;', '"': '&quot;' })[ch]);
-        const sf = M.inicio !== null ? seccionesCancion().find(x => x.compas === M.inicio + c) : null;   // LQ
-        h += `<div class="compas${c === compasSel ? ' sel' : ''}${pt ? ' parte-ini' : ''}${sf ? ' secf-ini' : ''}" data-c="${c}" style="left:${c * tpc() * PX}px;width:${tpc() * PX}px"${M.inicio !== null ? ` title="Compás ${M.inicio + c} de la canción"` : ''}><span class="num">${c + 1}</span>`
+        const sf = M.inicio !== null && !conGrabacion() ? seccionesCancion().find(x => x.compas === M.inicio + c) : null;   // LQ
+        h += `<div class="compas${c === compasSel ? ' sel' : ''}${pt ? ' parte-ini' : ''}${sf ? ' secf-ini' : ''}${c < 0 ? ' antes' : ''}${bucle && conGrabacion() && c + pre() >= bucle.a && c + pre() <= bucle.b ? ' en-bucle' : ''}" data-c="${c}" style="left:${X(c * tpc())}px;width:${tpc() * PX}px"${M.inicio !== null ? ` title="Compás ${conGrabacion() ? compasReal(c) : M.inicio + c} de la canción"` : ''}><span class="num">${numCompas(c)}</span>`
             + (sf ? `<span class="secf" title="Sección de la Ficha de la canción (compás ${sf.compas})">📋 ${et(sf.nombre)}</span>` : '')
-            + (pt ? `<span class="parte" title="Parte: clic para cambiar el nombre o quitarla">🧩 ${et(pt.nombre)}</span>` : `<span class="parte-mas" title="Empieza aquí una parte">＋ parte</span>`) + `</div>`;
-        for (let p = M.pulso; p < M.compas - 1e-9; p += M.pulso) h += `<div class="pulso" style="left:${(c * tpc() + p * 4) * PX}px"></div>`;
+            + (c < 0 ? '' : pt ? `<span class="parte" title="Parte: clic para cambiar el nombre o quitarla">🧩 ${et(pt.nombre)}</span>` : `<span class="parte-mas" title="Empieza aquí una parte">＋ parte</span>`) + `</div>`;
+        for (let p = M.pulso; p < M.compas - 1e-9; p += M.pulso) h += `<div class="pulso" style="left:${X(c * tpc() + p * 4)}px"></div>`;
     }
     return h;
 }
 function pintarVivo() {
     if (!rec) return;
     const v = document.getElementById('vivo'); if (!v) return;
+    if (rec.cancion) {     // NI: los golpes ya están en su lugar de la canción
+        const yr = +document.getElementById('lienzo').dataset.yritmo, G = [...rec.golpes]; if (rec.abierta !== null) G.push([rec.abierta, Math.max(rec.abierta, ahoraRec())]);
+        v.innerHTML = G.map(([a, b]) => `<div class="nota vivo" style="left:${X(a)}px;width:${Math.max(6, (b - a) * PX)}px;top:${yr + 1}px;height:${ALTO - 2}px"></div>`).join('');
+        return;
+    }
     const y = +document.getElementById('lienzo').dataset.yritmo;
     const ini = rec.soloCompas !== null ? rec.soloCompas * tpc() : 0;
     const st = segTick();
@@ -730,15 +1058,15 @@ function pintarPartitura() {
     // Derecha: cada compás mide lo mismo que arriba y cada figura cae en su casilla
     const der = document.getElementById('part-der');
     der.innerHTML = '';
-    const BAR = tpc() * PX;
+    const BAR = tpc() * PX, P = pre();
     const nC = totalCompases();
     const rd = new VF.Renderer(der, VF.Renderer.Backends.SVG);
-    rd.resize((nC + 1) * BAR + 40, 150);
+    rd.resize(Math.max(P + nC + 1, conGrabacion() ? linea().L.length : 0) * BAR + 40, 150);
     const vctx = rd.getContext();
     const ligas = [];
     let previa = null;      // última pieza con nota (para ligar)
     for (let c = 0; c < (M.notas.length ? nC : 0); c++) {
-        const st = new VF.Stave(c * BAR, STAVE_Y, BAR);
+        const st = new VF.Stave((c + P) * BAR, STAVE_Y, BAR);
         if (c === 0) st.setBegBarType(VF.Barline.type.NONE);
         st.setContext(vctx).draw();
         const notas = [], xs = [];
@@ -761,7 +1089,7 @@ function pintarPartitura() {
                     if (s.n && s.n.g === null) sn.setStyle({ fillStyle: '#94a3b8', strokeStyle: '#94a3b8' });
                     previa = null;
                 }
-                notas.push(sn); xs.push(t * PX + 3);
+                notas.push(sn); xs.push(X(t) + 3);
                 t += p;
             });
         }
@@ -800,14 +1128,14 @@ function pintarBotones() {
     bg.textContent = rec ? '■ Terminar' : '● Grabar';
     const br = document.getElementById('b-regrabar');
     br.disabled = !!rec || compasSel === null || !M.notas.length;
-    br.textContent = compasSel !== null && M.notas.length ? `⟲ Regrabar compás ${compasSel + 1}` : '⟲ Regrabar compás';
+    br.textContent = compasSel !== null && M.notas.length ? `⟲ Regrabar compás ${numCompas(compasSel)}` : '⟲ Regrabar compás';
     ['b-mitad', 'b-doble'].forEach(id => { document.getElementById(id).disabled = !!rec || !M.notas.length; });
     ['b-oct-baja', 'b-oct-sube'].forEach(id => { document.getElementById(id).disabled = !M.notas.some(n => n.g > 0); });
     const be = document.getElementById('b-escuchar');
     be.textContent = repro ? '■ Detener' : '▶ Escuchar';
     be.classList.toggle('on', !!repro);
-    be.disabled = !!rec || !M.notas.length;
-    document.getElementById('ayuda').innerHTML = AYUDA[paso];
+    be.disabled = !!rec || (!M.notas.length && !conGrabacion());
+    document.getElementById('ayuda').innerHTML = (conGrabacion() ? '<b>Onda</b>: clic = ir ahí · arrastrar = repetir esos compases · ' : '') + AYUDA[paso];
     const cambios = hayCambios();
     document.getElementById('b-limpiar').disabled = !!rec || !M.notas.length;
     document.getElementById('b-guardar').disabled = !cambios || !M.notas.length || guardando;
@@ -830,8 +1158,10 @@ function pintarTodo() {
     pintarLargo();
     pintarDif();
     pintarInicio();
+    if (puntero !== null && (!conGrabacion() || compasSel === null || Math.floor(puntero / tpc()) - pre() !== compasSel)) puntero = null;   // se eligió otro compás
     pintarBloques();
     pintarPartitura();
+    pintarSobre();
     pintarBotones();
     verCursor();
 }
@@ -894,7 +1224,7 @@ function abrirParte(compas, ancla) {
     parteCompas = compas;
     const pt = M.secciones.find(x => x.compas === compas);
     const pop = document.getElementById('pop-parte'), inp = document.getElementById('pop-parte-nom');
-    document.getElementById('pop-parte-tit').textContent = `Compás ${compas}`;
+    document.getElementById('pop-parte-tit').textContent = `Compás ${numCompas(compas - 1)}`;
     inp.value = pt ? pt.nombre : `Parte ${M.secciones.filter(x => x.compas < compas).length + 1}`;
     document.getElementById('pop-parte-quitar').style.display = pt ? '' : 'none';
     pop.classList.add('on');
@@ -985,7 +1315,7 @@ function trasponerOctava(d) {
 function irPaso(p) {
     if (rec) return;
     if (p >= 3 && !M.notas.length) return;
-    detenerRepro();
+    if (!repro?.enl) detenerRepro();      // sobre la canción sigue sonando al cambiar de paso (NI)
     paso = p;
     if (p === 3) { const i = M.notas.findIndex(n => n.g === null); cursor = i >= 0 ? i : Math.min(cursor, M.notas.length - 1); }
     if (p === 4) { pintarInstrumentos(); const i = M.notas.findIndex(n => n.g > 0 && !n.dig?.[instDig]); if (i >= 0) cursor = i; }
@@ -1095,8 +1425,10 @@ function pintarInicio() {
 }
 function ponerInicio(v) {
     const n = String(v).trim() === '' ? null : Math.round(+v);
-    M.inicio = Number.isFinite(n) ? Math.max(-8, n) : null;
-    detenerRepro(); huboCambio(); pintarTodo();
+    detenerRepro(); bucle = null; puntero = null; compasSel = null;
+    M.inicio = Number.isFinite(n) ? Math.max(-8, n) : null; if (M.inicio === null) M.adaptacion = null;
+    if (conGrabacion() && adaptActual()) M.inicio = linea().L.find(c => c >= M.inicio) ?? linea().L[0];   // un compás que suene
+    huboCambio(); pintarTodo(); prepararOnda();
 }
 document.getElementById('inicio').addEventListener('change', e => ponerInicio(e.target.value));
 document.getElementById('inicio-sec').addEventListener('change', e => { e.target.blur(); if (e.target.value) ponerInicio(e.target.value); });
@@ -1157,6 +1489,7 @@ document.getElementById('b-limpiar').onclick = e => { limpiar(); e.target.blur()
 document.getElementById('bloques').addEventListener('scroll', e => {
     document.getElementById('filas').scrollTop = e.target.scrollTop;
     document.getElementById('part-der').scrollLeft = e.target.scrollLeft;
+    pintarOnda(); pintarLinea(repro?.enl && repro.pases.length ? posicion() : null);
 });
 // La rueda sobre el pentagrama corre los compases (junto con los bloques)
 document.getElementById('partitura').addEventListener('wheel', e => {
@@ -1197,7 +1530,7 @@ document.getElementById('lienzo').addEventListener('pointermove', e => {
     }
     const dt = dx / PX;
     if (a.modo === 'fin') fijarFin(a.i, a.fin0 + dt); else fijarInicio(a.i, a.t0 + dt);
-    a.el.style.left = (n.t * PX + 1) + 'px';
+    a.el.style.left = (X(n.t) + 1) + 'px';
     a.el.style.width = Math.max(6, n.d * PX - 2) + 'px';
 });
 document.getElementById('lienzo').addEventListener('pointerup', () => {
@@ -1213,8 +1546,8 @@ document.getElementById('lienzo').addEventListener('click', e => {
     if (esDobleClic(e)) return agregarEnHueco(e);
     const c = e.target.closest('.compas');
     const x = e.clientX - document.getElementById('lienzo').getBoundingClientRect().left;
-    const ci = c ? +c.dataset.c : Math.floor(x / (tpc() * PX));
-    compasSel = compasSel === ci ? null : ci;
+    const ci = c ? +c.dataset.c : Math.floor(x / (tpc() * PX)) - pre();
+    compasSel = compasSel === ci && puntero === null ? null : ci; puntero = null;
     pintarTodo();
 });
 // Doble clic en un hueco: una nota nueva de la figura más corta (la que el tapeo no alcanzó a tomar)
@@ -1228,8 +1561,8 @@ function esDobleClic(e) {
 }
 function agregarEnHueco(e) {
     const r = document.getElementById('lienzo').getBoundingClientRect();
-    const t = Math.floor((e.clientX - r.left) / PX / M.fig) * M.fig;
-    if (t < 0) return;
+    const t = Math.floor((e.clientX - r.left) / PX / M.fig) * M.fig - pre() * tpc();
+    if (t < -pre() * tpc()) return;
     if (M.notas.some(n => n.t < t + M.fig && n.t + n.d > t)) return toast('Ahí ya hay una nota');
     const fila = filaEn(e.clientY - r.top);
     const n = fila === null ? { t, d: M.fig, g: null, o: 0, a: 0 }
@@ -1238,9 +1571,9 @@ function agregarEnHueco(e) {
     M.notas.splice(i, 0, n);
     cursor = i; compasSel = Math.floor(t / tpc());
     if (n.g > 0) sonarNota(n);
-    huboCambio(); pintarTodo();
+    ajustarInicio(); huboCambio(); pintarTodo();
 }
-window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(pintarPartitura, 150); });
+window.addEventListener('resize', () => { clearTimeout(window._rz); window._rz = setTimeout(() => { pintarPartitura(); pintarOnda(); }, 150); });
 
 // Teclado
 document.addEventListener('keydown', e => {
@@ -1297,6 +1630,7 @@ function contenidoActual() {
         ...(M.llegada && Object.keys(M.llegada).length ? { llegada: M.llegada } : {}),
         ...(M.iguales && Object.keys(M.iguales).length ? { iguales: M.iguales } : {}),
         ...(M.inicio !== null ? { inicio: M.inicio } : {}),   // LQ: compás de la canción donde empieza
+        ...(M.adaptacion ? { adaptacion: M.adaptacion } : {}),   // NI: la ✂ adaptación sobre la que se escribió
         ...(M.de ? { de: M.de } : {}) });   // JV: variante de otra melodía de la canción
 }
 let etiquetaBase = '';
@@ -1321,6 +1655,7 @@ function cargarContenido(txt) {
     M.iguales = j.iguales || null;   // ＝ partes iguales (IG): ídem
     M.de = j.de || null;             // JV: de qué melodía es variante
     M.inicio = Number.isFinite(j.inicio) ? j.inicio : null;   // LQ
+    M.adaptacion = M.inicio !== null && j.adaptacion ? j.adaptacion : null;   // NI
     ordenar();
 }
 function aplicarControles() {
@@ -1380,10 +1715,17 @@ async function subirMidi(id) {
     return path;
 }
 // Archivo público de la melodía para el piano del estudiante (sin base de datos): alturas reales y digitaciones
+// NI: si la adaptación omite compases del medio, el compás real de la canción de cada compás de la melodía
+function compasesSaltados() {
+    if (!conGrabacion() || !adaptActual()) return {};
+    const L = Array.from({ length: totalCompases() }, (_, k) => compasReal(k));
+    return L.some((c, k) => c !== L[0] + k) ? { compasesCancion: L } : {};
+}
 async function subirJson(id, etiqueta) {
     const datos = { v: 1, cancion: cancionNombre, etiqueta, tempo: M.tempo, compas: M.compas, pulso: M.pulso, cifra: M.cifra, tonalidad: nombreTonalidad(),
         instrumentos: M.instrumentos, mano: M.mano, compases: totalCompases(),
         ...(M.inicio !== null ? { inicio: M.inicio } : {}),   // LQ: el arreglo la reparte por sección
+        ...compasesSaltados(),
         secciones: (M.secciones || []).map(({ id, nombre, compas }) => ({ id, nombre, compas })),   // 🧩 partes (IL): las lee el Metalófono
         ...(M.llegada && Object.keys(M.llegada).length ? { llegada: M.llegada } : {}),   // IN: el estudiante también las usa
         ...(M.iguales && Object.keys(M.iguales).length ? { iguales: M.iguales } : {}),
@@ -1534,7 +1876,12 @@ async function iniciar() {
             oficial = await TempoMapa.cargarFicha(`${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/`, cancionId);
         }
     } catch (err) { toast('No se pudo cargar: ' + (err.message || err)); }
-    if (!assetId && !VARIANTE) { usarOficial({ tempo: true }); contenidoBase = contenidoActual(); }
+    if (!assetId && !VARIANTE) {
+        usarOficial({ tempo: true });
+        // NI: una melodía nueva se escribe sobre la canción (su ✂ adaptación, si tiene una sola); se cambia arriba
+        if (audioUrl && mapaGrab()) { const L = mapaGrab().adaptaciones.filter(a => a.omitir.length); elegirDonde(L.length === 1 ? L[0].id : '*', { alAbrir: true }); }
+        contenidoBase = contenidoActual();
+    }
     // Borrador guardado en este equipo (HK): nunca se descarta solo. Una melodía nueva lo recupera siempre; una guardada,
     // si cambió en otro lado desde entonces, pregunta.
     try {
@@ -1551,7 +1898,7 @@ async function iniciar() {
     document.title = `${cancionNombre || 'Melodía'} · Editor de Melodías`;
     aplicarControles();
     if (M.notas.length && M.notas.every(n => n.g !== null)) paso = 3;
-    pintarTodo();
+    pintarTodo(); prepararOnda();
 }
 iniciar();
 </script>
@@ -1564,7 +1911,9 @@ window.anotarContexto = () => {
     if (repro) p.push(repro.grab ? 'sonando con la grabación' : 'sonando');
     if (M.inicio !== null) p.push(`empieza en el compás ${M.inicio} de la canción`);
     if (M.notas[cursor]) p.push(`cursor en la nota ${cursor + 1} de ${M.notas.length}`);
-    if (compasSel !== null) p.push(`compás ${compasSel + 1} elegido`);
+    if (conGrabacion()) p.push(adaptActual() ? `sobre la ✂ ${adaptActual().nombre}` : 'sobre la canción completa', fuente === 'clic' ? 'con clic' : 'con la canción', `${Math.round(vel * 100)} %`);
+    if (bucle) p.push(`en bucle los compases ${numCompas(bucle.a - pre())} a ${numCompas(bucle.b - pre())}`);
+    if (compasSel !== null) p.push(`compás ${numCompas(compasSel)} elegido`);
     if (assetId) p.push(`[recurso ${assetId}]`);
     return p.join(' · ');
 };

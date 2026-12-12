@@ -12435,3 +12435,21 @@ a HV/HW.*
   `a/<id>-ritmo/` ("El Dinosaurio Anacleto · Cajón", abajo "Ritmo · Marcha 1"). Misma regla de detalle que las tablaturas.
 - **Lugares:** ✈ de piano y de metalófono de cada melodía y ✈ de cada ritmo de cajón, en la ficha de la canción o del estilo; sus
   QR y guías QR. Con esto todo lo que se comparte desde la Biblioteca lleva su nombre; los links antiguos siguen funcionando.
+
+### NI. Melodía: transcribir sobre la canción o una ✂ adaptación — HECHO, por confirmar por el PO (2026-12-12)
+- **Necesidad (PO, con "un x100to"):** apuntar desde Melodía a una adaptación de la canción y transcribir escuchando el
+  audio, más lento, con la estructura a la vista.
+- **Decisión del PO (maqueta aprobada):** elegir ✂ adaptación, canción completa o sin la canción; compases y sonido
+  pegados, sin saltos donde hay omisiones; onda y secciones de la Ficha sobre los compases (clic lleva ahí, arrastrar deja
+  un bucle); ▶ suena sin notas y más lento (40–100 %); la canción se puede apagar y oír la melodía contra el clic; el ritmo
+  se graba con Espacio sobre la canción; los compases antes de la primera sección (uno o dos) son la precuenta.
+- **Alcance:** `MELODIA/index.html` (`adaptacion` en el contenido; la melodía parte sola en el compás de su primera nota) y
+  `ARREGLO/index.html` (`desdeMelodia` sigue los compases reales si la adaptación omite tramos del medio: `compasesCancion`).
+- **Lugares:** Editor de Melodías solo y como pestaña ♬ del Editor musical; el Arreglo al repartir. Sin audio o sin tempo
+  marcado, todo sigue como antes.
+- **Detalle:** una melodía nueva de una canción con Ficha parte sobre su ✂ adaptación (si tiene una sola) o la canción
+  completa; las guardadas sin lugar en la canción siguen "Sin la canción". Al grabar, un golpe antes de la sección (anacrusa)
+  corre solo el comienzo de la melodía; un bucle graba solo sus compases.
+- **Prueba:** local, sin guardar. "un x100to": precuenta en 1–2 y Coda desde el 3; al 60 % los golpes caen en su compás y la
+  anacrusa corre el comienzo; bucle 4–5 sin corte, notas mientras suena, clic sin la grabación. "Estrechez de Corazón" (5
+  tramos omitidos): en la unión el compás dura lo mismo (1,84 s) y la línea sigue a la grabación. Melodía antigua: igual que antes.
