@@ -199,3 +199,10 @@ en el Plan y la Pizarra, JY). Deuda: el 🎭 Ensayo con las cuerdas.
 - Si en el futuro el arreglo debe poder **copiar** en vez de usar variantes.
 - Marca de letra **desincronizada** (Notion).
 - Revisar el orden de §4 con el PO antes de empezar.
+
+## Principio (DECISIÓN del PO, 2026-12-12, deuda NN)
+
+En **Melodía** y **Armonía** se escribe la música completa, viendo toda la estructura y copiando lo que se repite; en el **Arreglo** solo se
+decide **cómo se toca** (octava, mano, dedos, cuerda, ritmo). Nada pasa solo de una vez de una sección a otra (Coro 1 y Coro 2 son
+copias independientes), pero el arreglo sigue siempre a su sección. Orden: 1) Armonía completa (hecho, NN) · 2) Melodía: copiar una
+sección entera por su nombre · 3) Mapa: quién toca qué en cada sección · 4) Arreglo sin ② ni menús para ligar por sección.

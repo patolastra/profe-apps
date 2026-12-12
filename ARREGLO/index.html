@@ -1883,6 +1883,7 @@ async function seguirArmonia(cambios) {
         s.acordes = t; n++;
     });
     if (arm.etiqueta !== A.armonia.etiqueta) A.armonia.etiqueta = arm.etiqueta;
+    n += separarVeces();      // NN
     if (n) { completarVoicings(); cambios.push('de la armonía'); }
 }
 // Al guardar el arreglo: lo escrito en ② pasa a la Armonía (si no hay, nace aquí). → id de la Armonía si cambió
@@ -2069,9 +2070,11 @@ $('arm-sel').onchange = e => {
     A.armonia = { origen: arm.id, etiqueta: arm.etiqueta, tonica: arm.d.tonica, modo: arm.d.modo };
     const norm = t => String(t || '').trim().toLowerCase();
     A.secciones.forEach(s => {
-        const p = arm.d.partes.find(x => x.id === s.parte) || arm.d.partes.find(x => norm(x.nombre) === norm(s.nombre));
+        const p = arm.d.partes.find(x => x.id === s.parte) || arm.d.partes.find(x => norm(x.nombre) === norm(s.nombre))
+            || arm.d.partes.find(x => x.vez === 1 && secBase(x.seccion) === secBase(s.nombre));      // NN: "Coro" = la primera vez
         if (p) { s.parte = p.id; s.acordes = transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica); }
     });
+    separarVeces();
     completarVoicings(); pintarTodo(); cambio();
     repartir(['piano', ...Object.keys(A.cuerdas || {})]);   // LQ: lo vacío, por secciones
 };
@@ -3228,11 +3231,36 @@ function desdeMelodia(j, x) {
     return (j.notas || []).some(n => n.t + n.d > a && n.t < b) ? d : null;
 }
 const suenaItem = (x, C) => { const q = compasesQueSuenan(x, C); return x.incluida && (!q || q.length); };
+// La parte de la Armonía de esa sección: la de su misma vez (NN: Coro 1 y Coro 2 son independientes); en una Armonía
+// guardada antes, la única de ese nombre
+function parteDeSeccion(arm, x) {
+    const L = arm.d.partes.filter(q => q.seccion && String(q.acordes || '').trim() && secBase(q.seccion) === secBase(x.nombre));
+    if (!arm.d.partes.some(q => q.vez)) return L[0] || null;
+    const vez = seccionesMapa().filter(y => secBase(y.nombre) === secBase(x.nombre) && y.compas <= x.compas).length;
+    return (x.id && L.find(q => q.fid === x.id)) || L.find(q => q.vez === vez) || null;
+}
+// NN: las secciones que compartían la secuencia de "Coro" pasan cada una a la de su vez (con el mismo ritmo propio)
+function separarVeces() {
+    const arm = armActual(); if (!arm || !modoFicha() || !arm.d.partes.some(q => q.vez)) return 0;
+    let n = 0;
+    itemsEstructura().forEach((x, i) => {
+        const sq = x.sec && A.secciones.find(s => s.id === x.sec); if (!sq?.parte) return;
+        const de = arm.d.partes.find(q => q.id === sq.parte), a = parteDeSeccion(arm, x);
+        if (!de?.vez || !a || a.id === de.id || secBase(de.seccion) !== secBase(x.nombre)) return;
+        let otra = A.secciones.find(s => s.parte === a.id);
+        if (!otra) {
+            otra = { ...JSON.parse(JSON.stringify(sq)), id: genId(), nombre: a.nombre || x.etiqueta, parte: a.id, acordes: transportar(a.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica) };
+            A.secciones.splice(A.secciones.indexOf(sq) + 1, 0, otra);
+        }
+        if (!n) fijarEstructura();
+        A.estructura[i].sec = otra.id; n++;
+    });
+    return n;
+}
 // La secuencia que toca la parte de la Armonía ligada a la sección x (se crea si falta)
 function secuenciaArmonia(x) {
     const arm = armActual(); if (!arm) return null;
-    const p = arm.d.partes.find(q => q.seccion && secBase(q.seccion) === secBase(x.nombre) && String(q.acordes || '').trim());
-    if (!p) return null;
+    const p = parteDeSeccion(arm, x); if (!p) return null;
     let sq = A.secciones.find(s => s.parte === p.id);
     if (!sq) { sq = { id: genId(), nombre: p.nombre || x.nombre, acordes: transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica), parte: p.id }; A.secciones.push(sq); }
     return sq;

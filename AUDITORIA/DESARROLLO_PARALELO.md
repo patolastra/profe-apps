@@ -12496,3 +12496,23 @@ a HV/HW.*
 - **Prueba:** local, sin guardar: los 6 arreglos existentes abren sin "Sin guardar" y dan el mismo archivo de estudiante que antes;
   "un x100to" nuevo parte con la Coda puesta; sacada a mano no vuelve sola; dos melodías en un arreglo, la segunda sección sigue donde
   quedó la anterior; sin Ficha, el menú por secuencia. Falta probar en uso real: ＋ Variante y la puesta al día entre equipos.
+
+### NN. Armonía: la canción completa, copiar y pegar, vista Partitura y PDF — HECHO (2026-12-12)
+- **Decisión del PO:** en Melodía y Armonía se escribe la música completa, viendo toda la estructura y copiando a gusto; en el Arreglo solo
+  se decide cómo se toca (octava, mano, dedos, cuerda, ritmo). Nada se hereda de una vez a otra de la misma sección: Coro 1 y
+  Coro 2 son copias independientes, y el arreglo sigue siempre a su sección de la Armonía.
+- **Alcance (1ª parte):** `ARMONIA/index.html`: una parte por cada vez que suena una sección (`partes[].vez` y `fid` = id de la
+  sección de la Ficha; `seccion` = su nombre sin número), con todos sus compases. Lo compartido de antes se copia a cada vez.
+  Selección por acordes (arrastrar, Shift + clic, clic en el nombre = la sección), Ctrl + C / X / V, arrastrar = mover, con Ctrl =
+  copiar, Supr, Ctrl + Z / Y. Se respeta el lugar en el compás (menos de un compás va donde se apunta); el compás de destino se
+  divide si hace falta; "%" y "_" se pegan como el acorde real cuando cambiarían de significado; el 🥁 ritmo va solo con compases
+  enteros. Vistas **Secciones** / **Partitura** (recordada en el equipo). **PDF** en la vista elegida, clave americana o cifrado latino.
+- `ARREGLO/index.html`: cada sección toma su vez de la Armonía; las que compartían secuencia se separan solas cuando la Armonía ya
+  viene por veces.
+- **Deudas que deja:** (a) cómo dibujar en el PDF los compases con 🥁 ritmo (hoy salen solo los acordes); (b) Melodía: copiar una
+  sección entera con un clic en su nombre; (c) Mapa: quién toca qué en cada sección; (d) Arreglo sin ② ni menús por sección.
+- **Lugares:** Armonía sola y en el Editor musical; Arreglo (Armonía, repartir, puesta al día) y lo que ven los estudiantes.
+- **Comprobado:** los 6 arreglos guardados dan el mismo archivo para los estudiantes que antes, también con la Armonía ya pasada a canción
+  completa; un acorde cambiado en una estrofa cambia solo esa. Copiar medio compás, entre secciones, secciones enteras, deshacer y PDF en las dos
+  escrituras. Sin probar: uso real del PO y puesta al día entre equipos.
+- **Detalle conocido:** si la Ficha mezcla "Estrofa 1, Estrofa 2" con "Estrofa" a secas, la Armonía las numera de corrido y el Arreglo no.

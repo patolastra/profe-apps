@@ -16,11 +16,12 @@
   🥁 Ritmo (deuda KA): cada parte puede llevar `ritmo` (suena en todos sus compases) y `ritmos` ({ <compás desde 0>:
   ritmo }: el propio de un compás). Modelo y ventana de comun/ritmo-acordes.js, los mismos del Editor de arreglos; el
   arreglo los toma cuando su secuencia no tiene ritmo propio.
-  Secciones (deuda LP): las partes son las secciones de la Ficha de la canción, una por nombre (Estrofa 1 y Estrofa 2 →
-  "Estrofa"), en el orden de la canción; cada una guarda `seccion` (su nombre). Las que aún no se escriben aparecen
-  vacías (no se guardan). Una parte que no es una sección queda abajo, "Sin sección", hasta ligarla a una. ▶ de una
-  sección toca su vez elegida (la primera, o otra) con la grabación de la canción en su lugar exacto (mapa de tempo),
-  un compás antes para entrar, en el tono de la Armonía (comun/grabacion-tono.js).
+  Secciones (deudas LP y NN): la hoja es la canción completa, una parte por cada vez que suena una sección de la Ficha, en
+  su orden y con todos sus compases; cada una guarda `seccion` (nombre sin número), `vez` (1, 2…) y `fid` (id de la sección).
+  Coro 1 y Coro 2 son independientes. Las que aún no se escriben aparecen vacías (no se guardan). Una parte que no es una
+  sección queda abajo, "Sin sección", hasta ligarla a una. ▶ de una sección la toca con la grabación en su lugar exacto
+  (mapa de tempo), un compás antes para entrar, en el tono de la Armonía (comun/grabacion-tono.js).
+  Seleccionar, copiar, pegar y deshacer (NN): más abajo. Vistas Secciones / Partitura y PDF (americana o latino).
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
@@ -95,8 +96,24 @@
     .cm.propio { outline: 2px dashed #f59e0b; outline-offset: -4px; border-radius: 4px; }
     /* Secciones de la Ficha (LP) */
     .p-sec { display: inline-flex; align-items: center; width: 260px; height: 32px; padding: 0 8px; font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .p-vez { height: 32px; width: 118px; background: #0f172a; border: 1px solid #475569; border-radius: 8px; font-size: 13px; }
-    .p-vez.oculto { visibility: hidden; }
+    button.p-sec { background: none; border: 1px solid transparent; border-radius: 7px; cursor: pointer; text-align: left; }
+    button.p-sec:hover { border-color: #475569; background: #0b1222; }
+    /* Selección y vista Partitura (NN) */
+    .cm input.sel { background: #a21caf; border-radius: 0; }
+    .cm.destino { box-shadow: inset 0 0 0 2px #f0abfc; background: rgba(217, 70, 239, .2); }
+    body.arrastrando, body.arrastrando * { user-select: none; cursor: grabbing !important; }
+    body.copiando, body.copiando * { cursor: copy !important; }
+    #seg-vista .btn { width: 84px; }
+    #b-deshacer { width: 38px; padding: 0; font-size: 17px; }
+    #b-deshacer:disabled { opacity: .4; cursor: default; }
+    @media (max-width: 1180px) { #estado { display: none; } #mezcla input { width: 60px; } .seg .btn { width: 60px; } #seg-vista .btn { width: 78px; } #barra { gap: 6px; } #cancion { width: 110px; } #etiqueta { width: 120px; } }
+    @media (max-width: 1180px) { #b-guardar { width: 84px; } }
+    .renglon.part { margin: 30px 0 0; }
+    .renglon.part + .sin-sec { margin-top: 48px; }
+    .et { position: absolute; left: -2px; top: -25px; display: inline-flex; height: 22px; border-radius: 5px; overflow: hidden; z-index: 2; }
+    .et button { border: 0; background: #0e7490; color: #fff; font-size: 12px; font-weight: 600; padding: 0 8px; cursor: pointer; white-space: nowrap; }
+    .et button:first-child { padding: 0 3px 0 7px; }
+    .et button:hover { background: #0891b2; }
     .p-info .aviso { color: #fbbf24; }
     .p-liga { height: 32px; width: 200px; background: #0f172a; border: 1px solid #475569; border-radius: 8px; font-size: 13px; }
     .sin-sec { margin: 34px 0 10px; padding-top: 12px; border-top: 1px dashed var(--borde); font-size: 14px; font-weight: 600; color: var(--tenue); }
@@ -122,7 +139,10 @@
     <select id="tonica" title="Tono: al cambiarlo, los acordes se transportan"></select>
     <div class="seg" id="seg-modo"><button class="btn" data-v="mayor">Mayor</button><button class="btn" data-v="menor">Menor</button></div>
     <div id="info"></div>
+    <div class="seg" id="seg-vista"><button class="btn" data-v="secciones" title="Cada sección con su título y debajo su armonía">Secciones</button><button class="btn" data-v="partitura" title="La canción de corrido, con el nombre de cada sección donde empieza">Partitura</button></div>
     <div class="sep"></div>
+    <button class="btn" id="b-deshacer" title="Deshacer (Ctrl + Z) · rehacer: Ctrl + Y" disabled>↶</button>
+    <button class="btn" id="b-pdf" title="La canción completa en PDF, en la vista elegida">PDF</button>
     <button class="btn" id="b-variante" title="＋ Variante: una Armonía nueva de la canción a partir de esta (p. ej. Simplificada); esta no cambia">＋ Variante</button>
     <span id="mezcla" title="Mezcla al escuchar con la grabación: a la izquierda más canción, a la derecha más acordes (al medio, las dos)"><span>💿</span><input type="range" id="vol-mezcla" min="0" max="100" step="5"><span>🎶</span></span>
     <div id="estado"></div>
@@ -133,7 +153,7 @@
     <div class="pie">
         <button class="btn" id="b-parte">＋ Parte</button>
         <span class="sep"></span>
-        <span class="ayuda">Escribe el acorde · Tab, Espacio o Enter: compás siguiente · clic derecho: 2 o 4 acordes en el compás</span>
+        <span class="ayuda">Escribe el acorde · Tab, Espacio o Enter: compás siguiente · clic derecho: 2 o 4 acordes · arrastrar o clic en el nombre: seleccionar · Ctrl + C / V o Ctrl + arrastrar: copiar</span>
     </div>
     <div class="ayuda" id="usada"></div>
 </div></div>
@@ -156,7 +176,9 @@ const VARIANTE = assetId ? null : PARAMS.get('variante');
 let cancionId = PARAMS.get('cancion') || null, cancionNombre = '';
 let ficha = null, mapa = null;          // la Ficha de la canción (tono, cifra, tempo, secciones)
 let audioUrl = null;                    // la grabación de la canción (💿 Melodía, o el Karaoke): ▶ de una sección la toca (LP)
-const vez = {};                         // parte → qué vez de su sección toca ▶ (0 = la primera)
+let SEC = [];                           // las secciones de la Ficha, en orden: { base, vez, etiqueta, compas, largo, fid } (NN)
+const CLAVE_VISTA = 'profe_armonia_vista';
+let vista = localStorage.getItem(CLAVE_VISTA) === 'partitura' ? 'partitura' : 'secciones';
 let contenidoBase = '', etiquetaBase = '', extra = {};   // extra: nacio, de (se conservan)
 // H = la Armonía en la hoja: partes con sus compases; cada compás = lista de 1, 2 o 4 acordes escritos tal cual
 const H = { tonica: 'C', modo: 'mayor', partes: [] };
@@ -211,19 +233,20 @@ function aCompases(txt) {
     const t = String(txt || '').replace(/(^|\s)\/(?=\s|$)/g, '$1|');
     return t.split(/[|\n]/).map(c => c.trim().split(/\s+/).filter(Boolean)).filter(c => c.length);
 }
-// Los compases vacíos del final no se guardan (salvo una parte aún vacía: guarda cuántos compases tiene)
-function aTexto(compases) {
+// Los compases vacíos del final no se guardan (salvo una parte aún vacía: guarda cuántos compases tiene). Una sección de la
+// canción (todos) se guarda completa: lo que se ve es lo que suena (NN)
+function aTexto(compases, todos = false) {
     const lleno = c => c.some(t => t.trim());
     let n = compases.length;
-    if (compases.some(lleno)) while (n && !lleno(compases[n - 1])) n--;
+    if (!todos && compases.some(lleno)) while (n && !lleno(compases[n - 1])) n--;
     return compases.slice(0, n).map(c => c.map(t => t.trim() || '%').join(' ')).join(' / ');
 }
 function contenidoActual() {
     return JSON.stringify({ v: 1, tonica: H.tonica, modo: H.modo,
         partes: H.partes.filter(p => !(p.auto && vacia(p))).map(p => {
-            const acordes = aTexto(p.compases), n = aCompases(acordes).length, ritmos = {};
+            const acordes = aTexto(p.compases, !!p.vez), n = aCompases(acordes).length, ritmos = {};
             p.compases.forEach((c, i) => { if (c.ritmo && i < n) ritmos[i] = c.ritmo; });
-            return { id: p.id, nombre: p.nombre, ...(p.seccion ? { seccion: p.seccion } : {}), acordes, ...(p.ritmo ? { ritmo: p.ritmo } : {}), ...(Object.keys(ritmos).length ? { ritmos } : {}) };
+            return { id: p.id, nombre: p.nombre, ...(p.seccion ? { seccion: p.seccion } : {}), ...(p.seccion && p.vez ? { vez: p.vez } : {}), ...(p.seccion && p.fid ? { fid: p.fid } : {}), acordes, ...(p.ritmo ? { ritmo: p.ritmo } : {}), ...(Object.keys(ritmos).length ? { ritmos } : {}) };
         }), ...extra });
 }
 // El ritmo propio de un compás viaja con el compás (insertar, borrar, transportar): va como propiedad de su lista
@@ -235,13 +258,13 @@ function cargarContenido(txt) {
     H.partes = (j.partes || []).map(p => {
         const compases = aCompases(p.acordes);
         if (p.ritmos) compases.forEach((c, i) => { if (p.ritmos[i]?.acordes) c.ritmo = p.ritmos[i]; });
-        return { id: p.id || genId(), nombre: p.nombre || 'Parte', ...(p.seccion ? { seccion: String(p.seccion) } : {}), compases, ritmo: p.ritmo?.acordes ? p.ritmo : null };
+        return { id: p.id || genId(), nombre: p.nombre || 'Parte', ...(p.seccion ? { seccion: String(p.seccion) } : {}), ...(p.seccion && p.vez ? { vez: +p.vez } : {}), ...(p.seccion && p.fid ? { fid: p.fid } : {}), compases, ritmo: p.ritmo?.acordes ? p.ritmo : null };
     });
     H.partes.forEach(p => { if (!p.compases.length) p.compases = [[''], [''], [''], ['']]; });
     extra = {}; if (j.nacio) extra.nacio = j.nacio; if (j.de) extra.de = j.de;
 }
 
-// ══ Secciones de la Ficha (LP): una parte por nombre, en el orden de la canción ═══════════
+// ══ Secciones de la Ficha (LP, NN): una parte por cada vez que suena, en el orden de la canción ═══════════
 const claveSec = t => String(t || '').trim().replace(/\s+\d+$/, '');
 const igualSec = (a, b) => claveSec(a).toLowerCase() === claveSec(b).toLowerCase();
 const vacia = p => !p.compases.flat().some(t => t.trim()) && !p.ritmo && !p.compases.some(c => c.ritmo);
@@ -256,30 +279,50 @@ function gruposFicha() {
         const largo = Math.max(1, (S[i + 1]?.compas ?? fin ?? x.compas + 8) - x.compas);
         let g = G.find(y => igualSec(y.nombre, k));
         if (!g) G.push(g = { nombre: k, veces: [] });
-        g.veces.push({ compas: x.compas, largo });
+        g.veces.push({ compas: x.compas, largo, nombre: String(x.nombre).trim(), fid: x.id || null });
     });
     return G;
 }
-const grupoDe = p => (p.seccion && gruposFicha().find(g => igualSec(g.nombre, p.seccion))) || null;
-// Ordena las partes como la canción: cada sección con su parte (o una vacía para escribirla), luego las sin sección.
-// Una parte sin sección cuyo nombre es el de una sección libre queda ligada a ella.
+function seccionesFicha() {
+    return gruposFicha().flatMap(g => g.veces.map((v, i) => ({ base: g.nombre, vez: i + 1, compas: v.compas, largo: v.largo, fid: v.fid,
+        etiqueta: /\d$/.test(v.nombre) || g.veces.length === 1 ? v.nombre : `${v.nombre} ${i + 1}` }))).sort((a, b) => a.compas - b.compas);
+}
+// La sección de la canción de una parte (null = parte suelta)
+const secDe = p => (p?.seccion && p.vez && (SEC.find(x => x.fid && x.fid === p.fid) || SEC.find(x => igualSec(x.base, p.seccion) && x.vez === p.vez))) || null;
+const clonar = (c) => { const n = [...c]; if (c.ritmo) n.ritmo = JSON.parse(JSON.stringify(c.ritmo)); return n; };
+// Una parte escrita con menos compases que su sección se repite hasta llenarla, como ya sonaba en el arreglo
+function llenar(p, largo) {
+    const n = p.compases.length, v = vacia(p);
+    while (p.compases.length < largo) p.compases.push(v ? [''] : clonar(p.compases[p.compases.length % n]));
+}
+// Ordena las partes como la canción: cada sección con la suya (o una vacía para escribirla), luego las sueltas. Lo guardado
+// antes de NN tenía una parte por nombre: se copia a cada vez. Una suelta que se llama como una sección libre queda en ella.
 function ordenarPorSecciones() {
-    const G = gruposFicha();
+    SEC = seccionesFicha();
     H.partes = H.partes.filter(p => !(p.auto && vacia(p)));
-    H.partes.forEach(p => {
-        if (p.seccion) return;
-        const g = G.find(y => igualSec(y.nombre, p.nombre) && !H.partes.some(q => q !== p && q.seccion && igualSec(q.seccion, y.nombre)));
-        if (g) p.seccion = g.nombre;
+    const libres = new Set(H.partes), res = SEC.map(() => null), min = t => String(t || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');      // "Precoro 2" = "Pre-coro 2"
+    const compartidas = H.partes.filter(p => p.seccion && !p.vez);
+    const buscar = va => SEC.forEach((x, i) => { if (res[i]) return; const p = [...libres].find(q => va(q, x)); if (p) { res[i] = p; libres.delete(p); } });
+    buscar((q, x) => q.fid && q.fid === x.fid);
+    buscar((q, x) => q.seccion && q.vez === x.vez && igualSec(q.seccion, x.base));
+    buscar((q, x) => q.seccion && !q.vez && igualSec(q.seccion, x.base));
+    buscar((q, x) => !q.seccion && min(q.nombre) === min(x.etiqueta));
+    buscar((q, x) => !q.seccion && x.vez === 1 && min(q.nombre) === min(x.base));
+    res.forEach((p, i) => { if (p && !p.seccion && min(p.nombre) === min(SEC[i].base)) compartidas.push(p); });      // "Estrofa" a secas valía para todas
+    SEC.forEach((x, i) => {
+        if (res[i]) return;
+        const c = compartidas.find(q => igualSec(q.seccion || q.nombre, x.base));
+        res[i] = c ? { id: `${c.id}-${x.vez}`, compases: c.compases.map(clonar), ritmo: c.ritmo ? JSON.parse(JSON.stringify(c.ritmo)) : null }
+            : { id: genId(), auto: true, compases: [['']], ritmo: null };
     });
-    const ligadas = [];
-    G.forEach(g => {
-        const p = H.partes.find(q => q.seccion && igualSec(q.seccion, g.nombre) && !ligadas.includes(q));
-        if (p) { p.nombre = g.nombre; ligadas.push(p); }
-        else ligadas.push({ id: genId(), nombre: g.nombre, seccion: g.nombre, auto: true, compases: Array.from({ length: Math.min(g.veces[0].largo, 64) }, () => ['']) });
+    res.forEach((p, i) => {
+        const x = SEC[i];
+        p.nombre = x.etiqueta; p.seccion = x.base; p.vez = x.vez; if (x.fid) p.fid = x.fid; else delete p.fid;
+        llenar(p, x.largo);
     });
-    const sueltas = H.partes.filter(p => !ligadas.includes(p));
-    sueltas.forEach(p => { if (p.seccion && G.some(g => igualSec(g.nombre, p.seccion))) delete p.seccion; });   // repetida: queda suelta
-    H.partes = [...ligadas, ...sueltas];
+    const sueltas = [...libres];
+    sueltas.forEach(p => { if (SEC.length) { delete p.seccion; delete p.vez; delete p.fid; } });
+    H.partes = [...res, ...sueltas];
 }
 
 // ══ Pintar ══════════════════════════════════════════════════════════════════════════════
@@ -292,38 +335,37 @@ function pintarBarra() {
     $('info').textContent = `${c.texto} · ${tempo()} ${c.figura}`;
     $('info').title = ficha ? 'Compás y tempo de la Ficha de la canción' : 'La canción no tiene Ficha: compás y tempo de prueba';
     $('b-variante').classList.toggle('ver', !!assetId);
+    document.querySelectorAll('#seg-vista .btn').forEach(b => b.classList.toggle('on', b.dataset.v === vista));
 }
 function infoParte(p) {
     const n = p.compases.length, malos = p.compases.flat().filter(t => !tokOk(t));
-    const g = grupoDe(p), v = g && g.veces[Math.min(vez[p.id] || 0, g.veces.length - 1)];
+    const v = secDe(p);
     const dif = v && v.largo !== n ? ` · <span class="aviso" title="Compases de esta sección en la canción (Ficha)">la sección tiene ${v.largo}</span>` : '';
-    return `${n} ${n === 1 ? 'compás' : 'compases'}` + dif + (malos.length ? ` · <span class="mal">${malos.length} sin entender</span>` : '');
+    return `${v ? `c. ${v.compas} · ` : ''}${n} ${n === 1 ? 'compás' : 'compases'}` + dif + (malos.length ? ` · <span class="mal">${malos.length} sin entender</span>` : '');
 }
-function htmlCompas(p, ci) {
-    const c = p.compases[ci], ultimo = ci === p.compases.length - 1;
+function htmlCompas(p, ci, part = null) {      // part = { ultimo } en la vista Partitura: con su etiqueta y el compás de la canción
+    const c = p.compases[ci], ultimo = part ? part.ultimo : ci === p.compases.length - 1, pi = H.partes.indexOf(p), x = part && secDe(p);
     const r = c.ritmo || p.ritmo;
-    return `<div class="cm${ultimo ? ' ultimo' : ''}${c.ritmo ? ' propio' : ''}" data-c="${ci}"${c.ritmo ? ' title="Este compás tiene su propio ritmo"' : ''}>${c.map((t, k) =>
+    return `<div class="cm${ultimo ? ' ultimo' : ''}${c.ritmo ? ' propio' : ''}" data-p="${pi}" data-c="${ci}"${c.ritmo ? ' title="Este compás tiene su propio ritmo"' : ''}>${part && ci === 0 ? `<span class="et"><button data-play title="Escuchar esta sección">${tocando?.pi === pi ? '■' : '▶'}</button><button data-elegir title="Seleccionar la sección completa">${esc(p.nombre)}</button></span>` : ''}${c.map((t, k) =>
         `<input data-k="${k}" value="${esc(t)}" placeholder="${ci === 0 && k === 0 ? 'Acorde' : '%'}" class="${tokOk(t) ? '' : 'mal'}" spellcheck="false" autocomplete="off">`).join('')}
-        <span class="num">${ci + 1}</span>${r ? `<div class="tira">${RitmoAcordes.tira(r, cifra(), ci)}</div>` : ''}<button class="mas" data-menu title="2 o 4 acordes en el compás, insertar o borrar">⋯</button></div>`;
+        <span class="num">${x ? x.compas + ci : ci + 1}</span>${r ? `<div class="tira">${RitmoAcordes.tira(r, cifra(), ci)}</div>` : ''}<button class="mas" data-menu title="2 o 4 acordes en el compás, insertar o borrar">⋯</button></div>`;
 }
 function htmlParte(p, pi) {
     let h = '';
-    const n = p.compases.length, total = Math.ceil((n + 1) / 4) * 4;
+    const n = p.compases.length, g = secDe(p), mas = !g || n < g.largo, total = Math.ceil((n + (mas ? 1 : 0)) / 4) * 4;
     for (let r = 0; r < total; r += 4) {
         h += `<div class="renglon${r === n ? ' solo' : ''}">`;
-        for (let ci = r; ci < r + 4; ci++) h += ci < n ? htmlCompas(p, ci) : ci === n ? '<div class="cm nuevo" data-nuevo title="Agregar un compás">＋</div>' : '<div class="cm vacio"></div>';
+        for (let ci = r; ci < r + 4; ci++) h += ci < n ? htmlCompas(p, ci) : ci === n && mas ? '<div class="cm nuevo" data-nuevo title="Agregar un compás">＋</div>' : '<div class="cm vacio"></div>';
         h += '</div>';
     }
-    const g = grupoDe(p), conGrab = !!(g && audioUrl && mapa && !mapa.vacio);
-    const nom = g ? `<span class="p-sec" title="Sección de la Ficha de la canción">${esc(p.nombre)}</span>
-            <select class="p-vez${g.veces.length > 1 ? '' : ' oculto'}" data-vez title="Qué vez de la sección suena con ▶">${g.veces.map((v, i) =>
-                `<option value="${i}"${(vez[p.id] || 0) === i ? ' selected' : ''}>${i + 1}ª vez · c. ${v.compas}</option>`).join('')}</select>`
+    const conGrab = !!(g && audioUrl && mapa && !mapa.vacio);
+    const nom = g ? `<button class="p-sec" data-elegir title="Seleccionar la sección completa">${esc(p.nombre)}</button>`
         : `<input class="p-nom" data-nom value="${esc(p.nombre)}" placeholder="Nombre de la parte">${htmlLigar(p)}`;
     return `<div class="parte" data-p="${pi}">
         <div class="p-cab"><button class="btn" data-play title="${conGrab ? 'Escuchar esta parte con la grabación, en su lugar de la canción' : 'Escuchar esta parte'}">${tocando?.pi === pi ? '■' : '▶'}</button>
             ${nom}
             <span class="p-info">${infoParte(p)}</span>
-            <span class="p-ritmo">Ritmo de la parte ${htmlRitmoParte(p)}</span>
+            <span class="p-ritmo">Ritmo ${htmlRitmoParte(p)}</span>
             <button class="btn" data-p-borrar title="Borrar esta parte"${p.auto && vacia(p) ? ' style="visibility:hidden"' : ''}>✕</button></div>
         ${h}</div>`;
 }
@@ -342,28 +384,40 @@ function htmlRitmoParte(p) {
 function htmlLigar(p) {
     const libres = H.partes.filter(q => q.auto && vacia(q));
     return libres.length ? `<select class="p-liga" data-ligar title="Esta parte pasa a ser esa sección de la canción"><option value="">Ligar a una sección…</option>${libres.map(q =>
-        `<option value="${esc(q.seccion)}">${esc(q.seccion)}</option>`).join('')}</select>` : '';
+        `<option value="${esc(q.id)}">${esc(q.nombre)}</option>`).join('')}</select>` : '';
 }
 function pintar() {
-    const hayG = gruposFicha().length;
-    $('partes').innerHTML = H.partes.map((p, pi) => (hayG && !grupoDe(p) && (pi === 0 || grupoDe(H.partes[pi - 1]))
-        ? '<div class="sin-sec">Sin sección<span>no son una sección de la Ficha: suenan sin la grabación</span></div>' : '') + htmlParte(p, pi)).join('');
+    const hayG = SEC.length;
+    const sueltas = p => hayG && !secDe(p), L = H.partes.map((p, pi) => ({ p, pi })), enPart = vista === 'partitura' ? L.filter(x => !sueltas(x.p)) : [];
+    const B = enPart.flatMap(({ p }) => p.compases.map((_, ci) => ({ p, ci })));
+    let h = '';
+    for (let i = 0; i < B.length; i += 4) {
+        const f = B.slice(i, i + 4);
+        h += `<div class="renglon part">${f.map((b, j) => htmlCompas(b.p, b.ci, { ultimo: i + j === B.length - 1 })).join('')}${'<div class="cm vacio"></div>'.repeat(4 - f.length)}</div>`;
+    }
+    $('partes').innerHTML = h + L.filter(x => !enPart.includes(x)).map(({ p, pi }) => (sueltas(p) && (pi === 0 || !sueltas(H.partes[pi - 1]))
+        ? '<div class="sin-sec">Sin sección<span>no son una sección de la Ficha: suenan sin la grabación. Copia sus compases a donde van, o lígalas a una sección</span></div>' : '') + htmlParte(p, pi)).join('');
+    pintarSel();
     pintarBarra();
     cambio();
 }
 function repintarParte(pi, foco) {
     const el = document.querySelector(`.parte[data-p="${pi}"]`);
-    if (el) el.outerHTML = htmlParte(H.partes[pi], pi);
+    if (el) { el.outerHTML = htmlParte(H.partes[pi], pi); pintarSel(); }
+    else { pintar(); if (foco) enfocar(pi, foco.c, foco.k, foco.fin); return; }
     if (foco) enfocar(pi, foco.c, foco.k, foco.fin);
     cambio();
 }
+const cmDe = (pi, ci) => document.querySelector(`#partes .cm[data-p="${pi}"][data-c="${ci}"]`);
 function enfocar(pi, ci, k = 0, alFinal = false) {
-    const inp = document.querySelector(`.parte[data-p="${pi}"] .cm[data-c="${ci}"] input[data-k="${k}"]`);
+    const inp = cmDe(pi, ci)?.querySelector(`input[data-k="${k}"]`);
     if (!inp) return;
     inp.focus();
     const n = alFinal ? inp.value.length : 0; inp.setSelectionRange(alFinal ? n : 0, inp.value.length);
 }
 function cambio() {
+    anotarHist();
+    $('b-deshacer').disabled = !hist.antes.length;
     $('estado').textContent = guardando ? 'Guardando…' : hayCambios() ? 'Sin guardar' : (assetId ? 'Guardado' : '');
     $('b-guardar').disabled = guardando || !hayCambios() || !H.partes.some(p => p.compases.flat().some(t => t.trim()));
     try {
@@ -376,17 +430,17 @@ const claveBorrador = () => 'armonia_borrador:' + (assetId || (VARIANTE ? 'varia
 // ══ Escribir en la hoja ════════════════════════════════════════════════════════════════
 const donde = el => {
     const p = el.closest('.parte'), c = el.closest('.cm');
-    return { pi: p ? +p.dataset.p : -1, ci: c && c.dataset.c !== undefined ? +c.dataset.c : -1, k: el.dataset?.k !== undefined ? +el.dataset.k : 0 };
+    return { pi: p ? +p.dataset.p : c?.dataset.p !== undefined ? +c.dataset.p : -1, ci: c && c.dataset.c !== undefined ? +c.dataset.c : -1, k: el.dataset?.k !== undefined ? +el.dataset.k : 0 };
 };
 $('partes').addEventListener('change', e => {
     const t = e.target;
-    if (t.matches('[data-vez]')) { const { pi } = donde(t), p = H.partes[pi]; t.blur(); vez[p.id] = +t.value; if (tocando?.pi === pi) detener(); repintarParte(pi); return; }
     if (t.matches('[data-ligar]')) {
         const { pi } = donde(t), p = H.partes[pi]; t.blur();
         if (!t.value) return;
-        p.seccion = t.value; delete p.auto;
+        const x = secDe(H.partes.find(q => q.id === t.value)); if (!x) return;
+        p.seccion = x.base; p.vez = x.vez; if (x.fid) p.fid = x.fid; delete p.auto; sel = null;
         detener(); ordenarPorSecciones(); pintar();
-        toast(`"${t.value}" queda con los acordes de esta parte`);
+        toast(`"${x.etiqueta}" queda con los acordes de esta parte`);
         return;
     }
     if (!t.matches('[data-ritmo]')) return;
@@ -399,12 +453,13 @@ $('partes').addEventListener('change', e => {
 });
 $('partes').addEventListener('input', e => {
     const t = e.target, { pi, ci, k } = donde(t);
-    if (t.matches('[data-vez], [data-ligar], [data-ritmo]')) return;
+    if (t.matches('[data-ligar], [data-ritmo]')) return;
     if (t.matches('[data-nom]')) { H.partes[pi].nombre = t.value; cambio(); return; }
     if (t.matches('.cm input')) {
         H.partes[pi].compases[ci][k] = t.value.trim();
         t.classList.toggle('mal', !tokOk(t.value));
-        const info = t.closest('.parte').querySelector('.p-info'); if (info) info.innerHTML = infoParte(H.partes[pi]);
+        hist.escribe = `${pi}|${ci}|${k}`;
+        const info = t.closest('.parte')?.querySelector('.p-info'); if (info) info.innerHTML = infoParte(H.partes[pi]);
         cambio();
     }
 });
@@ -413,12 +468,13 @@ function siguiente(pi, ci, k) {
     if (k + 1 < p.compases[ci].length) return enfocar(pi, ci, k + 1);
     if (ci + 1 < p.compases.length) return enfocar(pi, ci + 1, 0);
     // último compás: si tiene algo, agrega uno; si está vacío, pasa a la parte siguiente
-    if (p.compases[ci].some(t => t.trim())) { p.compases.push(['']); repintarParte(pi, { c: ci + 1, k: 0 }); }
+    if (!secDe(p) && p.compases[ci].some(t => t.trim())) { p.compases.push(['']); repintarParte(pi, { c: ci + 1, k: 0 }); }
     else if (H.partes[pi + 1]) enfocar(pi + 1, 0, 0);
 }
 function anterior(pi, ci, k) {
     if (k > 0) return enfocar(pi, ci, k - 1, true);
     if (ci > 0) return enfocar(pi, ci - 1, H.partes[pi].compases[ci - 1].length - 1, true);
+    const a = H.partes[pi - 1]; if (a) enfocar(pi - 1, a.compases.length - 1, a.compases[a.compases.length - 1].length - 1, true);
 }
 $('partes').addEventListener('keydown', e => {
     const t = e.target;
@@ -430,21 +486,23 @@ $('partes').addEventListener('keydown', e => {
         if (e.shiftKey) anterior(pi, ci, k); else siguiente(pi, ci, k);
     } else if (e.key === 'ArrowRight' && t.selectionStart === t.value.length) { e.preventDefault(); siguiente(pi, ci, k); }
     else if (e.key === 'ArrowLeft' && t.selectionEnd === 0) { e.preventDefault(); anterior(pi, ci, k); }
-    else if (e.key === 'Backspace' && !t.value && k === 0 && ci === p.compases.length - 1 && ci > 0 && p.compases[ci].every(x => !x.trim())) {
+    else if (e.key === 'Backspace' && !t.value && k === 0 && !secDe(p) && ci === p.compases.length - 1 && ci > 0 && p.compases[ci].every(x => !x.trim())) {
         e.preventDefault(); p.compases.pop(); repintarParte(pi, { c: ci - 1, k: p.compases[ci - 1].length - 1, fin: true });
     }
 });
 $('partes').addEventListener('click', e => {
     const t = e.target, { pi } = donde(t);
+    if (performance.now() - sinClic < 80) return;
+    if (t.closest('[data-elegir]')) { elegirParte(pi); return; }
     if (t.closest('[data-nuevo]')) { H.partes[pi].compases.push(['']); repintarParte(pi, { c: H.partes[pi].compases.length - 1, k: 0 }); return; }
     if (t.closest('[data-menu]')) { e.stopPropagation(); abrirMenu(t.closest('.cm'), t.getBoundingClientRect()); return; }
     if (t.closest('[data-play]')) { t.closest('[data-play]').blur(); tocar(pi); return; }
     if (t.closest('[data-ritmo-editar]')) { t.closest('[data-ritmo-editar]').blur(); ritmoParte(pi); return; }
-    if (t.closest('[data-ritmo], [data-vez], [data-ligar]')) return;
+    if (t.closest('[data-ritmo], [data-ligar]')) return;
     if (t.closest('[data-p-borrar]')) {
         const p = H.partes[pi];
         if (p.compases.flat().some(x => x.trim()) && !confirm(`¿Borrar ${p.seccion ? 'los acordes de' : 'la parte'} "${p.nombre || 'sin nombre'}"? Los arreglos que la tocan dejarán de tener esos acordes.`)) return;
-        H.partes.splice(pi, 1); detener(); ordenarPorSecciones(); pintar(); return;
+        H.partes.splice(pi, 1); sel = null; detener(); ordenarPorSecciones(); pintar(); return;
     }
     const cm = t.closest('.cm');
     if (cm && cm.dataset.c !== undefined && !t.matches('input')) enfocar(pi, +cm.dataset.c, 0, true);
@@ -464,7 +522,7 @@ function abrirMenu(cm, r) {
         <button data-div="4" class="${n === 4 ? 'on' : ''}">4 acordes (uno por tiempo)</button><hr>
         <button data-rit>Ritmo de este compás…</button>
         ${H.partes[pi].compases[ci].ritmo ? '<button data-rit-quitar>Volver al ritmo de la parte</button>' : ''}<hr>
-        <button data-ins>Insertar un compás antes</button>
+        <button data-ins>Insertar un compás antes${secDe(H.partes[pi]) ? ' (corre la sección)' : ''}</button>
         <button data-borrar ${H.partes[pi].compases.length > 1 ? '' : 'disabled'}>Borrar este compás</button>`;
     m.classList.add('on');
     m.style.left = Math.min(r.left, innerWidth - 230) + 'px';
@@ -474,7 +532,9 @@ const cerrarMenu = () => { $('menu').classList.remove('on'); menuDe = null; };
 document.addEventListener('click', e => { if (!e.target.closest('#menu')) cerrarMenu(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarMenu(); });
 $('menu').addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b || !menuDe) return;
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.pdf) { cerrarMenu(); hacerPDF(b.dataset.pdf === 'latino').catch(err => toast('No se pudo armar el PDF: ' + (err.message || err))); return; }
+    if (!menuDe) return;
     const { pi, ci } = menuDe, p = H.partes[pi];
     if (b.dataset.div) {
         const n = +b.dataset.div, c = p.compases[ci];
@@ -482,8 +542,16 @@ $('menu').addEventListener('click', e => {
         repintarParte(pi, { c: ci, k: n > 1 ? Math.min(c.filter(t => t.trim()).length, n - 1) : 0 });
     } else if (b.dataset.rit !== undefined) { cerrarMenu(); ritmoCompas(pi, ci); return; }
     else if (b.dataset.ritQuitar !== undefined) { delete p.compases[ci].ritmo; repintarParte(pi); }
-    else if (b.dataset.ins !== undefined) { p.compases.splice(ci, 0, ['']); repintarParte(pi, { c: ci, k: 0 }); }
-    else if (b.dataset.borrar !== undefined && p.compases.length > 1) { p.compases.splice(ci, 1); repintarParte(pi, { c: Math.max(0, ci - 1), k: 0 }); }
+    else if (b.dataset.ins !== undefined) {
+        p.compases.splice(ci, 0, ['']);
+        const x = secDe(p), u = p.compases[p.compases.length - 1];
+        if (x && p.compases.length > x.largo && u.every(t => esRepite(t))) p.compases.pop();
+        repintarParte(pi, { c: ci, k: 0 });
+    }
+    else if (b.dataset.borrar !== undefined && p.compases.length > 1) {
+        p.compases.splice(ci, 1); const x = secDe(p); if (x && p.compases.length < x.largo) p.compases.push(['']);
+        repintarParte(pi, { c: Math.max(0, ci - 1), k: 0 });
+    }
     cerrarMenu();
 });
 
@@ -547,8 +615,8 @@ function tocar(pi) {
     detener();
     if (era === pi) return;
     const p = H.partes[pi]; if (!p) return;
-    const g = grupoDe(p);
-    if (g && audioUrl && mapa && !mapa.vacio) { tocarConGrabacion(pi, g.veces[Math.min(vez[p.id] || 0, g.veces.length - 1)]); return; }
+    const g = secDe(p);
+    if (g && audioUrl && mapa && !mapa.vacio) { tocarConGrabacion(pi, g); return; }
     const cif = cifra(), c = audio(), seg = cif.n * 60 / tempo(), t0 = c.currentTime + 0.1;
     tocando = { pi, osc: [], timers: [] };
     acordesDe(p).forEach((cas, ci) => {
@@ -631,7 +699,7 @@ async function tocarConGrabacion(pi, v) {
 }
 function marcar(pi, ci) {
     document.querySelectorAll('.cm.son').forEach(x => x.classList.remove('son'));
-    document.querySelector(`.parte[data-p="${pi}"] .cm[data-c="${ci}"]`)?.classList.add('son');
+    cmDe(pi, ci)?.classList.add('son');
 }
 function detener() {
     if (!tocando) return;
@@ -643,6 +711,351 @@ function detener() {
     UnSonido.suena('armonia', false);
     pintarPlay();
 }
+// ══ Seleccionar, copiar, pegar y deshacer (deuda NN) ════════════════════════════════════════
+// Se elige por acordes: cada uno con lo que dura en su compás. sel = { a, b }, dos casillas { pi, ci, k }.
+let sel = null, arr = null, sinClic = 0;      // arr = arrastre en curso
+const ordenCel = c => c.pi * 1e7 + c.ci * 100 + c.k;
+const rango = () => !sel ? null : ordenCel(sel.a) <= ordenCel(sel.b) ? [sel.a, sel.b] : [sel.b, sel.a];
+const enSel = c => { const r = rango(); return !!r && ordenCel(c) >= ordenCel(r[0]) && ordenCel(c) <= ordenCel(r[1]); };
+const esRepite = t => !t.trim() || REPITE.includes(t.trim());
+const copiaR = r => r ? JSON.parse(JSON.stringify(r)) : null;
+const mcm = (a, b) => { let x = a, y = b; while (y) [x, y] = [y, x % y]; return a * b / x; };
+// El acorde que de verdad suena en cada casilla de una parte ('' = ninguno aún)
+function realesDe(p) {
+    let previo = '';
+    return p.compases.map(c => c.map(t => { if (!esRepite(t)) previo = t.trim(); return previo; }));
+}
+// Compases seguidos de la canción (todas las secciones, de corrido) o de una parte suelta
+function zonaDe(pi) {
+    const L = secDe(H.partes[pi]) ? H.partes.map((p, i) => secDe(p) ? i : -1).filter(i => i >= 0) : [pi];
+    return L.flatMap(i => H.partes[i].compases.map((_, ci) => ({ pi: i, ci })));
+}
+const idxEn = (Z, c) => Z.findIndex(b => b.pi === c.pi && b.ci === c.ci);
+function compasesEntre(r) {
+    const out = [];
+    for (let pi = r[0].pi; pi <= r[1].pi; pi++) H.partes[pi].compases.forEach((c, ci) => {
+        if ((pi === r[0].pi && ci < r[0].ci) || (pi === r[1].pi && ci > r[1].ci)) return;
+        out.push({ pi, ci, k0: pi === r[0].pi && ci === r[0].ci ? r[0].k : 0, k1: pi === r[1].pi && ci === r[1].ci ? r[1].k : c.length - 1 });
+    });
+    return out;
+}
+// El ritmo con que suena un compás, como ritmo propio de un solo compás
+function ritmoSuelto(p, ci) {
+    const c = p.compases[ci];
+    if (c.ritmo) return copiaR(c.ritmo);
+    if (!p.ritmo) return null;
+    const r = copiaR(p.ritmo);
+    if (r.compases > 1) {
+        const N = RitmoAcordes.celdas(r, cifra()), k0 = (ci % 2) * N;
+        ['acordes', 'bajos'].forEach(f => { r[f] = r[f].filter(([a]) => a >= k0 && a < k0 + N).map(([a, l]) => [a - k0, Math.min(l, N - (a - k0))]); });
+        r.compases = 1;
+    }
+    return r;
+}
+function tomar(r) {
+    const R = {};
+    const bars = compasesEntre(r).map(b => {
+        const p = H.partes[b.pi], c = p.compases[b.ci], re = (R[b.pi] = R[b.pi] || realesDe(p))[b.ci];
+        const todo = b.k0 === 0 && b.k1 === c.length - 1;
+        return { n: c.length, k0: b.k0, toks: c.slice(b.k0, b.k1 + 1).map(t => t.trim()), reales: re.slice(b.k0, b.k1 + 1), todo,
+            propio: todo ? copiaR(c.ritmo) : null, suelto: todo ? ritmoSuelto(p, b.ci) : null };
+    });
+    if (esRepite(bars[0].toks[0]) && bars[0].reales[0]) bars[0].toks[0] = bars[0].reales[0];      // "%" al comienzo = su acorde
+    const p0 = H.partes[r[0].pi], entera = r[0].pi === r[1].pi && bars.length === p0.compases.length && bars.every(b => b.todo);
+    return { bars, entera, ritmoParte: entera ? copiaR(p0.ritmo) : null, texto: bars.map(b => b.toks.map(t => t || '%').join(' ')).join(' / ') };
+}
+// Lo que sigue a lo escrito y decía "repite" conserva el acorde que tenía
+function cuidarSiguiente(d, k, antes) {
+    const p = H.partes[d.pi]; let { ci } = d;
+    if (k >= p.compases[ci].length) { ci++; k = 0; }
+    const c = p.compases[ci]; if (!c || !esRepite(c[k])) return;
+    const era = antes[ci]?.[k]; if (!era) return;
+    const ahora = realesDe(p)[ci][k];
+    if (ahora !== era) c[k] = era;
+}
+function pegar(clip, en) {
+    const Z = zonaDe(en.pi), i0 = idxEn(Z, en), suelta = !secDe(H.partes[en.pi]);
+    if (suelta) while (Z.length < i0 + clip.bars.length) { H.partes[en.pi].compases.push(['']); Z.push({ pi: en.pi, ci: H.partes[en.pi].compases.length - 1 }); }
+    const antes = {}; Z.forEach(d => { antes[d.pi] = antes[d.pi] || realesDe(H.partes[d.pi]); });
+    let ini = null, fin = null, cortado = false;
+    clip.bars.forEach((b, j) => {
+        const d = Z[i0 + j]; if (!d) { cortado = true; return; }
+        const p = H.partes[d.pi], c = p.compases[d.ci], m = c.length;
+        let kFin;
+        if (b.todo) {
+            const nuevo = b.toks.slice();
+            if (d.ci === 0 && esRepite(nuevo[0]) && b.reales[0]) nuevo[0] = b.reales[0];
+            if (clip.entera && Z[i0].ci === 0 && d.pi === Z[i0].pi && p.compases.length === clip.bars.length) {
+                if (j === 0) p.ritmo = copiaR(clip.ritmoParte);
+                if (b.propio) nuevo.ritmo = copiaR(b.propio);
+            } else if (b.suelto && JSON.stringify(b.suelto) !== JSON.stringify(p.ritmo)) nuevo.ritmo = copiaR(b.suelto);
+            p.compases[d.ci] = nuevo; kFin = nuevo.length;
+            ini = ini || { ...d, k: 0 };
+        } else {
+            // Parte de un compás: en su mismo lugar; si es menos de un compás, donde se apunta (si cabe)
+            let a = b.k0 / b.n; const dur = b.toks.length / b.n;
+            if (clip.bars.length === 1 && en.k / m + dur <= 1 + 1e-9) a = en.k / m;
+            let n = mcm(m, b.n);
+            const q0 = Math.round(a * n), q1 = Math.round((a + dur) * n), paso = n / b.n, orig = n / m;
+            let cas = Array.from({ length: n }, (_, q) => {
+                if (q >= q0 && q < q1) { const o = Math.floor((q - q0) / paso), pri = (q - q0) % paso === 0;
+                    return pri ? (q === 0 && d.ci === 0 && esRepite(b.toks[o]) && b.reales[o] ? b.reales[o] : b.toks[o]) : '%'; }
+                const o = Math.floor(q / orig), real = antes[d.pi][d.ci]?.[o] || '';
+                const t = q % orig === 0 ? c[o].trim() : '%';
+                return q === q1 && esRepite(t) && real ? real : t;
+            });
+            while (n > m && n % 2 === 0 && cas.every((t, q) => q % 2 === 0 || t === '%')) { cas = cas.filter((_, q) => q % 2 === 0); n /= 2; }
+            p.compases[d.ci] = conRitmo(cas, c);
+            const k0 = Math.floor(a * n + 1e-9); kFin = Math.max(k0 + 1, Math.round((a + dur) * n));
+            ini = ini || { ...d, k: k0 };
+        }
+        fin = { ...d, k: kFin - 1 };
+        if (!Z[i0 + j + 1] || j === clip.bars.length - 1 || Z[i0 + j + 1].pi !== d.pi) cuidarSiguiente(d, kFin, antes[d.pi]);
+    });
+    if (!ini) return;
+    sel = { a: ini, b: fin };
+    detener(); pintar();
+    if (cortado) toast('Lo que no cabía al final de la canción no se pegó');
+}
+function vaciar(r) {
+    const antes = {};
+    const L = compasesEntre(r);
+    L.forEach(b => { antes[b.pi] = antes[b.pi] || realesDe(H.partes[b.pi]); });
+    L.forEach(b => {
+        const p = H.partes[b.pi], c = p.compases[b.ci];
+        if (b.k0 === 0 && b.k1 === c.length - 1) p.compases[b.ci] = [''];
+        else for (let k = b.k0; k <= b.k1; k++) c[k] = '';
+    });
+    const u = L[L.length - 1]; cuidarSiguiente(u, H.partes[u.pi].compases[u.ci].length === 1 ? 1 : u.k1 + 1, antes[u.pi]);
+}
+let clip = null;
+const celFoco = () => { const a = document.activeElement; return a?.matches?.('.cm input') ? donde(a) : null; };
+const hayTextoElegido = () => { const a = document.activeElement; return a?.matches?.('.cm input') && a.selectionEnd > a.selectionStart && a.selectionEnd - a.selectionStart < a.value.length; };
+const fueraDeHoja = () => { const a = document.activeElement; return (a?.matches?.('input, select, textarea') && !a.matches('.cm input')) || RitmoAcordes.abierto?.(); };
+function alCopiar(e, cortar) {
+    if (fueraDeHoja() || hayTextoElegido()) return;
+    const f = celFoco(), r = rango() || (f ? [f, f] : null); if (!r) return;
+    e.preventDefault();
+    clip = tomar(r); e.clipboardData.setData('text/plain', clip.texto);
+    if (cortar) { vaciar(r); detener(); pintar(); if (f) enfocar(f.pi, f.ci, f.k); }
+    const n = clip.bars.length;
+    toast(clip.bars.every(b => b.todo) ? `${n} ${n === 1 ? 'compás' : 'compases'}${cortar ? ' para mover' : ' copiados'}`.replace('compás copiados', 'compás copiado') : cortar ? 'Acordes para mover' : 'Acordes copiados');
+}
+document.addEventListener('copy', e => alCopiar(e, false));
+document.addEventListener('cut', e => alCopiar(e, true));
+document.addEventListener('paste', e => {
+    if (fueraDeHoja()) return;
+    const en = rango()?.[0] || celFoco(); if (!en) return;
+    const t = (e.clipboardData.getData('text/plain') || '').trim(); if (!t) return;
+    let c = clip && clip.texto === t ? clip : null;
+    if (!c) {      // texto de otra parte: si son varios compases o acordes, se reparte ("A / E / F#m / D")
+        const L = aCompases(t); if (L.length < 2 && (L[0]?.length || 0) < 2) return;
+        if (!L.flat().every(tokOk)) return;
+        c = { entera: false, texto: t, bars: L.map(x => ({ n: x.length, k0: 0, toks: x, reales: x, todo: true, propio: null, suelto: null })) };
+    }
+    e.preventDefault();
+    document.activeElement?.blur?.();
+    pegar(c, en);
+});
+// ── Deshacer ──
+const hist = { actual: null, antes: [], despues: [], clave: null, escribe: null };
+const foto = () => JSON.stringify({ t: H.tonica, m: H.modo, p: H.partes.map(p => ({ ...p, compases: p.compases.map(c => ({ c: [...c], ...(c.ritmo ? { r: c.ritmo } : {}) })) })) });
+function anotarHist() {
+    const f = foto(), clave = hist.escribe; hist.escribe = null;
+    if (hist.actual === null || f === hist.actual) { hist.actual = f; return; }
+    if (!(clave && clave === hist.clave)) { hist.antes.push(hist.actual); if (hist.antes.length > 200) hist.antes.shift(); }   // escribir en una casilla = un paso
+    hist.clave = clave; hist.actual = f; hist.despues = [];
+}
+function deshacer(rehacer) {
+    const de = rehacer ? hist.despues : hist.antes, a = rehacer ? hist.antes : hist.despues;
+    if (!de.length) return;
+    const f = celFoco();
+    a.push(hist.actual); hist.actual = de.pop(); hist.clave = null;
+    const j = JSON.parse(hist.actual);
+    H.tonica = j.t; H.modo = j.m;
+    H.partes = j.p.map(p => ({ ...p, compases: p.compases.map(x => { const c = x.c; if (x.r) c.ritmo = x.r; return c; }) }));
+    sel = null; detener(); pintar();
+    if (f && H.partes[f.pi]?.compases[f.ci]) enfocar(f.pi, f.ci, Math.min(f.k, H.partes[f.pi].compases[f.ci].length - 1));
+}
+$('b-deshacer').onclick = e => { e.currentTarget.blur(); deshacer(false); };
+// ── Ratón y teclado ──
+function pintarSel() {
+    document.querySelectorAll('.cm input.sel').forEach(x => x.classList.remove('sel'));
+    if (sel) document.querySelectorAll('#partes .cm input').forEach(x => { if (enSel(donde(x))) x.classList.add('sel'); });
+}
+function celEn(x, y) {
+    const cm = document.elementFromPoint(x, y)?.closest?.('#partes .cm[data-c]'); if (!cm) return null;
+    const L = [...cm.querySelectorAll('input')]; if (!L.length) return null;
+    let k = L.findIndex(i => x < i.getBoundingClientRect().right); if (k < 0) k = L.length - 1;
+    return donde(L[k]);
+}
+function elegirParte(pi) {
+    const p = H.partes[pi], u = p.compases.length - 1;
+    document.activeElement?.blur?.();
+    sel = { a: { pi, ci: 0, k: 0 }, b: { pi, ci: u, k: p.compases[u].length - 1 } };
+    pintarSel();
+}
+$('partes').addEventListener('pointerdown', e => {
+    if (e.button !== 0 || e.target.closest('button, select, [data-nuevo]')) return;
+    const c = e.target.closest('.cm[data-c]') && celEn(e.clientX, e.clientY);
+    if (!c) return;
+    if (e.shiftKey) { e.preventDefault(); const a = sel?.a || celFoco() || c; document.activeElement?.blur?.(); sel = { a, b: c }; pintarSel(); sinClic = performance.now(); return; }
+    if (sel && enSel(c)) { e.preventDefault(); arr = { tipo: 'mover', c, x: e.clientX, y: e.clientY }; return; }
+    if (sel) { sel = null; pintarSel(); }
+    arr = { tipo: 'marcar', c, x: e.clientX, y: e.clientY };
+});
+function destinoDe(c) {      // dónde parte lo arrastrado, según por dónde se tomó
+    const r = rango(), O = compasesEntre(r), tomado = O.findIndex(b => b.pi === arr.c.pi && b.ci === arr.c.ci);
+    if (O.length === 1 && !(O[0].k0 === 0 && O[0].k1 === H.partes[O[0].pi].compases[O[0].ci].length - 1)) return { en: c, n: 1 };
+    const Z = zonaDe(c.pi), i = Math.max(0, idxEn(Z, c) - tomado);
+    return { en: { ...Z[i], k: 0 }, n: O.length, Z, i };
+}
+let ultimoP = null, rafSel = null;
+function moverSel(e) {
+    if (!arr) return;
+    if (!arr.movio && Math.hypot(e.clientX - arr.x, e.clientY - arr.y) < 5) return;
+    const c = celEn(e.clientX, e.clientY);
+    if (arr.tipo === 'marcar') {
+        if (!c || (!arr.movio && ordenCel(c) === ordenCel(arr.c))) return;
+        if (!arr.movio) { document.activeElement?.blur?.(); document.body.classList.add('arrastrando'); }
+        arr.movio = true; sel = { a: arr.c, b: c }; getSelection()?.removeAllRanges(); pintarSel();
+    } else {
+        arr.movio = true; arr.copia = e.ctrlKey || e.metaKey;
+        document.body.classList.add('arrastrando'); document.body.classList.toggle('copiando', arr.copia);
+        document.querySelectorAll('.cm.destino').forEach(x => x.classList.remove('destino'));
+        arr.a = c && !enSel(c) ? destinoDe(c) : c ? (d => ordenCel(d.en) === ordenCel(rango()[0]) ? null : d)(destinoDe(c)) : null;
+        if (arr.a) (arr.a.Z ? arr.a.Z.slice(arr.a.i, arr.a.i + arr.a.n) : [arr.a.en]).forEach(d => cmDe(d.pi, d.ci)?.classList.add('destino'));
+    }
+}
+function cuadroSel() {      // cerca del borde, la hoja avanza sola
+    if (!arr) { rafSel = null; return; }
+    if (arr.movio && ultimoP) {
+        const h = $('hoja'), r = h.getBoundingClientRect(), y = ultimoP.clientY, v = y < r.top + 36 ? -10 : y > r.bottom - 36 ? 10 : 0;
+        if (v) { h.scrollTop += v; moverSel(ultimoP); }
+    }
+    rafSel = requestAnimationFrame(cuadroSel);
+}
+document.addEventListener('pointermove', e => { if (!arr) return; ultimoP = e; moverSel(e); if (!rafSel) rafSel = requestAnimationFrame(cuadroSel); });
+function soltarSel(cancelar) {
+    const g = arr; if (!g) return; arr = null;
+    document.body.classList.remove('arrastrando', 'copiando');
+    document.querySelectorAll('.cm.destino').forEach(x => x.classList.remove('destino'));
+    if (g.movio) sinClic = performance.now();
+    if (cancelar) return;
+    if (g.tipo === 'mover') {
+        if (!g.movio) { sel = null; pintarSel(); enfocar(g.c.pi, g.c.ci, g.c.k); sinClic = performance.now(); return; }
+        if (!g.a) return;
+        const c = tomar(rango());
+        if (!g.copia) vaciar(rango());
+        pegar(c, g.a.en);
+    }
+}
+document.addEventListener('pointerup', e => { if (arr) { moverSel(e); soltarSel(false); } });
+document.addEventListener('pointercancel', () => soltarSel(true));
+document.addEventListener('keydown', e => {
+    if (fueraDeHoja()) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); deshacer(k === 'y' || e.shiftKey); return; }
+    if (e.key === 'Escape') { if (arr) soltarSel(true); else if (sel) { sel = null; pintarSel(); } return; }
+    if (sel && !celFoco() && (e.key === 'Delete' || e.key === 'Backspace')) { e.preventDefault(); vaciar(rango()); detener(); pintar(); }
+}, true);
+
+// ══ Vista: Secciones o Partitura ═════════════════════════════════════════════════════════
+$('seg-vista').onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === vista) return; b.blur();
+    vista = b.dataset.v; try { localStorage.setItem(CLAVE_VISTA, vista); } catch (_) {}
+    pintar(); $('hoja').scrollTop = 0;
+};
+
+// ══ PDF (deuda NN): la canción completa, en la vista elegida, en clave americana o cifrado latino ═══
+const LIB_PDF = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';
+$('b-pdf').onclick = e => {
+    e.stopPropagation(); e.currentTarget.blur(); menuDe = null;
+    const r = e.currentTarget.getBoundingClientRect(), m = $('menu');
+    m.innerHTML = '<button data-pdf="americana">Clave americana (C, Am, F♯)</button><button data-pdf="latino">Cifrado latino (Do, Lam, Fa♯)</button>';
+    m.classList.add('on');
+    m.style.left = Math.min(r.left, innerWidth - m.offsetWidth - 8) + 'px'; m.style.top = r.bottom + 4 + 'px';
+};
+function acordePara(tok, latino) {
+    const s = String(tok).trim().replace(/♯/g, '#').replace(/♭/g, 'b');
+    return s.split('/').map(x => { const r = leerNota(x); if (!r) return x;
+        return (latino ? LET_SOLF[r.letra[0]] : r.letra[0]) + r.letra.slice(1).replace('#', '♯').replace('b', '♭') + r.resto; }).join('/');
+}
+async function hacerPDF(latino) {
+    const doc = await armarPDF(latino);
+    const nom = `${cancionNombre || 'Canción'} - Armonía (${latino ? 'cifrado latino' : 'clave americana'})`.replace(/[\\/:*?"<>|]/g, '');
+    doc.save(nom + '.pdf');
+}
+async function armarPDF(latino) {
+    if (!window.jspdf) await new Promise((ok, mal) => { const s = document.createElement('script'); s.src = LIB_PDF; s.onload = ok; s.onerror = () => mal(new Error('sin internet')); document.head.appendChild(s); });
+    const doc = new window.jspdf.jsPDF({ unit: 'mm', format: 'letter' });
+    const W = 215.9, HH = 279.4, M = 16, cw = (W - 2 * M) / 4, MM = 25.4 / 72;
+    // La letra del PDF no trae ♯ ni ♭: se dibujan
+    const ancho = (t, fs) => { doc.setFontSize(fs); return [...t.split(/([♯♭])/)].reduce((s, x) => s + (x === '♯' ? fs * MM * .52 : x === '♭' ? fs * MM * .42 : doc.getTextWidth(x)), 0); };
+    const escribir = (t, x, y, fs) => {
+        doc.setFontSize(fs); const u = fs * MM;
+        t.split(/([♯♭])/).forEach(s => {
+            if (s === '♯') {
+                doc.setLineWidth(u * .05); doc.line(x + u * .15, y + u * .06, x + u * .15, y - u * .72); doc.line(x + u * .33, y, x + u * .33, y - u * .78);
+                doc.setLineWidth(u * .09); doc.line(x + u * .03, y - u * .18, x + u * .45, y - u * .28); doc.line(x + u * .03, y - u * .44, x + u * .45, y - u * .54);
+                x += u * .52;
+            } else if (s === '♭') {
+                doc.setLineWidth(u * .05); doc.line(x + u * .07, y, x + u * .07, y - u * .82);
+                doc.setLineWidth(u * .07); doc.lines([[u * .14, -u * .12, u * .3, -u * .06, u * .24, u * .1], [-u * .05, u * .14, -u * .16, u * .22, -u * .24, u * .3]], x + u * .07, y - u * .34);
+                x += u * .42;
+            } else if (s) { doc.text(s, x, y); x += doc.getTextWidth(s); }
+        });
+        return x;
+    };
+    const limpio = t => String(t || '').replace(/[^ -ÿ♯♭]/g, '').trim();
+    const c = cifra(), tonal = latino ? `${nombreTon(H.tonica)} ${H.modo}` : acordePara(H.tonica, false) + (H.modo === 'menor' ? 'm' : '');
+    let y = M + 6;
+    doc.setFont('helvetica', 'bold'); escribir(limpio(cancionNombre) || 'Armonía', M, y, 20);
+    doc.setFont('helvetica', 'normal'); y += 6.5; doc.setTextColor(80);
+    const et = limpio($('etiqueta').value), fig = { '♩': 'negra', '♩.': 'negra con punto', '♪': 'corchea', '𝅗𝅥': 'blanca' }[c.figura] || 'negra';
+    doc.setDrawColor(80); escribir([tonal, c.texto, `${fig} = ${tempo()}`, et && et !== 'Armonía' ? et : ''].filter(Boolean).join('  ·  '), M, y, 11);
+    doc.setTextColor(0); doc.setDrawColor(0); y += 5;
+    const conSec = H.partes.filter(p => secDe(p) && !vacia(p)), partes = conSec.length ? H.partes.filter(p => secDe(p)) : H.partes.filter(p => !vacia(p));
+    const largo = p => Math.min(p.compases.length, secDe(p)?.largo ?? Infinity);      // lo que pasa del largo de la sección no suena
+    const compas = (p, ci, x, yb, ult) => {      // yb = línea de abajo del compás
+        const cas = p.compases[ci], alto = 11;
+        doc.setLineWidth(.45); doc.line(x, yb, x, yb - alto); if (ult) doc.line(x + cw, yb, x + cw, yb - alto);
+        if (vacia(p)) return;
+        const r0 = realesDe(p)[ci][0];
+        if (cas.length === 1 && esRepite(cas[0])) {
+            if (!r0) return;
+            const mx = x + cw / 2, my = yb - alto / 2;
+            if (cas[0].trim() === '_') { doc.setLineWidth(.5); doc.line(mx - 4, my, mx + 4, my); return; }      // sigue sonando
+            doc.setLineWidth(.9); doc.line(mx - 2, my + 2.4, mx + 2, my - 2.4); doc.circle(mx - 2, my - 1.2, .55, 'F'); doc.circle(mx + 2, my + 1.2, .55, 'F');
+            return;
+        }
+        const w = (cw - 3) / cas.length, txt = cas.map(t => esRepite(t) ? '%' : acordePara(t, latino));
+        let fs = 17; doc.setFont('helvetica', 'bold');
+        while (fs > 7 && txt.some(t => ancho(t, fs) > w - 1.2)) fs -= .5;
+        txt.forEach((t, k) => escribir(t, x + 2 + k * w, yb - 3.4, fs));
+    };
+    const titulo = (t, x, yy) => { doc.setFont('helvetica', 'bold'); escribir(limpio(t), x, yy, 11); };
+    const cabe = h => { if (y + h > HH - M) { doc.addPage(); y = M; } };
+    if (vista === 'partitura') {
+        const L = partes.flatMap(p => p.compases.slice(0, largo(p)).map((_, ci) => ({ p, ci })));
+        for (let i = 0; i < L.length; i += 4) {
+            const f = L.slice(i, i + 4), alto = f.some(b => b.ci === 0) ? 20 : 15;
+            cabe(alto); y += alto;
+            f.forEach((b, j) => { compas(b.p, b.ci, M + j * cw, y, j === f.length - 1); if (b.ci === 0) titulo(b.p.nombre, M + j * cw, y - 12.8); });
+        }
+    } else partes.forEach(p => {
+        const n = largo(p);
+        for (let i = 0; i < n; i += 4) {
+            const alto = i === 0 ? 24 : 14.5; cabe(i === 0 && n > 4 ? 24 + 14.5 : alto); y += alto;
+            if (i === 0) titulo(p.nombre, M, y - 13.5);
+            for (let j = 0; j < 4 && i + j < n; j++) compas(p, i + j, M + j * cw, y, j === 3 || i + j === n - 1);
+        }
+    });
+    const N = doc.getNumberOfPages();
+    if (N > 1) for (let i = 1; i <= N; i++) { doc.setPage(i); doc.setFont('helvetica', 'normal'); doc.setFontSize(9); doc.text(`${i} / ${N}`, W - M, HH - 8, { align: 'right' }); }
+    return doc;
+}
+
 // ══ 🥁 Ritmo de la parte y de un compás (KA): la ventana de comun/ritmo-acordes.js ══════════════
 // Escuchar en la ventana: el ritmo con el primer acorde de la parte (o del compás) y el metrónomo
 function oirRitmo(pi, ci0) {
@@ -686,10 +1099,7 @@ function ritmoParte(pi) {
 function ritmoCompas(pi, ci) {
     const p = H.partes[pi], c = p.compases[ci];
     if (!c.ritmo) {      // parte del ritmo de la parte (su primer compás) o de todo el compás
-        const r = p.ritmo ? JSON.parse(JSON.stringify(p.ritmo)) : RitmoAcordes.nuevo(cifra());
-        if (r.compases > 1) { const N = RitmoAcordes.celdas(r, cifra()), k0 = (ci % 2) * N;
-            ['acordes', 'bajos'].forEach(f => { r[f] = r[f].filter(([a]) => a >= k0 && a < k0 + N).map(([a, l]) => [a - k0, Math.min(l, N - (a - k0))]); }); r.compases = 1; }
-        c.ritmo = r;
+        c.ritmo = ritmoSuelto(p, ci) || RitmoAcordes.nuevo(cifra());
         repintarParte(pi);
     }
     RitmoAcordes.abrir({
@@ -702,7 +1112,7 @@ function ritmoCompas(pi, ci) {
     });
 }
 
-function pintarPlay() { document.querySelectorAll('.parte').forEach(el => { const b = el.querySelector('[data-play]'); if (b) b.textContent = tocando?.pi === +el.dataset.p ? '■' : '▶'; }); }
+function pintarPlay() { document.querySelectorAll('#partes [data-play]').forEach(b => { b.textContent = tocando?.pi === donde(b).pi ? '■' : '▶'; }); }
 UnSonido.alDetener(detener, () => !!tocando);
 
 // ══ Guardar ═════════════════════════════════════════════════════════════════════════════
@@ -821,7 +1231,7 @@ async function iniciar() {
     pintarUsada();
     if (!H.partes.some(p => p.compases.flat().some(t => t.trim()))) setTimeout(() => enfocar(0, 0, 0), 50);
     // La grabación se deja descargando, para que el primer ▶ de una sección parta pronto
-    if (audioUrl && mapa && !mapa.vacio && gruposFicha().length) setTimeout(() => { try { grabacion().precargar(audioUrl); } catch (_) {} }, 1200);
+    if (audioUrl && mapa && !mapa.vacio && SEC.length) setTimeout(() => { try { grabacion().precargar(audioUrl); } catch (_) {} }, 1200);
 }
 iniciar();
 // La Ficha cambió en otra pestaña: compás, tempo y secciones al día
@@ -831,15 +1241,16 @@ try { new BroadcastChannel('profe-tempo').onmessage = async e => {
     const limpio = contenidoActual() === contenidoBase;
     ordenarPorSecciones();
     if (limpio && assetId) contenidoBase = contenidoActual();
-    detener(); pintar();
+    sel = null; detener(); pintar();
 }; } catch (_) {}
 </script>
 <script>
 // 📍 ⌨ Anotar rápido (deuda IV): qué tenía abierto la hoja de la Armonía
 window.anotarContexto = () => {
-    const f = document.activeElement?.closest?.('.cm'), p = document.activeElement?.closest?.('.parte');
+    const f = document.activeElement?.closest?.('.cm[data-c]'), q = f && H.partes[+f.dataset.p];
     const L = [`armonía "${(document.getElementById('etiqueta')?.value || '').trim() || 'sin nombre'}" de "${cancionNombre || '?'}"`, `${H.tonica} ${H.modo}`];
-    if (p) L.push(`${H.partes[+p.dataset.p]?.seccion ? 'sección' : 'parte'} "${H.partes[+p.dataset.p]?.nombre || '?'}"` + (f ? `, compás ${+f.dataset.c + 1}` : ''));
+    L.push('vista ' + vista);
+    if (q) L.push(`${q.seccion ? 'sección' : 'parte'} "${q.nombre || '?'}", compás ${+f.dataset.c + 1}`);
     if (assetId) L.push(`[recurso ${assetId}]`);
     return L.join(' · ');
 };
