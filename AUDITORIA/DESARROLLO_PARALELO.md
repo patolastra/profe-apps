@@ -12161,3 +12161,17 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: c. 74 de la guitarra pasa de redonda a negra, igual que el bajo y la
   Armonía; c. 57–73 siguen en negras, Coro final en corcheas y Coda en blancas (2/4) y redonda, sin cambios. El Lector
   ya usaba ese largo.
+
+### MM. 🎼 Arreglo: la tonalidad general es la de la Ficha; solo se elige la de cada instrumento — HECHO (2026-12-12)
+- **Necesidad (PO):** al poner el piano en Do en Go Away se movía todo (bajo, guitarra…): en ① Base, el selector
+  "Tonalidad" de arriba cambiaba el tono del arreglo entero, y el del piano era el de más abajo ("una estúpida
+  redundancia").
+- **Decisión del PO:** jerarquía: la 📋 Ficha fija la tonalidad y vale para todos los instrumentos, salvo donde se
+  indique; lo indicado en un instrumento vale solo para ese instrumento.
+- **Alcance:** ① Base muestra la tonalidad general fija ("de la 📋 Ficha", sin selector ni Mayor / Menor); si el
+  arreglo quedó en otro tono, el botón "≠ canción" lo vuelve al de la Ficha; "Tonalidad · <instrumento>" es lo único
+  que se elige ("Como la canción" = sin tono propio).
+- **Hecho:** en ① Base, `#ton-gral` (texto) reemplaza al selector `#tonica` y a Mayor / Menor; dice "· de la 📋 Ficha"
+  solo si coincide. "≠ canción" pone el tono de la Ficha (mueve los acordes, MD) y refresca el del instrumento.
+- **Prueba:** local, Go Away, sin guardar: piano en Do → guitarra y bajo siguen en Re♭ (c. 57 igual); arreglo simulado
+  en Mi♭ → "Mi♭ mayor" + "≠ canción: Re♭ mayor"; al tocarlo vuelve a Re♭ con los acordes de la Parte C en su lugar.

@@ -243,14 +243,13 @@
     <div id="form">
         <div class="card">
             <h3>① Base</h3>
-            <div class="fila"><span>Tonalidad</span><select id="tonica"></select>
-                <div class="seg" id="seg-modo"><button class="btn" data-v="mayor">Mayor</button><button class="btn" data-v="menor">Menor</button></div>
+            <div class="fila"><span>Tonalidad</span><b id="ton-gral" title="La tonalidad de la canción (📋 Ficha): vale para todos los instrumentos, salvo el que tenga la suya"></b>
                 <button class="dif" id="dif-ton"></button></div>
             <div class="fila"><span>Compás</span><select id="sel-cifra" title="Cifra de compás"></select>
                 <button class="dif" id="dif-compas"></button></div>
             <div class="fila"><span>Tempo <span id="tempo-u" style="display:inline-block;width:1.2em;text-align:center">♩</span></span><input id="tempo" type="number" min="15" max="480" step="0.01">
                 <button class="dif" id="dif-tempo"></button></div>
-            <div class="fila p-ton"><span id="ton-inst-tit">Tonalidad del instrumento</span><select id="ton-inst" title="En qué tono va este instrumento: el del arreglo u otro (su vista de estudiante usa la grabación en ese tono)"></select>
+            <div class="fila p-ton"><span id="ton-inst-tit">Tonalidad del instrumento</span><select id="ton-inst" title="En qué tono va este instrumento: el de la canción u otro, solo para él (su vista de estudiante usa la grabación en ese tono)"></select>
                 <span class="ayuda" id="ton-inst-info"></span></div>
             <div class="fila p-piano"><span>Melodía</span><select id="mel-elegir"></select><button class="btn" id="b-copiar-mel">Copiar</button><button class="btn" id="b-var-mel" title="＋ Variante: una melodía nueva de la canción a partir de la elegida (p. ej. más fácil). Al guardarla, el arreglo pasa a usarla">＋ Variante</button></div>
             <div class="ayuda p-piano" id="mel-info"></div>
@@ -804,7 +803,7 @@ function pintarDif() {
     const t = tonOficial(), nom = TempoMapa.nombreTonalidad(t);
     const dt = $('dif-ton'), difT = !!t && !TempoMapa.mismaTonalidad(t, { tonica: A.tonica, modo: A.modo });
     dt.classList.toggle('on', difT); dt.textContent = difT ? `≠ canción: ${nom}` : '';
-    dt.title = difT ? `La canción está en ${nom} (su Ficha). Un arreglo puede ir en otro tono; toca para usar el de la canción.` : '';
+    dt.title = difT ? `La canción está en ${nom} (su Ficha) y su tonalidad vale para todo el arreglo; toca para usarla. Un instrumento puede ir en otro tono con «Tonalidad · instrumento».` : '';
     const dor = $('dif-orig'), difO = !!t && (audios.melodia || audios.karaoke) && !TempoMapa.mismaTonalidad({ tonica: t.tonica, modo: 'mayor' }, { tonica: A.audio.original, modo: 'mayor' });
     dor.classList.toggle('on', !!difO); dor.textContent = difO ? `≠ canción: ${nombreTon(t.tonica)}` : '';
     dor.title = difO ? `Según la Ficha de la canción, la grabación está en ${nom}. Toca para usarlo.` : '';
@@ -823,7 +822,7 @@ $('dif-tempo').onclick = e => { e.target.blur(); const tq = tempoOficial(); if (
 $('dif-compas').onclick = e => { e.target.blur(); const ca = fichaCancion?.cifraApp(); if (!ca) return; ponerCifraA(ca.texto); pintarBase(); pintarSecciones(); pintarOrden(); cambio(); };
 $('dif-ton').onclick = e => {
     e.target.blur(); const t = tonOficial(); if (!t) return;
-    A.modo = t.modo; cambiarTonica(tonicaDe(TONICAS[t.modo], t) || A.tonica); pintarBase(); pintarAudio(); cambio();
+    A.modo = t.modo; cambiarTonica(tonicaDe(TONICAS[t.modo], t) || A.tonica); pintarBase(); pintarAudio(); pintarTonoInst(); cambio();
 };
 $('dif-orig').onclick = e => {
     e.target.blur(); const t = tonOficial(); if (!t) return;
@@ -831,11 +830,9 @@ $('dif-orig').onclick = e => {
 };
 function pintarBase() {
     pintarDif();
-    const t = $('tonica');
-    t.innerHTML = TONICAS[A.modo].map(x => `<option value="${x}">${nombreTon(x)}</option>`).join('');
+    // MM: la tonalidad general es la de la 📋 Ficha (no se elige aquí); cada instrumento puede tener la suya (ton-inst)
     if (!TONICAS[A.modo].includes(A.tonica)) A.tonica = TONICAS[A.modo][0];
-    t.value = A.tonica;
-    document.querySelectorAll('#seg-modo button').forEach(b => b.classList.toggle('on', b.dataset.v === A.modo));
+    $('ton-gral').textContent = `${nombreTon(A.tonica)} ${A.modo}` + (tonOficial() && TempoMapa.mismaTonalidad(tonOficial(), { tonica: A.tonica, modo: A.modo }) ? ' · de la 📋 Ficha' : '');
     $('sel-cifra').value = A.cifra;
     $('tempo').value = Math.round(A.tempo / A.pulso * 100) / 100;
     $('tempo-u').textContent = infoA().figura;
@@ -1245,7 +1242,6 @@ function cambiarTonica(nueva) {
     A.tonica = nueva;
     if (d) { completarVoicings(); pintarSecciones(); }
 }
-$('tonica').onchange = e => { cambiarTonica(e.target.value); pintarBase(); pintarAudio(); pintarTonoInst(); cambio(); };
 $('ton-inst').onchange = e => {   // MC
     e.target.blur();
     const inst = document.body.dataset.inst; if (!INST_TONO[inst]) return;
@@ -1256,7 +1252,6 @@ $('ton-inst').onchange = e => {   // MC
     if (esCuerda(inst)) { enviarCuerdas(); pintarCuerdas(); }
     if (inst === 'metal') enviarMetal();
 };
-$('seg-modo').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.modo = b.dataset.v; pintarBase(); pintarAudio(); cambio(); };
 $('sel-cifra').innerHTML = TempoMapa.CIFRAS.map(c => `<option>${c}</option>`).join('');
 $('sel-cifra').onchange = e => { ponerCifraA(e.target.value); pintarBase(); pintarSecciones(); pintarOrden(); cambio(); e.target.blur(); };
 // El tempo se escribe en la figura del pulso; el tope va en negras (♩ 30–240)
@@ -2383,7 +2378,7 @@ const PREVIAS = { piano: 'previa', cajon: 'previa-cajon', metal: 'previa-metal',
 function pintarTonoInst() {   // MC
     const inst = document.body.dataset.inst, el = $('ton-inst'); if (!el || !INST_TONO[inst]) return;
     $('ton-inst-tit').textContent = `Tonalidad · ${INST_TONO[inst]}`;
-    el.innerHTML = `<option value="">Como el arreglo (${nombreTon(A.tonica)})</option>` +
+    el.innerHTML = `<option value="">Como la canción (${nombreTon(A.tonica)})</option>` +
         TONICAS[A.modo].filter(t => t !== A.tonica).map(t => `<option value="${t}"${A.tonos?.[inst] === t ? ' selected' : ''}>${nombreTon(t)} ${A.modo}</option>`).join('');
     const d = deltaInst(inst);
     $('ton-inst-info').textContent = d ? (inst === 'piano' ? `los acordes se ven aquí en ${nombreTon(A.tonica)}; se tocan en ${nombreTon(tonoDe(inst))}` : `todo se transporta ${d > 0 ? '+' : ''}${d}`) : '';
