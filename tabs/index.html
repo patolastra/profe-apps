@@ -8284,7 +8284,9 @@ function arrAsignarMelodia(d) {
                 if (!L.length) { ms = n.m + 12 * (o2 - k); L = arrLugares(ms, tun); }
             }
             if (!L.length) { delete n.f; continue; }
-            const man = elegida && arrLugares(ms, tun, 0, 19).find(x => x.s === elegida - 1);
+            // MA: la excepción de esa nota manda; si no, la regla de esa altura para todo el arreglo; si no, la app
+            const man = (elegida && arrLugares(ms, tun, 0, 19).find(x => x.s === elegida - 1))
+                || (d.lugar?.[ms] && arrLugares(ms, tun, 0, 19).find(x => x.s === d.lugar[ms] - 1));
             const x = man || L.sort((a, b) => Math.abs(a.f - prev) - Math.abs(b.f - prev) || a.s - b.s)[0];
             n.ms = ms; n.s = x.s; n.f = x.f;
             if (x.f > 0) prev = x.f;
@@ -8334,10 +8336,10 @@ function abrirCuerdasNota(nota, x, y) {
     const el0 = nota.xmlEl, clave = el0?.getAttribute('clave'), ms = +el0?.getAttribute('m');
     if (!clave || !ms) return;
     const tun = TUNING[currentInstrument] || TUNING.guitarra, L = arrLugares(ms, tun, 0, 19);
-    const manual = ARR.datos?.nota?.[clave];
+    const manual = ARR.datos?.nota?.[clave] || ARR.datos?.lugar?.[ms];
     const el = document.createElement('div');
     el.id = 'posPop';
-    el.innerHTML = `<div class="pos-tit">${NOTA_LAT[ms % 12]} <span>· cambiar de cuerda</span><button class="pos-x" title="Cerrar">✕</button></div>
+    el.innerHTML = `<div class="pos-tit">${arrNombreNota(ms)} <span>· cambiar de cuerda (todas las ${arrNombreNota(ms)}${Math.floor(ms / 12) - 1})</span><button class="pos-x" title="Cerrar">✕</button></div>
         <div class="pos-lista">${L.map(o => `<button class="pos-cu${o.s + 1 === nota.string ? ' sel' : ''}" data-s="${o.s}">${ORD_CUERDA[o.s]} cuerda, traste ${o.f}</button>`).join('')}
         ${manual ? '<button class="pos-cu pos-auto" data-s="auto">Que la elija la app</button>' : ''}</div>`;
     document.body.appendChild(el);
@@ -8349,7 +8351,8 @@ function abrirCuerdasNota(nota, x, y) {
         const auto = b.dataset.s === 'auto', o = auto ? null : L.find(q => q.s === +b.dataset.s);
         if (o) { ensureAudio(); playNote(ms + capoFret, 1.2); }
         el.querySelectorAll('.pos-cu').forEach(q => q.classList.toggle('sel', q === b));
-        window.parent.postMessage({ tipo: 'arreglo-nota', instrumento: currentInstrument, clave, cuerda: auto ? null : o.s + 1 }, '*');
+        window.parent.postMessage({ tipo: 'arreglo-notas', instrumento: currentInstrument, cambios: [{ clave, cuerda: null }],
+            lugares: [{ ms, cuerda: auto ? null : o.s + 1 }] }, '*');   // MA: la regla de esa altura
         if (auto) cerrarPosiciones();
     });
 }
@@ -8426,14 +8429,16 @@ if (ARR.vista) (() => {
         }
     });
 })();
-// Ctrl + ↑ / ↓: la cuerda de arriba / abajo (como se ve); Ctrl + Shift + ↑ / ↓: una octava. Sin selección, nada (el capo).
+// Ctrl + ↑ / ↓: la cuerda de arriba / abajo (como se ve), para todas las notas de esa altura (MA; Ctrl + Alt: solo las
+// seleccionadas: Alt + ↑ / ↓, también con Ctrl); Ctrl + Shift + ↑ / ↓: una octava, solo las seleccionadas. Sin selección, nada (el capo).
 // Las notas que no pueden, se quedan. Se manda todo junto al Editor de arreglos ('arreglo-notas').
 if (ARR.vista) document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && ARR.sel.size) { ARR.sel.clear(); return; }
-    if (!ARR.sel.size || !(e.ctrlKey || e.metaKey) || (e.code !== 'ArrowUp' && e.code !== 'ArrowDown')) return;
+    if (!ARR.sel.size || !(e.ctrlKey || e.metaKey || e.altKey) || (e.code !== 'ArrowUp' && e.code !== 'ArrowDown')) return;
+    if (e.shiftKey && !(e.ctrlKey || e.metaKey)) return;
     if (e.target.closest?.('input, textarea, select')) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    const tun = TUNING[currentInstrument] || TUNING.guitarra, arriba = e.code === 'ArrowUp', cambios = [];
+    const tun = TUNING[currentInstrument] || TUNING.guitarra, arriba = e.code === 'ArrowUp', cambios = [], lugares = [];
     const vistas = new Set();
     for (const n of notes) {
         const el = n.xmlEl, cl = el?.getAttribute('clave');
@@ -8446,12 +8451,17 @@ if (ARR.vista) document.addEventListener('keydown', e => {
             cambios.push({ clave: cl, oct: (+ARR.datos?.oct?.[cl] || 0) + (arriba ? 1 : -1), cuerda: L.some(x => x.s === s0 && x.f <= 12) ? s0 + 1 : null });   // muy arriba en la misma cuerda: la elige la app
         } else {
             const o = arrLugares(ms, tun, 0, 19).find(x => x.s === s0 + (arriba ? -1 : 1));
-            if (o) cambios.push({ clave: cl, cuerda: o.s + 1 });
+            if (!o) continue;
+            if (e.altKey) cambios.push({ clave: cl, cuerda: o.s + 1 });
+            else {
+                cambios.push({ clave: cl, cuerda: null });   // sigue a la regla
+                if (!lugares.some(q => q.ms === ms)) lugares.push({ ms, cuerda: o.s + 1 });
+            }
         }
     }
     if (!cambios.length) return;
     if (e.shiftKey) { ensureAudio(); const n0 = notes.find(n => n.xmlEl?.getAttribute('clave') === cambios[0].clave); if (n0) playNote(+n0.xmlEl.getAttribute('m') + (arriba ? 12 : -12) + capoFret, 0.8); }
-    window.parent.postMessage({ tipo: 'arreglo-notas', instrumento: currentInstrument, cambios }, '*');
+    window.parent.postMessage({ tipo: 'arreglo-notas', instrumento: currentInstrument, cambios, ...(lugares.length ? { lugares } : {}) }, '*');
 }, true);
 
 // ¿Ese pulso del mapa cae en lo omitido por la adaptación? (sus tramos van al 1 de los compases)
@@ -8547,7 +8557,7 @@ async function arrCargar(d) {
     actualizarSyncStatus();
     if (t > 0) moverTablaA(t);
     chordOverlayCurLabel = null; chordOverlaySigLabel = null;   // que los diagramas se redibujen con la posición elegida
-    arrAvisarAcordes();
+    arrAvisarAcordes(); arrAvisarLugares();
     if (sonaba && audioSyncMode) toggleTabAudio();
 }
 function arrTocarDesde(seg) {
@@ -8731,6 +8741,30 @@ function posicionElegida(label, ops) {
     const e = ARR.datos?.pos?.[label];
     const i = e ? ops.findIndex(o => o.v.strings.join() === e.join()) : -1;
     return i >= 0 ? i : 0;
+}
+// El nombre de una nota con ♭ o ♯ según la tonalidad del arreglo (Re♭ mayor → Sol♭, no Fa♯)
+const NOTA_BEM = ['Do', 'Re♭', 'Re', 'Mi♭', 'Mi', 'Fa', 'Sol♭', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
+const NOTA_SOS = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+function arrNombreNota(ms) {
+    const t = String(ARR.datos?.tonalidad || '');
+    const bem = /♭/.test(t) || /^Fa mayor/.test(t) || /^(Re|Sol|Do|Fa) menor/.test(t);
+    return (/♯/.test(t) || /^(Sol|Re|La|Mi|Si) mayor/.test(t) || /^(Mi|Si) menor/.test(t)) ? NOTA_SOS[ms % 12] : bem ? NOTA_BEM[ms % 12] : NOTA_LAT[ms % 12];
+}
+// MA: las notas sueltas (bajo, melodías) con su lugar, para el panel "Lugar de cada nota" del Editor de arreglos
+function arrAvisarLugares() {
+    if (!ARR.vista || window.parent === window || !ARR.datos) return;
+    const tun = TUNING[currentInstrument] || TUNING.guitarra, por = new Map();
+    (ARR.datos.compases || []).forEach(b => (b.notas?.[0]?.e ? [] : b.notas || []).forEach(n => {
+        if (n.f === undefined) return;
+        const q = por.get(n.ms) || { ms: n.ms, cuenta: new Map() }; por.set(n.ms, q);
+        const k = n.s + ':' + n.f; q.cuenta.set(k, (q.cuenta.get(k) || 0) + 1);
+    }));
+    const lista = [...por.values()].sort((a, b) => a.ms - b.ms).map(q => {
+        const [s, f] = [...q.cuenta.entries()].sort((a, b) => b[1] - a[1])[0][0].split(':').map(Number);
+        return { ms: q.ms, nombre: arrNombreNota(q.ms) + (Math.floor(q.ms / 12) - 1), s, f, regla: ARR.datos.lugar?.[q.ms] || null,
+            ops: arrLugares(q.ms, tun, 0, 19).map(o => ({ s: o.s, f: o.f })) };
+    });
+    window.parent.postMessage({ tipo: 'arreglo-lugares', instrumento: ARR.datos.instrumento, lugares: lista }, '*');
 }
 // Lo que necesita el Editor de arreglos para mostrar los acordes del arreglo con su posición (chips con ▾)
 function arrAvisarAcordes() {

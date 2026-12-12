@@ -77,6 +77,8 @@
     .cu-chip b { font-size: 14px; }
     .cu-chip select { width: 100%; height: 24px; font-size: 11px; }
     .cu-chip small { font-size: 10px; color: var(--tenue); white-space: nowrap; }
+    #cu-pos .cu-chips + .cu-pos-tit { margin-top: 10px; }
+    .cu-chip.cu-lug { width: 136px; }
     .cj-fila.mt-fila { grid-template-columns: 1fr 150px 50px 34px 30px 96px; }
     .cj-fila [data-mt-var], .cj-fila [data-cj-var] { height: 28px; width: 30px; padding: 0; }
     .mt-fila [data-mt-rep] { height: 28px; width: 34px; padding: 0; }
@@ -2509,6 +2511,7 @@ function datosCuerdas(inst) {
         ...(cu?.pos && Object.keys(cu.pos).length ? { pos: cu.pos } : {}),   // posición elegida de cada acorde (paso 2)
         ...(cu?.nota && Object.keys(cu.nota).length ? { nota: cu.nota } : {}),   // cuerda elegida para una nota de la melodía (paso 3)
         ...(cu?.oct && Object.keys(cu.oct).length ? { oct: cu.oct } : {}),   // octavas elegidas para una nota (LZ)
+        ...(cu?.lugar && Object.keys(cu.lugar).length ? { lugar: cu.lugar } : {}),   // cuerda de cada altura, todo el arreglo (MA)
         audio: { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonos(), ...(ad ? { saltos: ad.omitir } : {}) } };
 }
 const cuerdaActual = () => esCuerda(document.body.dataset.inst) ? document.body.dataset.inst : null;
@@ -2685,16 +2688,37 @@ function svgPosicion(v) {
     });
     return g + '</svg>';
 }
+// ── Lugar de cada nota (MA): A.cuerdas[inst].lugar[altura MIDI] = cuerda (1 = la más aguda), para todo el arreglo ──
+const cuLugares = {};
+const ORD_CU = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª'];
+function ponerLugar(cu, ms, cuerda, guardar = true) {
+    cu.lugar = cu.lugar || {};
+    if (cuerda) cu.lugar[ms] = cuerda; else delete cu.lugar[ms];
+    if (!Object.keys(cu.lugar).length) delete cu.lugar;
+    if (guardar) cambio();
+}
+function htmlLugares(inst) {
+    const L = cuLugares[inst]; if (!L?.length) return '';
+    return `<div class="cu-pos-tit">Lugar de cada nota, para todo el arreglo (también Ctrl + ↑ ↓ en el Lector; Alt + ↑ ↓ solo las elegidas)</div>
+        <div class="cu-chips">${L.map((q, i) => `<div class="cu-chip cu-lug" data-l="${i}"><b>${esc(q.nombre)}</b>
+        <select data-cu-lugar title="En qué cuerda se toca ${esc(q.nombre)}"><option value="">Auto${q.regla ? '' : ` · ${ORD_CU[q.s]} tr. ${q.f}`}</option>${q.ops.map(o => `<option value="${o.s + 1}"${q.regla === o.s + 1 ? ' selected' : ''}>${ORD_CU[o.s]} cuerda · tr. ${o.f}</option>`).join('')}</select></div>`).join('')}</div>`;
+}
 function pintarPosiciones() {
     const inst = cuerdaActual(), el = $('cu-pos'); if (!el) return;
     const L = inst !== 'bajo' && inst && cuAcordes[inst];
-    if (!L?.length) { el.innerHTML = ''; return; }
+    if (!L?.length) { el.innerHTML = htmlLugares(inst); return; }
     el.innerHTML = `<div class="cu-pos-tit">Posición de cada acorde, para todo el arreglo (también con clic en el diagrama del Lector)</div>
         <div class="cu-chips">${L.map((a, i) => `<div class="cu-chip" data-i="${i}"><b>${esc(a.acorde)}</b>${svgPosicion(a.ops[a.elegida].v)}
         <select data-cu-pos title="Otra posición de ${esc(a.acorde)}">${a.ops.map((o, j) => `<option value="${j}"${j === a.elegida ? ' selected' : ''} title="${esc(o.sub)}">${esc(o.nombre)}</option>`).join('')}</select>
-        <small>${esc(a.ops[a.elegida].sub)}</small></div>`).join('')}</div>`;
+        <small>${esc(a.ops[a.elegida].sub)}</small></div>`).join('')}</div>` + htmlLugares(inst);
 }
 $('cu-pos').addEventListener('change', e => {
+    if (e.target.matches('[data-cu-lugar]')) {   // MA
+        e.target.blur();
+        const inst = cuerdaActual(), q = cuLugares[inst]?.[+e.target.closest('.cu-lug').dataset.l], cu = A.cuerdas?.[inst];
+        if (q && cu) ponerLugar(cu, q.ms, +e.target.value || null);
+        return;
+    }
     if (!e.target.matches('[data-cu-pos]')) return;
     e.target.blur();
     const inst = cuerdaActual(), a = cuAcordes[inst]?.[+e.target.closest('.cu-chip').dataset.i]; if (!a) return;
@@ -2721,10 +2745,12 @@ window.addEventListener('message', e => {
             if (c.cuerda) cu.nota[c.clave] = c.cuerda; else delete cu.nota[c.clave];
             if ('oct' in c) { if (c.oct) cu.oct[c.clave] = c.oct; else delete cu.oct[c.clave]; }
         });
+        (e.data.lugares || []).forEach(q => ponerLugar(cu, q.ms, q.cuerda, false));   // MA
         if (!Object.keys(cu.nota).length) delete cu.nota;
         if (!Object.keys(cu.oct).length) delete cu.oct;
         cambio();
     }
+    if (e.data.tipo === 'arreglo-lugares') { cuLugares[e.data.instrumento] = e.data.lugares || []; pintarPosiciones(); }
 });
 // Acordes en todas las secciones que tienen secuencia (con el rasgueo de la primera, o Pop)
 $('cu-todas').addEventListener('click', e => {

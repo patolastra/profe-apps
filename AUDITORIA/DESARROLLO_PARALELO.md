@@ -11986,3 +11986,26 @@ a HV/HW.*
 - **Prueba:** local, Go Away, bajo del Coro en Acordes (sin guardar): clic + Ctrl + clic en dos notas, Ctrl + ↓ → las dos
   a la cuerda de abajo (misma nota); Ctrl + Shift + ↑ → una octava arriba, capo sin cambio; recuadro → las 4 notas del
   compás; Esc → ninguna; doble clic → "Do♯ · cambiar de cuerda".
+
+### MA. 🎼 Arreglo: el lugar de cada nota vale para todo el arreglo — HECHO (2026-12-11)
+- **Necesidad (PO, probando LZ):** al elegir dónde se toca una nota, lo normal es que esa nota se toque siempre ahí;
+  hoy cada cambio vale solo para esa nota en ese momento.
+- **Auditoría:** los acordes ya tienen "Posición de cada acorde, para todo el arreglo" (`A.cuerdas[inst].pos`, el
+  Lector la manda con 'arreglo-acordes'); para notas sueltas (bajo, melodías) solo hay la cuerda por nota (`nota[clave]`).
+  La Armonía no es el lugar: sirve para todos los instrumentos y una nota se ubica distinto en cada uno.
+- **Decisión del PO:** (1) panel "Lugar de cada nota" bajo el de acordes, por instrumento; (2) Ctrl + ↑ / ↓ y la
+  ventana del doble clic cambian la regla: todas las notas de esa misma altura; (3) Alt + ↑ / ↓ = solo las
+  seleccionadas (excepción); (4) la octava sigue por nota; (5) lo ya cambiado nota por nota se conserva como excepción.
+- **Alcance:** `tabs/index.html` (regla por altura al ubicar: excepción > regla > automático; manda la lista de notas
+  con su lugar, 'arreglo-lugares'; atajos y ventana) y `ARREGLO/index.html` (`A.cuerdas[inst].lugar[altura] = cuerda`,
+  panel con un menú por nota; va en el archivo público).
+- **Lugares de uso:** vista previa del Lector en el Arreglo (bajo, melodías de guitarra y ukelele); estudiante
+  `t/?r=&i=` y copia en la Pizarra (JY) leen lo guardado. Fuera: Notas del acorde (forma fija).
+- **Ajuste en la implementación:** la excepción va con **Alt + ↑ / ↓** (también con Ctrl), no Ctrl + Alt: en
+  computadores con gráfica Intel, Ctrl + Alt + flecha gira la pantalla.
+- **Hecho:** panel "Lugar de cada nota" (nombre con ♭ o ♯ según la tonalidad y octava; menú Auto · cuerda y traste
+  actuales, o una cuerda fija); Ctrl + ↑ / ↓ fija la regla de esa altura y quita la excepción de las seleccionadas;
+  la ventana del doble clic también cambia la regla ("Que la elija la app" la quita).
+- **Prueba:** local, Go Away, bajo del Coro (sin guardar): Ctrl + ↓ sobre un Re♭2 → los 8 Re♭2 del Coro pasan de 3ª
+  tr. 4 a 4ª tr. 9 (`lugar {37: 4}`); Alt + ↑ sobre uno → solo ese vuelve a la 3ª; Auto en el panel quita la regla.
+  Panel: Sol♭1 · La♭1 · Si♭1 · Re♭2.
