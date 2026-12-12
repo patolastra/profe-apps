@@ -12085,3 +12085,14 @@ a HV/HW.*
 - **Causa:** la Armonía guarda los ritmos por compás como `{ compás: ritmo }` y `conRitmoArmonia` los leía como lista
   (`.some`), con error al dibujar las filas.
 - **Hecho:** se leen con `Object.values`. **Prueba:** local, Go Away, bajo: vuelven las 4 secciones, sin error.
+
+### MG. 🎼 Arreglo: el ritmo escrito en la Armonía es la excepción del compás — HECHO (2026-12-12)
+- **Necesidad (PO):** en guitarra, ukelele y bajo, el menú de ritmo debe valer para los compases donde la 🎶 Armonía
+  no tiene ritmo escrito; un compás con ritmo escrito es una excepción.
+- **Decisión del PO:** esa regla. Cambia LV: "🎶 Como la Armonía" deja de ser una opción (ya pasa sola).
+- **Hecho:** `ritmoCuerda` toma el ritmo escrito del compás (o de la parte) en la Armonía y, si no hay, el patrón del
+  menú; 🥁 Propio sigue mandando en toda la sección. Debajo de la sección: "🎶 el compás 18 de 18 va con su ritmo de la
+  Armonía; los demás, con el del menú". Las secciones guardadas con "Como la Armonía" quedan con el patrón de siempre
+  (Notas del acorde: En corcheas).
+- **Prueba:** local, Go Away, bajo, Parte C en "Una por acorde", sin guardar: compases 57–73 una negra… redonda, el 74
+  (1/4, ritmo escrito) con el suyo; simulado un ritmo en el compás 2 → ese compás con su ritmo, el resto con el menú.

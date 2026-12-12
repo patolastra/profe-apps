@@ -2407,15 +2407,21 @@ const patronInicial = inst => inst === 'bajo' ? 'quinta' : 'pop';
 // Ritmo por instrumento (LV): además de los patrones, 🎶 Como la Armonía (el ritmo de su parte, compás por compás) y
 // 🥁 Propio (la cuadrícula del piano, comun/ritmo-acordes.js) en cfg.ritmo
 const RIT_ARM = { id: 'arm', nombre: '🎶 Como la Armonía', corto: '🎶 Armonía' }, RIT_PROPIO = { id: 'propio', nombre: '🥁 Propio…', corto: '🥁 Propio' };
-const opcionesCu = inst => [RIT_ARM, ...patronesDe(inst), RIT_PROPIO];
+const opcionesCu = inst => [...patronesDe(inst), RIT_PROPIO];   // MG: lo escrito en la Armonía va solo, como excepción
 const conRitmoArmonia = s => !!s && (!!ritmoArmonia(s) || Object.values(armActual()?.d.partes.find(p => p.id === s.parte)?.ritmos || {}).some(Boolean));   // ritmos = { compás: ritmo } (MF)
 // El patrón con que parte una sección: el ritmo de la Armonía si su parte lo tiene; si no, el último elegido o el de siempre
-const patronPara = (inst, s) => conRitmoArmonia(s) ? 'arm' : (A.cuerdas?.[inst]?.rasgUltimo || patronInicial(inst));
+const patronPara = (inst, s) => A.cuerdas?.[inst]?.rasgUltimo || patronInicial(inst);
 // El ritmo (cuadrícula) del compás k de la sección, o null si va con un patrón (o la Armonía no tiene ritmo ahí)
 function ritmoCuerda(cfg, s, k, nBase) {
     if (cfg.rasg === 'propio') return cfg.ritmo || null;
-    if (cfg.rasg === 'arm') return ritmoArmonia(s, nBase ? k % nBase : k) || null;
-    return null;
+    return ritmoArmonia(s, nBase ? k % nBase : k) || null;   // MG: el compás con ritmo escrito en la Armonía es la excepción
+}
+// MG: qué compases de la secuencia tienen ritmo escrito en la 🎶 Armonía (todos = la parte entera)
+function compasesConRitmoArm(s) {
+    const p = s?.parte && armActual()?.d.partes.find(x => x.id === s.parte); if (!p) return [];
+    const n = compasesDe(s).compases.length, out = [];
+    for (let k = 0; k < n; k++) if (ritmoArmonia(s, k)) out.push(k + 1);
+    return out;
 }
 const r3c = v => Math.round(v * 1000) / 1000;
 // Guitarra y ukelele: cada golpe de la cuadrícula (Acordes y Bajo) es un rasgueo: ↓ en el tiempo, ↑ entre tiempos
@@ -2460,7 +2466,7 @@ const NOTAS_PAT = [
     { id: 'tiempo', nombre: 'En cada tiempo', corto: 'Cada tiempo' },
     { id: 'uno', nombre: 'Una por acorde', corto: 'Una por acorde' },
 ];
-const opcionesNotas = () => [RIT_ARM, ...NOTAS_PAT, RIT_PROPIO];
+const opcionesNotas = () => [...NOTAS_PAT, RIT_PROPIO];
 const raizDe = nombre => { const mm = String(nombre).match(/^([A-G][#b]?)/); return mm ? 48 + pcDe(mm[1]) : null; };
 // Los golpes de un compás de n negras: [{ t, d, m }] con m = la fundamental (el Lector la pone en su octava)
 function notasAcordeCompas(id, rit, k, n, ac) {
@@ -2566,7 +2572,7 @@ function datosCuerdas(inst) {
                 if (ac.length && cfg.q === 'notas') {   // LY: el Lector las ubica con la forma fija y su dedo
                     ultimo = ac[ac.length - 1];
                     const e = cfg.etapa || 'f';
-                    b.notas = notasAcordeCompas(cfg.rasg === 'arm' || cfg.rasg === 'propio' ? null : cfg.rasg || 'corcheas', rit, k, n, ac)
+                    b.notas = notasAcordeCompas(cfg.rasg && cfg.rasg !== 'arm' && cfg.rasg !== 'propio' ? cfg.rasg : 'corcheas', rit, k, n, ac)
                         .map(o => ({ ...o, e, k: `${c}:${o.t}:${o.m}` }));
                     b.g = claveItem(x); b.z = cfg.zona || 0;
                 } else if (ac.length && inst === 'bajo') {
@@ -2614,14 +2620,15 @@ function pintarCuerdas() {
         const tercero = esMel
             ? `<select data-cu-mel>${melodias.map(m => `<option value="${m.id}"${m.id === cfg.mel ? ' selected' : ''}>${esc(m.etiqueta || 'Melodía')}</option>`).join('')}${M && !melodias.some(m => m.id === cfg.mel) ? `<option value="${cfg.mel}" selected>${esc(M.etiqueta || 'Melodía')} (copia)</option>` : ''}</select>`
             : esNotas ? `<select data-cu-etapa title="Qué nota del acorde y con qué dedo">${ETAPAS.map(r => `<option value="${r.id}"${(cfg.etapa || 'f') === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`
-            : `<select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${opc.map(r => `<option value="${r.id}"${(cfg?.rasg || ini) === r.id ? ' selected' : ''}${r.id === 'arm' && !conRitmoArmonia(s) && cfg?.rasg !== 'arm' ? ' disabled' : ''}>${esc(r.nombre)}${r.id === 'arm' && !conRitmoArmonia(s) ? ' (sin ritmo)' : ''}</option>`).join('')}</select>`;
+            : `<select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${opc.map(r => `<option value="${r.id}"${(cfg?.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`;
         // LV: con 🎶 Armonía o 🥁 Propio, la tira del ritmo del primer compás (y ✏️ para el propio)
-        const rit0 = on && (cfg.rasg === 'arm' || cfg.rasg === 'propio') ? ritmoCuerda(cfg, s, 0, compasesDe(s).compases.length) : null;
+        const rit0 = on && cfg.rasg === 'propio' ? ritmoCuerda(cfg, s, 0, compasesDe(s).compases.length) : null;
+        const conArm = on && cfg.rasg !== 'propio' ? compasesConRitmoArm(s) : [], nSec = on ? compasesDe(s).compases.length : 0;
         const ritHtml = on && cfg.rasg === 'propio'
             ? `<div class="cu-extra"><span class="cu-tira">${rit0 ? RitmoAcordes.tira(rit0, infoA(), 0) : ''}</span><button class="btn cu-edit" data-cu-ritmo title="Editar el ritmo de esta sección">✏️</button><span>${esc(rit0 ? RitmoAcordes.nombre(rit0, infoA()) : '')}</span></div>`
-            : on && cfg.rasg === 'arm' ? `<div class="cu-extra"><span class="cu-tira">${rit0 ? RitmoAcordes.tira(rit0, infoA(), 0) : ''}</span><span>${rit0 ? 'el ritmo de su parte en la 🎶 Armonía' : 'la Armonía no tiene ritmo aquí: suena ' + esc((esNotas ? NOTAS_PAT : patronesDe(inst)).find(r => r.id === ini)?.nombre || '')}</span></div>` : '';
+            : conArm.length ? `<div class="cu-extra"><span>🎶 ${conArm.length === nSec ? 'todos los compases van' : `${conArm.length === 1 ? 'el compás' : 'los compases'} ${conArm.join(', ')} de ${nSec} ${conArm.length === 1 ? 'va' : 'van'}`} con su ritmo de la Armonía${conArm.length === nSec ? '' : '; los demás, con el del menú'}</span></div>` : '';
         const zonaSel = c => `<select data-cu-zona title="En qué parte del mástil se toca">${ZONAS.map(z => `<option value="${z.d}"${(c.zona || 0) === z.d ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>`;
-        const extra = esNotas ? `<div class="cu-extra"><select data-cu-rasg title="El ritmo">${opc.map(r => `<option value="${r.id}"${(cfg.rasg || ini) === r.id ? ' selected' : ''}${r.id === 'arm' && !conRitmoArmonia(s) && cfg.rasg !== 'arm' ? ' disabled' : ''}>${esc(r.nombre)}${r.id === 'arm' && !conRitmoArmonia(s) ? ' (sin ritmo)' : ''}</option>`).join('')}</select>
+        const extra = esNotas ? `<div class="cu-extra"><select data-cu-rasg title="El ritmo">${opc.map(r => `<option value="${r.id}"${(cfg.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
                 ${zonaSel(cfg)}<span class="cj-info" title="${esc(info)}">${esc(info)}</span></div>`
             : esMel ? `<div class="cu-extra">desde el c. <input type="number" min="1" data-cu-desde value="${cfg.desde || 1}">
                 <button class="btn${cfg.rep ? ' on' : ''}" data-cu-rep title="${cfg.rep ? 'Se repite hasta que termina la sección. Clic: una sola vez' : 'Repetir la melodía hasta que termine la sección'}">🔁</button>
@@ -2656,13 +2663,13 @@ function abrirRitmoCuerda(inst, x, nuevo = false) {
         subAcordes: bajo ? 'si la fila Bajo está vacía, la fundamental en estos golpes' : cfg.q === 'notas' ? 'las notas del acorde' : 'rasgueo: ↓ en el tiempo, ↑ entre tiempos',
         subBajo: bajo ? 'la fundamental de cada acorde' : cfg.q === 'notas' ? 'si la fila Acordes está vacía, en estos golpes' : 'también rasgueo',
         copiar: otros,
-        quitarTexto: conRitmoArmonia(s) ? 'Usar el ritmo de la Armonía' : 'Quitar el ritmo',
-        quitarTitulo: conRitmoArmonia(s) ? 'La sección vuelve a sonar con el ritmo de su parte en la 🎶 Armonía' : 'La sección vuelve a su patrón de siempre',
+        quitarTexto: 'Quitar el ritmo',
+        quitarTitulo: conRitmoArmonia(s) ? 'La sección vuelve a su patrón, con los compases que tienen ritmo en la 🎶 Armonía' : 'La sección vuelve a su patrón de siempre',
         alCambiar: () => { pintarCuerdas(); cambio(); },
         alQuitar: () => {
             const c0 = A.cuerdas?.[inst]?.sec?.[claveItem(x)];
-            if (c0?.q === 'notas') { c0.rasg = conRitmoArmonia(s) ? 'arm' : 'corcheas'; delete c0.ritmo; }   // LY
-            else ponerCuerda(inst, x, { rasg: patronPara(inst, s) === 'arm' ? 'arm' : patronInicial(inst) });
+            if (c0?.q === 'notas') { c0.rasg = 'corcheas'; delete c0.ritmo; }   // LY
+            else ponerCuerda(inst, x, { rasg: patronInicial(inst) });
             pintarCuerdas(); cambio();
         },
         alCerrar: () => {},
@@ -3084,8 +3091,8 @@ function pintarMapa() {
             const cfg = A.cuerdas?.[k]?.sec?.[claveItem(x)];
             if (cfg?.q === 'mel') { const M = A.cuerdas[k].mels?.[cfg.mel]; return M ? `<div class="mp-c mp-mel">${esc(M.etiqueta || 'Melodía')}<small>${esc(ZONAS.find(z => z.d === (cfg.zona || 0))?.nombre || '')}</small></div>` : sil(); }
             const s = cfg && secuenciaDe(x);
-            if (s && cfg.q === 'notas') return `<div class="mp-c mp-arm" title="${esc(acordesTexto(s))}">${esc(ETAPAS.find(r => r.id === (cfg.etapa || 'f'))?.corto || '')}<small>${esc(opcionesNotas().find(r => r.id === cfg.rasg)?.corto || '')}</small></div>`;   // LY
-            return s ? `<div class="mp-c mp-arm" title="${esc(acordesTexto(s))}">${k === 'bajo' ? 'Fundamental' : 'Acordes'}<small>${esc(opcionesCu(k).find(r => r.id === cfg.rasg)?.corto || '')}</small></div>` : sil();
+            if (s && cfg.q === 'notas') return `<div class="mp-c mp-arm" title="${esc(acordesTexto(s))}">${esc(ETAPAS.find(r => r.id === (cfg.etapa || 'f'))?.corto || '')}<small>${esc(opcionesNotas().find(r => r.id === (cfg.rasg === 'arm' ? 'corcheas' : cfg.rasg))?.corto || '')}</small></div>`;   // LY
+            return s ? `<div class="mp-c mp-arm" title="${esc(acordesTexto(s))}">${k === 'bajo' ? 'Fundamental' : 'Acordes'}<small>${esc(opcionesCu(k).find(r => r.id === (cfg.rasg === 'arm' ? patronInicial(k) : cfg.rasg))?.corto || '')}</small></div>` : sil();
         }
         if (k === 'cajon') {
             const rid = A.cajon?.sec?.[claveItem(x)], r = rid && A.cajon.ritmos?.[rid];
