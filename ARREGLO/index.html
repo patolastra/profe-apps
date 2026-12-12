@@ -70,6 +70,8 @@
     .cu-fila .cu-tira .ra-t.bajos { background: #3b82f6; top: 7px; }
     .cu-fila .cu-extra select { width: 120px; height: 26px; }
     .cu-fila .cu-extra .cj-info { padding-left: 4px; }
+    .cu-fila .cu-extra .btn.cu-nom { width: auto; padding: 0 10px; margin-left: auto; }
+    .cu-fila .cu-extra .btn.cu-nom.on { background: #422006; border-color: #f59e0b; color: #fcd34d; }
     /* Posición de cada acorde (JX paso 2): la elige el Lector o el ▾ de aquí; vale para todo el arreglo */
     #cu-pos { margin-bottom: 10px; }
     #cu-pos .cu-pos-tit { font-size: 12px; color: var(--tenue); margin: 0 0 6px 4px; }
@@ -2662,10 +2664,12 @@ function datosCuerdas(inst) {
                     b.notas = notasAcordeCompas(cfg.rasg && cfg.rasg !== 'arm' && cfg.rasg !== 'propio' ? cfg.rasg : 'corcheas', rit, k, n, ac)
                         .map(o => ({ ...o, e, k: `${c}:${o.t}:${o.m}` }));
                     b.g = claveItem(x); b.z = cfg.zona || 0;
+                    if (cfg.nombres) b.nombres = ac.map((a, j) => ({ t: r3(j * n / ac.length), a }));   // MS
                 } else if (ac.length && inst === 'bajo') {
                     ultimo = ac[ac.length - 1];
                     b.notas = (rit ? notasBajoRitmo(rit, k, n, ac) : notasBajo(pat || 'quinta', n, ac)).map(o => ({ ...o, k: `${c}:${o.t}:${o.m}` }));
                     b.g = claveItem(x); b.z = 0;
+                    if (cfg.nombres) b.nombres = ac.map((a, j) => ({ t: r3(j * n / ac.length), a }));   // MS
                 } else if (ac.length) {
                     ultimo = ac[ac.length - 1];
                     const dur = n / ac.length, cambios = ac.map((_, i) => r3(i * dur));
@@ -2708,16 +2712,18 @@ function pintarCuerdas() {
             ? `<select data-cu-mel>${melodias.map(m => `<option value="${m.id}"${m.id === cfg.mel ? ' selected' : ''}>${esc(m.etiqueta || 'Melodía')}</option>`).join('')}${M && !melodias.some(m => m.id === cfg.mel) ? `<option value="${cfg.mel}" selected>${esc(M.etiqueta || 'Melodía')} (copia)</option>` : ''}</select>`
             : esNotas ? `<select data-cu-etapa title="Qué nota del acorde y con qué dedo">${ETAPAS.map(r => `<option value="${r.id}"${(cfg.etapa || 'f') === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`
             : `<select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${opc.map(r => `<option value="${r.id}"${(cfg?.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`;
+        // MS: el nombre del acorde sobre la tablatura (bajo con Acordes y Notas del acorde)
+        const nomBtn = on && (esNotas || inst === 'bajo') ? `<button class="btn cu-nom${cfg.nombres ? ' on' : ''}" data-cu-nom title="${cfg.nombres ? 'Se ve el nombre de cada acorde sobre la tablatura. Clic: sin nombres' : 'Mostrar el nombre de cada acorde sobre la tablatura'}">Nombres</button>` : '';
         // LV: con 🎶 Armonía o 🥁 Propio, la tira del ritmo del primer compás (y ✏️ para el propio)
         const rit0 = on && cfg.rasg === 'propio' ? cfg.ritmo || null : null;
         const conArm = on ? compasesConRitmoArm(s, cfg.rasg === 'propio') : [], nSec = on ? compasesDe(s).compases.length : 0;
         const ritHtml = on && cfg.rasg === 'propio'
-            ? `<div class="cu-extra"><span class="cu-tira">${rit0 ? RitmoAcordes.tira(rit0, infoA(), 0) : ''}</span><button class="btn cu-edit" data-cu-ritmo title="Editar el ritmo de esta sección">✏️</button><span>${esc(rit0 ? RitmoAcordes.nombre(rit0, infoA()) : '')}</span></div>`
-            : '';
+            ? `<div class="cu-extra"><span class="cu-tira">${rit0 ? RitmoAcordes.tira(rit0, infoA(), 0) : ''}</span><button class="btn cu-edit" data-cu-ritmo title="Editar el ritmo de esta sección">✏️</button><span>${esc(rit0 ? RitmoAcordes.nombre(rit0, infoA()) : '')}</span>${esNotas ? '' : nomBtn}</div>`
+            : !esNotas && nomBtn ? `<div class="cu-extra">${nomBtn}</div>` : '';
         const armHtml = conArm.length ? `<div class="cu-extra"><span>🎶 ${conArm.length === nSec ? 'todos los compases van' : `${conArm.length === 1 ? 'el compás' : 'los compases'} ${conArm.join(', ')} de ${nSec} ${conArm.length === 1 ? 'va' : 'van'}`} con su ritmo de la Armonía${conArm.length === nSec ? '' : `; los demás, con ${cfg.rasg === 'propio' ? 'el propio' : 'el del menú'}`}</span></div>` : '';
         const zonaSel = c => `<select data-cu-zona title="En qué parte del mástil se toca">${ZONAS.map(z => `<option value="${z.d}"${(c.zona || 0) === z.d ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>`;
         const extra = esNotas ? `<div class="cu-extra"><select data-cu-rasg title="El ritmo">${opc.map(r => `<option value="${r.id}"${(cfg.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
-                ${zonaSel(cfg)}<span class="cj-info" title="${esc(info)}">${esc(info)}</span></div>`
+                ${zonaSel(cfg)}<span class="cj-info" title="${esc(info)}">${esc(info)}</span>${nomBtn}</div>`
             : esMel ? `<div class="cu-extra">desde el c. <input type="number" min="1" data-cu-desde value="${cfg.desde || 1}">
                 <button class="btn${cfg.rep ? ' on' : ''}" data-cu-rep title="${cfg.rep ? 'Se repite hasta que termina la sección. Clic: una sola vez' : 'Repetir la melodía hasta que termine la sección'}">🔁</button>
                 <select data-cu-zona title="En qué parte del mástil se toca">${ZONAS.map(z => `<option value="${z.d}"${(cfg.zona || 0) === z.d ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>
@@ -2769,6 +2775,7 @@ function ponerCuerda(inst, x, cfg) {
     A.cuerdas = A.cuerdas || {};
     const cu = A.cuerdas[inst] = A.cuerdas[inst] || { sec: {} };
     const k = claveItem(x);
+    if (cfg && cfg.q !== 'mel' && cu.sec[k]?.nombres && !('nombres' in cfg)) cfg.nombres = true;   // MS: Nombres sigue al cambiar el patrón
     if (cfg) cu.sec[k] = cfg; else delete cu.sec[k];
     // Las copias de melodías que ya nadie usa se van
     const usadas = new Set(Object.values(cu.sec).filter(c => c.q === 'mel').map(c => c.mel));
@@ -2821,6 +2828,13 @@ $('cu-lista').addEventListener('change', e => {
 $('cu-lista').addEventListener('click', e => {
     const bt = e.target.closest('[data-cu-ritmo]');
     if (bt) { bt.blur(); const f = bt.closest('.cu-fila'), x = f && itemsEstructura()[+f.dataset.i]; if (x) abrirRitmoCuerda(cuerdaActual(), x); return; }
+    const bn = e.target.closest('[data-cu-nom]');
+    if (bn) {   // MS
+        bn.blur();
+        const f = bn.closest('.cu-fila'), x = itemsEstructura()[+f.dataset.i], cfg = x && A.cuerdas?.[cuerdaActual()]?.sec?.[claveItem(x)];
+        if (cfg) { if (cfg.nombres) delete cfg.nombres; else cfg.nombres = true; pintarCuerdas(); cambio(); }
+        return;
+    }
     const br = e.target.closest('[data-cu-rep]');
     if (br) {
         br.blur();

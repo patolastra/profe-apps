@@ -2974,7 +2974,7 @@ function render() {
     ctx.lineTo(fbBR.x, fbBR.y); ctx.lineTo(fbBL.x, fbBL.y);
     ctx.closePath(); ctx.fillStyle = '#2d1a0a'; ctx.fill();
 
-    drawBeatBg(); drawLoopRegion(); drawGrid(); drawStrings(); drawSectionMarkers(); drawLoopMarkers(); drawChordBlocks(); drawNotes(); drawCifradoSel();
+    drawBeatBg(); drawLoopRegion(); drawGrid(); drawStrings(); drawSectionMarkers(); drawLoopMarkers(); drawChordBlocks(); drawNombresArr(); drawNotes(); drawCifradoSel();
     // drawReadyOverlay eliminado: la precuenta ya comunica el estado de espera
     if (tabEnded)  drawEndOverlay();
     drawBallTrail();
@@ -3175,6 +3175,36 @@ function drawSectionMarkers() {
             ctx.restore();
         }
     }
+}
+
+// MS: nombre de cada acorde sobre la tablatura de un arreglo (bajo con Acordes, Notas del acorde), en las secciones con
+// "Nombres" prendido en el Editor de arreglos (compases[i].nombres = [{ t en negras, a }]). Solo donde cambia; en cifrado
+// latino, como los acordes de la guitarra (los estudiantes ven latino).
+function drawNombresArr() {
+    const C = ARR.activo && ARR.datos?.compases;
+    if (!C || !measureData.length) return;
+    let prev = null;
+    C.forEach((b, i) => {
+        const m = measureData[i];
+        if (!m || !b.nombres?.length) { prev = null; return; }
+        for (const x of b.nombres) {
+            if (x.a === prev) continue;
+            prev = x.a;
+            const t = m.tStart + x.t * 60 / bpm;
+            if (seccionActiva && (t < seccionActiva.start - 0.001 || t >= seccionActiva.end)) continue;
+            if (loopActive && isPlaying && (t < loopIn - 0.001 || t >= loopOut)) continue;
+            const px = getX(t);
+            if (px < -200 || px > canvas.width + 50) continue;
+            const p = project(px, fretTop);
+            ctx.save();
+            ctx.font = `${Math.round(52 * p.s)}px Impact, Arial Black, sans-serif`;
+            ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+            ctx.shadowColor = '#000'; ctx.shadowBlur = 2; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+            ctx.fillStyle = '#fff';
+            ctx.fillText(procesarLabel(latinoMode ? convertirALatino(x.a) : x.a), p.x + 4, p.y - 8 * p.s);
+            ctx.restore();
+        }
+    });
 }
 
 function drawLoopRegion() {

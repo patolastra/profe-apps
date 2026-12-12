@@ -12257,3 +12257,20 @@ a HV/HW.*
   0,4 s y al cambiar el tamaño de la ventana).
 - **Prueba:** local, bajo de Go Away con su ✂ versión: 4 marcas (Coro, Parte C, Coro final, Coda); clic en Coro final
   → segundo 158,9 de la grabación y la partitura en CORO FINAL; las rayitas se ven sobre la barra.
+
+### MS. 🎼 Arreglo · Lector: nombre del acorde en el bajo y en Notas del acorde — HECHO (2026-12-12)
+- **Necesidad (PO):** en el bajo con Acordes y en Notas del acorde (guitarra, ukelele, bajo), ver qué acorde suena.
+- **Decisión del PO:** botón **Nombres** por sección en el Editor de arreglos (al final de la línea del ritmo, naranjo
+  prendido); en el Lector el nombre va arriba de la tablatura donde empieza cada acorde, con la letra de los acordes de
+  la guitarra, solo cuando cambia. Diseño mostrado y aprobado.
+- **Regla del cifrado (DECISIÓN del PO):** el profe escribe la armonía en clave americana (C, Am, Db); los estudiantes
+  la ven en cifrado latino (Do, Lam, Re♭). Las vistas previas, como pantallas del estudiante.
+- **Lugares:** Editor de arreglos (pestañas de cuerdas) · Lector: vista previa y estudiante (`t/?r=&i=`; el link se pone
+  al día al volver a guardar el arreglo).
+- **Hecho:** Editor de arreglos: botón **Nombres** (`A.cuerdas[inst].sec[sección].nombres`; se conserva al cambiar el
+  patrón) en el bajo con Acordes y en Notas del acorde; `datosCuerdas` manda `compases[i].nombres = [{ t, a }]` (el
+  acorde en el tono del instrumento). Lector: `drawNombresArr` escribe el nombre en latino sobre la tablatura donde
+  cambia (`procesarLabel(convertirALatino(a))`, como los acordes de la guitarra), respetando la sección elegida y el loop.
+- **Prueba:** local, Go Away, sin guardar (borrador borrado): bajo, Coro con Nombres → sobre la tablatura "Lab" y "Reb"
+  en su lugar; las otras secciones sin nombres; guitarra con Notas del acorde → botón en su línea y `nombres` en los datos.
+- **Ojo:** el bemol se escribe "b" (Lab, Reb), igual que los acordes de la guitarra en el Lector.
