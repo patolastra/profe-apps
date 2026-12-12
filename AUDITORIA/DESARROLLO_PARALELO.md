@@ -12356,3 +12356,19 @@ a HV/HW.*
   `voicings[n].octDer`, sobre la octava general de los acordes.
 - **Prueba:** local, Go Away, sin guardar: Fa del estudiante 41-45-48 → 53-57-60 y de vuelta, con los dedos puestos a
   mano; con la derecha 65-69-72 → 53-57-60 sin mover la izquierda; se detiene en el tope.
+
+### NA. El dedo de cada nota en Elegir digitación, y cambios puntuales en la tablatura — HECHO (2026-12-12)
+- **Necesidad (PO):** poner los dedos del bajo de Go Away era nota por nota (156) con Ctrl + Shift + D y clave. Que se
+  elija una vez por nota para todo el arreglo, y que en la tablatura se puedan cambiar notas sueltas. Maqueta aprobada.
+- **Alcance:** ARREGLO, Elegir digitación: cada tarjeta lleva 1 2 3 4 (colores del Lector; otro clic = sin dedo) →
+  `A.cuerdas[inst].dedos[altura]`; el resumen los muestra. Lector (vista previa): doble clic en una nota = su dedo, solo
+  esa, con "↩ Como en las demás"; con notas seleccionadas, 1 a 4 (0 = sin dedo; también teclado numérico), sin clave →
+  `dedo[clave]` (0 = sin dedo aunque su altura tenga). Ctrl + S en la tablatura guarda el arreglo. Las vistas previas
+  reciben `wsv` para no abrir una copia vieja. Notas del acorde mantienen sus dedos fijos (1 y 3).
+- **Lugares:** vista previa del Editor de arreglos (elegir) · Lector del estudiante (`t/?r=&i=`), Plan y su copia en la
+  Pizarra (mirar; leen el mismo archivo público). Bajo, guitarra y ukelele con notas sueltas o melodía.
+- **Prueba:** local, Go Away, bajo, con toda escritura bloqueada: 4 clics ponen dedo a las 156 notas; una suelta con clic
+  y 4, con la ventana y con 0; igual al de su altura = la sigue; Ctrl + S en la tablatura guarda; al reabrir con lo
+  guardado siguen todos. Notas del acorde de la guitarra siguen con dedo 1. El link del estudiante no se abrió aparte.
+- **Ojo al probar:** `guardar()` sube el archivo público con `fetch` directo; bloquear `sb` no basta (en esta sesión se
+  escribieron 5 dedos de prueba en el archivo público de Go Away; rehecho desde el arreglo).

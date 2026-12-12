@@ -726,6 +726,12 @@
         #posPop .pos-cu { text-align: left; padding: 5px 10px; background: #262935; border: 1px solid #3b4252; border-radius: 6px; color: #ddd; cursor: pointer; font-size: .82rem; }
         #posPop .pos-cu:hover { border-color: #888; }
         #posPop .pos-cu.sel { border: 2px solid #E8A800; }
+        #posPop .pos-dedos { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .82rem; color: #ddd; white-space: nowrap; }
+        #posPop .pos-dedos span { margin-right: 4px; }
+        #posPop .pos-dedo { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--k); background: transparent; color: #ddd; font-size: .82rem; cursor: pointer; }
+        #posPop .pos-dedo.on { background: var(--k); color: #fff; font-weight: 700; }
+        #posPop .pos-como { display: block; margin-top: 8px; padding: 0; background: none; border: none; color: #999; font-size: .8rem; cursor: pointer; }
+        #posPop .pos-como:hover { color: #ddd; }
         #posPop .pos-auto { color: #999; }
             /* Afinador: elegir el instrumento a afinar */
         .afi-inst { display: flex; gap: 6px; justify-content: center; margin: 4px 0 8px; }
@@ -2048,8 +2054,8 @@ document.addEventListener('keydown', e => {
         } else if (e.code === 'ArrowLeft') {
             editorActiveIdx = Math.max(0, editorActiveIdx - 1);
             currentTime = notes[editorActiveIdx].time;
-        } else if (['Digit0','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) {
-            const f = parseInt(e.key);
+        } else if (/^(Digit|Numpad)[0-4]$/.test(e.code)) {
+            const f = +e.code.slice(-1);
             actualizarDedo(notes[editorActiveIdx], f);
             digitDirty = currentFileSource !== 'arreglo';   // MX: en un arreglo ya quedó en el Editor
             if (f > 0 && editorActiveIdx < notes.length - 1) {
@@ -5088,7 +5094,7 @@ function actualizarDedo(note, finger) {
     note.finger = finger;
     // MX: en la vista previa del Editor de arreglos, el dedo va al arreglo (se guarda con su Guardar)
     const cl = currentFileSource === 'arreglo' && note.xmlEl?.getAttribute('clave');
-    if (cl && ARR.vista) try { window.parent.postMessage({ tipo: 'arreglo-dedos', instrumento: currentInstrument, cambios: [{ clave: cl, dedo: finger }] }, '*'); } catch (_) {}
+    if (cl && ARR.vista) arrPonerDedos([cl], finger);
     if (!note.xmlEl) return;
     const doc = note.xmlEl.ownerDocument;
     let notationsEls = note.xmlEl.getElementsByTagName('notations');
@@ -5139,7 +5145,10 @@ function mostrarToast(msg, esError = false) {
 }
 
 async function guardarDigitacion() {
-    if (currentFileSource === 'arreglo') { mostrarToast(ARR.vista ? 'Los dedos van en el arreglo: guárdalo con Guardar' : 'Solo para mirar'); return; }   // MX
+    if (currentFileSource === 'arreglo') {   // MX, NA: se guarda el arreglo entero
+        if (ARR.vista) window.parent.postMessage({ tipo: 'arreglo-guardar', instrumento: currentInstrument }, '*'); else mostrarToast('Solo para mirar');
+        return;
+    }
     if (!puedeEscribir()) return;   // solo lectura: subida a Storage no pasa por los helpers
     if (!currentFileSource) { mostrarToast('Sin archivo cargado', true); return; }
     mostrarToast('Guardando…');
@@ -8295,7 +8304,7 @@ function arrMXL(d) {
             const ns = (b.notas[0]?.e ? b.toca || [] : b.notas).filter(n => n.f !== undefined).sort((x, y) => x.t - y.t || !!x.ch - !!y.ch);
             const sigT = k => { for (let j = k + 1; j < ns.length; j++) if (!ns[j].ch) return Math.round(ns[j].t * ARR_DIV); return total; };
             ns.forEach((n, k) => {
-                const dd = (n.k && d.dedo?.[n.k]) || n.dedo;   // MX: el dedo elegido en la vista previa (0-4) manda
+                const dd = n.k ? d.dedo?.[n.k] ?? d.dedos?.[n.ms] : n.dedo;   // MX, NA: manda el de la nota suelta (0 = sin dedo); si no, el de su altura
                 const dedo = dd ? `<fingering>${dd}</fingering>` : '';
                 const tec = `<notations><technical>${dedo}<string>${n.s + 1}</string><fret>${n.f}</fret></technical></notations>`;
                 if (n.ch) { if (durUlt) cuerpo += `<note><chord/>${pitch(n.ms)}<duration>${durUlt}</duration><voice>1</voice>${tec}</note>`; return; }
@@ -8423,6 +8432,12 @@ function arrAsignarNotasAcorde(d, tun) {
         });
     });
 }
+// NA: dedo de notas sueltas (0 = sin dedo, null = el de su altura en Elegir digitación); igual al de su altura = la sigue
+const arrDedoRegla = cl => { const n = notes.find(x => x.xmlEl?.getAttribute('clave') === cl); return (n && ARR.datos?.dedos?.[n.xmlEl.getAttribute('m')]) || 0; };
+function arrPonerDedos(claves, dedo) {
+    window.parent.postMessage({ tipo: 'arreglo-dedos', instrumento: currentInstrument,
+        cambios: claves.map(clave => ({ clave, dedo: dedo === null || dedo === arrDedoRegla(clave) ? null : dedo })) }, '*');
+}
 const NOTA_LAT = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'Si♭', 'Si'];
 const ORD_CUERDA = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª'];
 // Clic en una nota de la melodía (vista previa del arreglo): en qué otras cuerdas se puede tocar
@@ -8436,12 +8451,27 @@ function abrirCuerdasNota(nota, x, y) {
     el.id = 'posPop';
     el.innerHTML = `<div class="pos-tit">${arrNombreNota(ms)} <span>· cambiar de cuerda (todas las ${arrNombreNota(ms)}${Math.floor(ms / 12) - 1})</span><button class="pos-x" title="Cerrar">✕</button></div>
         <div class="pos-lista">${L.map(o => `<button class="pos-cu${o.s + 1 === nota.string ? ' sel' : ''}" data-s="${o.s}">${ORD_CUERDA[o.s]} cuerda, traste ${o.f}</button>`).join('')}
-        ${manual ? '<button class="pos-cu pos-auto" data-s="auto">Que la elija la app</button>' : ''}</div>`;
+        ${manual ? '<button class="pos-cu pos-auto" data-s="auto">Que la elija la app</button>' : ''}</div>
+        <div class="pos-dedos"><span>Dedo, solo esta nota</span>${[1, 2, 3, 4].map(d => `<button class="pos-dedo" style="--k:${FINGER_COLOR[d]}" data-d="${d}" title="${FINGER_NAMES[d]}">${d}</button>`).join('')}</div>
+        <button class="pos-como" title="Vuelve al dedo de Elegir digitación">↩ Como en las demás</button>`;
+    // NA: el dedo de esta nota; otro clic en el mismo, sin dedo
+    let dedo = ARR.datos?.dedo?.[clave] ?? arrDedoRegla(clave);
+    const pintarDedos = () => {
+        el.querySelectorAll('.pos-dedo').forEach(b => b.classList.toggle('on', +b.dataset.d === dedo));
+        el.querySelector('.pos-como').style.visibility = dedo !== arrDedoRegla(clave) ? 'visible' : 'hidden';
+    };
+    pintarDedos();
     document.body.appendChild(el);
     el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, x - el.offsetWidth / 2)) + 'px';
     el.style.top = Math.max(8, y - el.offsetHeight - 16) + 'px';
     el.addEventListener('click', e => {
         if (e.target.closest('.pos-x')) { cerrarPosiciones(); return; }
+        const bd = e.target.closest('.pos-dedo'), como = e.target.closest('.pos-como');
+        if (bd || como) {
+            dedo = como ? arrDedoRegla(clave) : dedo === +bd.dataset.d ? 0 : +bd.dataset.d;
+            arrPonerDedos([clave], como ? null : dedo); pintarDedos();
+            return;
+        }
         const b = e.target.closest('.pos-cu'); if (!b) return;
         const auto = b.dataset.s === 'auto', o = auto ? null : L.find(q => q.s === +b.dataset.s);
         if (o) { ensureAudio(); playNote(ms + capoFret, 1.2); }
@@ -8527,6 +8557,18 @@ if (ARR.vista) (() => {
 // Ctrl + ↑ / ↓: la cuerda de arriba / abajo (como se ve), para todas las notas de esa altura (MA; Ctrl + Alt: solo las
 // seleccionadas: Alt + ↑ / ↓, también con Ctrl); Ctrl + Shift + ↑ / ↓: una octava, solo las seleccionadas. Sin selección, nada (el capo).
 // Las notas que no pueden, se quedan. Se manda todo junto al Editor de arreglos ('arreglo-notas').
+// NA: 1 a 4 = dedo de las notas seleccionadas (0 = sin dedo), solo esas; Ctrl + S guarda el arreglo
+if (ARR.vista) document.addEventListener('keydown', e => {
+    if (enModoEdicion() || e.altKey || e.shiftKey || e.target.closest?.('input, textarea, select')) return;
+    if (e.ctrlKey || e.metaKey) {
+        if (e.code === 'KeyS') { e.preventDefault(); e.stopImmediatePropagation(); guardarDigitacion(); }
+        return;
+    }
+    if (!ARR.sel.size || !/^(Digit|Numpad)[0-4]$/.test(e.code)) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    cerrarPosiciones();
+    arrPonerDedos([...ARR.sel], +e.code.slice(-1));
+}, true);
 if (ARR.vista) document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && ARR.sel.size) { ARR.sel.clear(); return; }
     if (!ARR.sel.size || !(e.ctrlKey || e.metaKey || e.altKey) || (e.code !== 'ArrowUp' && e.code !== 'ArrowDown')) return;

@@ -119,6 +119,9 @@
     .dg-mastil .dg-op { cursor: pointer; }
     .dg-mastil .dg-op:hover circle { stroke: var(--acento); }
     .dg-resumen { overflow-x: auto; }
+    .dg-dedos { display: flex; justify-content: center; gap: 6px; margin: 8px 0 4px; }
+    .dg-dedo { width: 26px; height: 26px; padding: 0; border-radius: 50%; border: 1.5px solid var(--k); background: transparent; color: var(--texto, #e2e8f0); font-size: 13px; cursor: pointer; }
+    .dg-dedo.on { background: var(--k); color: #fff; font-weight: 700; }
     .dg-card small.dg-mov { color: #f59e0b; }
     .dg-volver-oct { background: none; border: 1px solid #f59e0b55; color: #f59e0b; border-radius: 6px; padding: 0 5px; margin-left: 4px; cursor: pointer; font-size: 12px; }
     .dg-volver-oct:hover { border-color: #f59e0b; }
@@ -2472,6 +2475,8 @@ $('mt-lista').addEventListener('click', e => {
 // Al volver a esta pestaña (p. ej. después de programar un ritmo en el Cajón), los ritmos se leen de nuevo
 document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.inst === 'cajon') cargarRitmosCajon(); });
 // Pestañas por instrumento: cada una con su vista previa; la otra se calla
+// NA: la versión del Workspace pasa a las vistas previas, para no abrir una copia vieja guardada en el equipo
+const CON_VERSION = PARAMS.get('wsv') ? '&wsv=' + encodeURIComponent(PARAMS.get('wsv')) : '';
 const PREVIAS = { piano: 'previa', cajon: 'previa-cajon', metal: 'previa-metal', guitarra: 'previa-cuerdas', ukelele: 'previa-cuerdas', bajo: 'previa-cuerdas' };
 function pintarTonoInst() {   // MC
     const inst = document.body.dataset.inst, el = $('ton-inst'); if (!el || !INST_TONO[inst]) return;
@@ -2489,20 +2494,20 @@ function ponerInst(inst) {
     Object.entries(PREVIAS).forEach(([k, id]) => { if (k !== inst && id !== PREVIAS[inst]) try { $(id).contentWindow?.postMessage({ tipo: 'arreglo-detener' }, '*'); } catch (_) {} });
     if (esCuerda(inst)) {
         const f = $('previa-cuerdas');
-        if (!f.getAttribute('src')) f.src = '../tabs/index.html?vista=arreglo';
+        if (!f.getAttribute('src')) f.src = '../tabs/index.html?vista=arreglo' + CON_VERSION;
         else enviarCuerdas();
         pintarCuerdas();
     }
     if (inst === 'cajon') {
         const f = $('previa-cajon');
-        if (!f.getAttribute('src')) f.src = '../CAJON-PERUANO/index.html?vista=arreglo';
+        if (!f.getAttribute('src')) f.src = '../CAJON-PERUANO/index.html?vista=arreglo' + CON_VERSION;
         else enviarCajon();
         cargarRitmosCajon();
     }
     if (inst === 'mapa') pintarMapa();
     if (inst === 'metal') {
         const f = $('previa-metal');
-        if (!f.getAttribute('src')) f.src = METAL_SRC + '?modo=alumno&vista=arreglo';
+        if (!f.getAttribute('src')) f.src = METAL_SRC + '?modo=alumno&vista=arreglo' + CON_VERSION;
         else enviarMetal();
         pintarMetal();
     }
@@ -2725,8 +2730,9 @@ function datosCuerdas(inst) {
         ...(A.nombresSimple ? { nombresSimple: true } : {}),   // MW: nombres solo con la letra de la nota
         ...(cu?.pos && Object.keys(cu.pos).length ? { pos: cu.pos } : {}),   // posición elegida de cada acorde (paso 2)
         ...(cu?.nota && Object.keys(cu.nota).length ? { nota: cu.nota } : {}),   // cuerda elegida para una nota de la melodía (paso 3)
-        ...(cu?.oct && Object.keys(cu.oct).length ? { oct: cu.oct } : {}),
-        ...(cu?.dedo && Object.keys(cu.dedo).length ? { dedo: cu.dedo } : {}),   // MX: dedo de cada nota   // octavas elegidas para una nota (LZ)
+        ...(cu?.oct && Object.keys(cu.oct).length ? { oct: cu.oct } : {}),   // octavas elegidas para una nota (LZ)
+        ...(cu?.dedo && Object.keys(cu.dedo).length ? { dedo: cu.dedo } : {}),   // MX: dedo de una nota suelta (0 = sin dedo)
+        ...(cu?.dedos && Object.keys(cu.dedos).length ? { dedos: cu.dedos } : {}),   // NA: dedo de cada altura, todo el arreglo
         ...(cu?.lugar && Object.keys(cu.lugar).length ? { lugar: cu.lugar } : {}),   // cuerda de cada altura, todo el arreglo (MA)
         ...(cu?.octava && Object.keys(cu.octava).length ? { octava: cu.octava } : {}),   // octava de cada altura, todo el arreglo (ME)
         audio: { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonosDe(inst), ...(ad ? { saltos: ad.omitir } : {}) } };
@@ -2934,7 +2940,8 @@ function htmlLugares(inst) {
 // ── Elegir digitación (MB): una tarjeta por nota con su mástil chico; luego el resumen en un mástil, Modificar o Aceptar.
 // Borrador: dg.elegido[ms] = { s, f } (el lugar que se ve); al Aceptar, lo que cambió queda como regla (lugar[ms]).
 const CUERDAS_N = { guitarra: 6, ukelele: 4, bajo: 4 };
-const dg = { inst: null, L: [], elegido: {}, paso: 'cards', k: {}, kIni: {}, tun: [], nombres: {} };
+const DEDO_COLOR = { 1: '#E8A800', 2: '#9B30CC', 3: '#1A9FCA', 4: '#D94030' };   // los del Lector
+const dg = { inst: null, L: [], elegido: {}, dedo: {}, dedoIni: {}, paso: 'cards', k: {}, kIni: {}, tun: [], nombres: {} };
 function dgMastil(nC, f0, f1, puntos, chico) {
     const W = chico ? 30 : 52, H = chico ? 18 : 40, x0 = chico ? 26 : 40, y0 = chico ? 12 : 26, n = f1 - f0;
     const ancho = x0 + n * W + 10, alto = y0 + (nC - 1) * H + (chico ? 22 : 28);
@@ -2951,7 +2958,7 @@ function dgMastil(nC, f0, f1, puntos, chico) {
             return;
         }
         g += p.elegido
-            ? `<g class="dg-op" data-ms="${p.ms}" data-s="${p.s}" data-f="${p.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="#22d3ee" stroke="#0e7490" stroke-width="2"/>${p.txt ? `<text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="#0b1222" text-anchor="middle">${esc(p.txt)}</text>` : ''}</g>`
+            ? `<g class="dg-op" data-ms="${p.ms}" data-s="${p.s}" data-f="${p.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="${DEDO_COLOR[p.dedo] || '#22d3ee'}" stroke="${p.dedo ? '#e2e8f0' : '#0e7490'}" stroke-width="${p.dedo ? 1.5 : 2}"/>${p.txt || p.dedo ? `<text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="${p.dedo ? '#fff' : '#0b1222'}" text-anchor="middle">${esc(p.txt || p.dedo)}</text>` : ''}</g>`
             : `<g class="dg-op" data-ms="${p.ms}" data-s="${p.s}" data-f="${p.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="#0b1222" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/>${p.txt ? `<text x="${x}" y="${y + 4}" font-size="11" fill="#94a3b8" text-anchor="middle">${esc(p.txt)}</text>` : ''}</g>`;
     });
     return g + '</svg>';
@@ -2980,48 +2987,53 @@ function abrirDigitacion() {
     L.forEach(q => { const o = (q.regla && q.ops.find(x => x.s === q.regla - 1)) || { s: q.s, f: q.f }; dg.elegido[q.ms] = { s: o.s, f: o.f }; });
     if (!dg.tun.length) L.forEach(q => q.ops.forEach(o => { dg.tun[o.s] = q.ms - o.f; }));   // Lector antiguo: sin afinación
     dg.inicial = JSON.parse(JSON.stringify(dg.elegido)); dg.kIni = { ...dg.k };
+    dg.dedo = { ...(A.cuerdas?.[inst]?.dedos || {}) }; dg.dedoIni = { ...dg.dedo };   // NA
     $('dg-modal').classList.add('on'); pintarDigitacion();
 }
 function pintarDigitacion() {
     const nC = CUERDAS_N[dg.inst] || 6, cards = dg.paso === 'cards', T = dgTarjetas();
     $('dg-tit').textContent = `Digitación · ${CUERDAS[dg.inst].replace(/^\S+\s/, '')}`;
-    $('dg-ayuda').innerHTML = cards ? 'Clic en el lugar donde se toca cada nota · <span style="color:#f59e0b">↑ ↓ una octava arriba o abajo</span>' : 'Así queda la mano: clic en un lugar punteado para cambiarlo';
+    $('dg-ayuda').innerHTML = cards ? 'Clic en el lugar donde se toca cada nota y en su dedo · <span style="color:#f59e0b">↑ ↓ una octava arriba o abajo</span>' : 'Así queda la mano: clic en un lugar punteado para cambiarlo';
     $('dg-volver').style.visibility = cards ? 'hidden' : 'visible';
     $('dg-siguiente').textContent = cards ? 'Ver resumen →' : 'Aceptar';
     $('dg-siguiente').title = cards ? 'Ver todas las notas en un solo mástil' : 'Guarda la digitación y vuelve al arreglo';
     if (cards) {
         $('dg-cuerpo').innerHTML = `<div class="dg-cards">${T.map(t => {
             const e = dg.elegido[t.ms], movidas = t.bases.filter(b => dg.k[b]);
-            const pts = t.ops.map(o => ({ ms: t.ms, s: o.s, f: o.f, elegido: o.s === e.s }));
+            const pts = t.ops.map(o => ({ ms: t.ms, s: o.s, f: o.f, elegido: o.s === e.s, dedo: dg.dedo[t.ms] }));
             if (t.bases.length) [12, -12].forEach(d => dgLugares(t.ms + d).forEach(o => { if (o.f <= 12) pts.push({ ms: t.ms, s: o.s, f: o.f, otra: d / 12 }); }));
             const fs = pts.map(p => p.f), f0 = Math.max(0, Math.min(...fs) - 1), f1 = Math.max(f0 + 3, Math.max(...fs) + 1);
-            const cambio = e.s !== dg.inicial[t.ms]?.s || t.bases.some(b => dg.k[b] !== (dg.kIni[b] || 0));
+            const cambio = e.s !== dg.inicial[t.ms]?.s || (dg.dedo[t.ms] || 0) !== (dg.dedoIni[t.ms] || 0) || t.bases.some(b => dg.k[b] !== (dg.kIni[b] || 0));
             const junta = t.fijas || t.bases.length > 1;
             const mov = movidas.map(b => `<small class="dg-mov">${dg.k[b] > 0 ? '↑' : '↓'} desde ${esc(dgNombre(b))}${junta ? ': aquí la melodía pierde un salto' : ''}
                 <button class="dg-volver-oct" data-b="${b}" title="Que ${esc(dgNombre(b))} vuelva a sonar en su octava">↩</button></small>`).join('');
             return `<div class="dg-card${cambio ? ' cambio' : ''}"><b>${esc(t.nombre)}</b>${dgMastil(nC, f0, f1, pts, true)}
-                <small>${ORD_CU[e.s]} cuerda · traste ${e.f}${t.ops.length === 1 ? ' · único lugar' : ''}</small>${mov}</div>`;
+                <small>${ORD_CU[e.s]} cuerda · traste ${e.f}${t.ops.length === 1 ? ' · único lugar' : ''}</small>
+                <div class="dg-dedos">${[1, 2, 3, 4].map(d => `<button class="dg-dedo${dg.dedo[t.ms] === d ? ' on' : ''}" style="--k:${DEDO_COLOR[d]}" data-ms="${t.ms}" data-d="${d}" title="${['Índice', 'Medio', 'Anular', 'Meñique'][d - 1]}${dg.dedo[t.ms] === d ? ' · clic: sin dedo' : ''}">${d}</button>`).join('')}</div>${mov}</div>`;
         }).join('')}</div>`;
     } else {
         const pts = [];
-        T.forEach(t => t.ops.forEach(o => pts.push({ ms: t.ms, s: o.s, f: o.f, elegido: o.s === dg.elegido[t.ms].s, txt: t.nombre })));
+        T.forEach(t => t.ops.forEach(o => pts.push({ ms: t.ms, s: o.s, f: o.f, elegido: o.s === dg.elegido[t.ms].s, txt: t.nombre, dedo: dg.dedo[t.ms] })));
         const f1 = Math.max(5, ...T.map(t => dg.elegido[t.ms].f)) + 2;   // hasta un poco más allá de lo elegido
         const fuera = pts.filter(p => p.f > f1).length;
         for (let i = pts.length - 1; i >= 0; i--) if (pts[i].f > f1) pts.splice(i, 1);
         pts.sort((a, b) => a.elegido - b.elegido);   // las elegidas encima
         $('dg-cuerpo').innerHTML = `<div class="dg-resumen">${dgMastil(nC, 0, f1, pts, false)}</div>
-            <div class="ayuda" style="margin-top:10px">Lleno = donde se toca · punteado = otro lugar posible${fuera ? ` (${fuera} más arriba del traste ${f1}: en las tarjetas)` : ''}. Vale para todo el arreglo; una nota suelta se cambia en el Lector con Alt + ↑ ↓ (cuerda) o Ctrl + Shift + ↑ ↓ (octava).</div>`;
+            <div class="ayuda" style="margin-top:10px">Lleno = donde se toca · punteado = otro lugar posible${fuera ? ` (${fuera} más arriba del traste ${f1}: en las tarjetas)` : ''}. Vale para todo el arreglo; una nota suelta se cambia en el Lector con Alt + ↑ ↓ (cuerda), Ctrl + Shift + ↑ ↓ (octava) o 1 a 4 (dedo).</div>`;
     }
 }
 function cerrarDigitacion() { $('dg-modal').classList.remove('on'); }
 $('dg-cuerpo').addEventListener('click', e => {
     const v = e.target.closest('.dg-volver-oct');
     if (v) { delete dg.k[+v.dataset.b]; dg.k[+v.dataset.b] = 0; pintarDigitacion(); return; }
+    const bd = e.target.closest('.dg-dedo');   // NA: el dedo de esa altura; otro clic, sin dedo
+    if (bd) { const ms = bd.dataset.ms, d = +bd.dataset.d; if (dg.dedo[ms] === d) delete dg.dedo[ms]; else dg.dedo[ms] = d; pintarDigitacion(); return; }
     const g = e.target.closest('.dg-op'); if (!g) return;
     const ms = +g.dataset.ms, d = +g.dataset.oct || 0;
     if (d) {   // ME: todas las notas de esta tarjeta (las que siguen la regla) a la otra octava, en el lugar del clic
         Object.keys(dg.k).forEach(b => { if (+b + 12 * dg.k[b] === ms) dg.k[b] += d; });
         dg.elegido[ms + 12 * d] = { s: +g.dataset.s, f: +g.dataset.f };
+        if (dg.dedo[ms] && !dg.dedo[ms + 12 * d]) dg.dedo[ms + 12 * d] = dg.dedo[ms];   // NA: el dedo va con la nota
     } else dg.elegido[ms] = { s: +g.dataset.s, f: +g.dataset.f };
     pintarDigitacion();
 });
@@ -3041,6 +3053,10 @@ $('dg-siguiente').onclick = e => {
         });
         if (cu.octava && !Object.keys(cu.octava).length) delete cu.octava;
         dgTarjetas().forEach(t => { const a = dg.elegido[t.ms], b = dg.inicial[t.ms]; if (!b || a.s !== b.s) { ponerLugar(cu, t.ms, a.s + 1, false); hubo = true; } });
+        if (JSON.stringify(dg.dedo) !== JSON.stringify(dg.dedoIni)) {   // NA
+            if (Object.keys(dg.dedo).length) cu.dedos = { ...dg.dedo }; else delete cu.dedos;
+            hubo = true;
+        }
         if (hubo) cambio();
     }
     cerrarDigitacion();
@@ -3087,13 +3103,14 @@ window.addEventListener('message', e => {
         if (!Object.keys(cu.oct).length) delete cu.oct;
         cambio();
     }
-    if (e.data.tipo === 'arreglo-dedos' && Array.isArray(e.data.cambios)) {   // MX: dedo (1-4) de cada nota, elegido en la vista previa
+    if (e.data.tipo === 'arreglo-dedos' && Array.isArray(e.data.cambios)) {   // MX: dedo de una nota suelta, elegido en la vista previa (0 = sin dedo, null = el de su altura, NA)
         const cu = A.cuerdas?.[e.data.instrumento]; if (!cu) return;
         cu.dedo = cu.dedo || {};
-        e.data.cambios.forEach(c => { if (!c?.clave) return; if (c.dedo >= 1 && c.dedo <= 4) cu.dedo[c.clave] = c.dedo; else delete cu.dedo[c.clave]; });
+        e.data.cambios.forEach(c => { if (!c?.clave) return; if (c.dedo !== null && c.dedo >= 0 && c.dedo <= 4) cu.dedo[c.clave] = c.dedo; else delete cu.dedo[c.clave]; });
         if (!Object.keys(cu.dedo).length) delete cu.dedo;
         cambio();
     }
+    if (e.data.tipo === 'arreglo-guardar') guardar();   // NA: Ctrl + S en la tablatura
     if (e.data.tipo === 'arreglo-lugares') {
         cuLugares[e.data.instrumento] = e.data.lugares || [];
         cuOctavas[e.data.instrumento] = { bases: e.data.bases || [], tun: e.data.tun || [], nombres: e.data.nombres || {} };   // ME
