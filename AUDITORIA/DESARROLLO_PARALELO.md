@@ -12225,3 +12225,21 @@ a HV/HW.*
   previa al día; las marcas se quitan al terminar.
 - **Límite:** una secuencia cuyo ritmo de la Armonía está solo en algunos compases (Parte C, Coda) no se arrastra (no
   tiene un ritmo de sección que copiar).
+
+### MQ. ✂ Barra de avance sin lo omitido por la versión — HECHO (2026-12-12)
+- **Necesidad (PO):** con una ✂ adaptación, la barra de audio deja los tramos omitidos como zonas "bloqueadas" (al
+  tocarlas salta a su final). Quiere una barra íntegra con solo lo que suena.
+- **Causa:** la barra mide la grabación completa (segundo del audio ÷ duración); lo omitido ocupa su espacio.
+- **Decisión del PO:** la barra mide solo lo que suena: lo omitido (al comienzo, en medio o al final) no ocupa
+  espacio, lo de antes queda pegado a lo de después; el tiempo al lado cuenta lo que suena; tocar o arrastrar siempre
+  cae en algo que suena. **Sin marca** en las uniones.
+- **Lugares:** Entrenador (todas sus versiones: Biblioteca, sesión, Plan, mínimo, copia en la Pizarra, celular),
+  Cantar (`l/?a=&v=`) y Lector con guitarra / ukelele / bajo de un arreglo. El Piano no: su arreglo ya llega sin lo
+  omitido.
+- **Hecho:** pieza `comun/saltos-barra.js` (`SaltosBarra.oido / real / total`: segundo de la grabación ↔ segundo de lo
+  que suena). Entrenador: `entPintarBarra` y `entrenadorSeek` (se repinta al cambiar de versión). Cantar: `pintarBarra`
+  y `tDe`. Lector: valores de `#tab-seek` y tiempo en segundos de lo que suena (`barraDeReal` / `barraAReal`), también
+  con una sección elegida.
+- **Prueba:** local, sin guardar. Lector, bajo de Go Away (omite 0:00–1:52): barra de 1:20; tocar en 0:40 → segundo 151
+  de la grabación. Entrenador con un tramo de prueba en medio (1:00–1:30): en el segundo 100 marca 1:10 / 2:42; tocar
+  justo antes de la unión → 59,99 s, justo después → 90,5 s. Cantar: lo mismo. Sin versión, 3:12 como antes.

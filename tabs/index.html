@@ -21,6 +21,7 @@
     </script>
     <script src="../comun/nombre-asset.js?v=jt"></script>
     <script src="../comun/tempo-mapa.js?v=mh"></script>
+    <script src="../comun/saltos-barra.js?v=mq"></script>
     <script src="../comun/un-sonido.js"></script>
     <script>
         // Cuerdas de un arreglo (deuda JX): la grabación en el tono del arreglo
@@ -1026,7 +1027,7 @@
 
 <!-- BARRA AUDIO SYNC -->
 <div id="tab-audio-bar">
-    <input type="range" id="tab-seek" value="0" step="0.1" oninput="seekTab(+this.value)" onchange="seekTab(+this.value)">
+    <input type="range" id="tab-seek" value="0" step="0.1" oninput="seekTab(barraAReal(+this.value))" onchange="seekTab(barraAReal(+this.value))">
     <span id="tab-time-display">0:00 / 0:00</span>
     <span id="sync-beat-badge" style="display:none;font-family:monospace;font-size:.82rem;background:#1a2a3a;border:1px solid #2980b9;border-radius:4px;padding:2px 8px;color:#7fc8f8;white-space:nowrap"></span>
     <span class="sync-status-label" id="sync-status-label" style="display:none">Sin sincronización</span>
@@ -4098,13 +4099,20 @@ function seccionAudioBounds() {
     return { lo, hi };
 }
 
+// ✂ MQ: con una adaptación (arreglo con tramos omitidos) la barra mide solo lo que suena: sus valores van en segundos
+// de lo que suena y se pasan a segundos de la grabación al soltar. Sin adaptación, son segundos de la grabación.
+const barraSaltos = () => (window.SaltosBarra && tabSyncData?.saltos?.length) ? tabSyncData.saltos : null;
+const barraDur = () => isFinite(tabAudioEl.duration) ? tabAudioEl.duration : 0;
+const barraDeReal = t => { const S = barraSaltos(); return S ? SaltosBarra.oido(t, S, barraDur()) : t; };
+const barraAReal = o => { const S = barraSaltos(); return S ? SaltosBarra.real(o, S, barraDur()) : o; };
+
 // Ajusta min/max/step de #tab-seek al universo temporal vigente (sección o canción).
 function actualizarLimitesBarraAudio() {
     const seek = document.getElementById('tab-seek');
     if (!seek) return;
     const b = seccionAudioBounds();
-    const lo = b ? b.lo : 0;
-    const hi = b ? b.hi : (isFinite(tabAudioEl.duration) ? tabAudioEl.duration : 0);
+    const lo = barraDeReal(b ? b.lo : 0);
+    const hi = barraDeReal(b ? b.hi : barraDur());
     seek.min  = lo;
     seek.max  = hi;
     seek.step = hi > lo ? (hi - lo) / 1000 : 0.1;
@@ -4177,15 +4185,15 @@ tabAudioEl.addEventListener('timeupdate', () => {
     }
     const seek = document.getElementById('tab-seek');
     const lbl  = document.getElementById('tab-time-display');
-    seek.value = tabAudioEl.currentTime;   // el thumb sigue en tiempo de audio absoluto (min/max lo acotan)
+    seek.value = barraDeReal(tabAudioEl.currentTime);   // tiempo de audio (o de lo que suena, MQ); min/max lo acotan
     const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
     // Indicador temporal coherente con el universo vigente: relativo a la sección si hay una activa.
     const _b = seccionAudioBounds();
     if (_b) {
-        const rel = Math.max(0, tabAudioEl.currentTime - _b.lo);
-        lbl.textContent = `${fmt(rel)} / ${fmt(_b.hi - _b.lo)}`;
+        const rel = Math.max(0, barraDeReal(tabAudioEl.currentTime) - barraDeReal(_b.lo));
+        lbl.textContent = `${fmt(rel)} / ${fmt(barraDeReal(_b.hi) - barraDeReal(_b.lo))}`;
     } else {
-        lbl.textContent = `${fmt(tabAudioEl.currentTime)} / ${fmt(tabAudioEl.duration || 0)}`;
+        lbl.textContent = `${fmt(barraDeReal(tabAudioEl.currentTime))} / ${fmt(barraDeReal(barraDur()))}`;
     }
 
     // Badge diagnóstico: compás partitura | compás MIDI | BPM actual
@@ -8549,6 +8557,7 @@ async function arrCargar(d) {
     tabSyncData = { mode: 'cancion', desde: d.desde || 1, saltos: d.audio?.saltos?.length ? d.audio.saltos : null };
     tabSyncBuilt = null; audioSyncMode = false;
     ARR.semis = d.audio?.semitonos || 0; ARR.saltos = tabSyncData.saltos;
+    actualizarLimitesBarraAudio();   // MQ: la barra sin lo omitido por la versión
     const url = d.audio?.melodia || d.audio?.karaoke || null;
     if (url && !LECTOR_ESPEJO) {
         if (tabAudioEl.src !== url) tabAudioEl.src = url;

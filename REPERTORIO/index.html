@@ -21,6 +21,7 @@
     <script src="../comun/separador-voz.js?v=gz1"></script>
     <script src="../comun/un-sonido.js"></script>
     <script src="../comun/tempo-mapa.js?v=mh"></script>
+    <script src="../comun/saltos-barra.js?v=mq"></script>
     <script src="../comun/al-dia.js?v=lx"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
     <script src="../comun/pedidos-cancion.js?v=kh"></script>
@@ -7684,7 +7685,7 @@ function entPintarAdapt() {
 function entElegirAdapt(id) {
     entAdaptId = id || null;
     try { if (entrenadorSong) { if (entAdaptId) localStorage.setItem('ent_adapt:' + entrenadorSong.id, entAdaptId); else localStorage.removeItem('ent_adapt:' + entrenadorSong.id); } } catch (_) {}
-    entPintarAdapt(); entPintarOmitidas();
+    entPintarAdapt(); entPintarOmitidas(); entPintarBarra();
     if (entMotorActivo()) { if (!entPitchNode) entActivarPitch(); else entCrearMotor(); }
     else entDesactivarPitch();
     if (typeof espejoEmitir === 'function') espejoEmitir();
@@ -9718,12 +9719,7 @@ function entOnTimeUpdate() {
         return;
     }
 
-    if (audioEl.duration) {
-        const pct = (audioEl.currentTime / audioEl.duration) * 100;
-        document.getElementById('ent-progress-fill').style.width = pct + '%';
-        document.getElementById('ent-progress-punto').style.left = pct + '%';
-        entPintarTiempo(audioEl.currentTime, audioEl.duration);
-    }
+    entPintarBarra();
 
     if (!entVersion && entrenadorAssetActivo?.synced && entrenadorLines.length && !(audioEl.paused && Date.now() < entLineaManualHasta)) {
         let newIdx = -1, bestTime = -1;
@@ -9884,8 +9880,22 @@ function entrenadorSeek(e) {
     const bar  = document.getElementById('ent-progress-bar');
     const rect = bar.getBoundingClientRect();
     const pct  = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    const audioEl = entAudio();
-    if (audioEl.duration) audioEl.currentTime = pct * audioEl.duration;
+    const audioEl = entAudio(), d = audioEl.duration, S = entSaltos();
+    if (!d) return;
+    // ✂ MQ: la barra mide solo lo que suena; el punto elegido se lleva a su segundo de la grabación
+    audioEl.currentTime = S ? Math.min(SaltosBarra.real(pct * SaltosBarra.total(S, d), S, d), d - 0.05) : pct * d;
+    if (S) entPintarBarra();
+}
+// Avance y tiempo de la barra. Con una ✂ adaptación (MQ) cuentan solo lo que suena: lo omitido no ocupa espacio.
+function entPintarBarra() {
+    const audioEl = entAudio(), d = audioEl.duration;
+    if (!d) return;
+    const S = entSaltos(), t = audioEl.currentTime;
+    const tot = S ? SaltosBarra.total(S, d) : d, o = S ? SaltosBarra.oido(t, S, d) : t;
+    const pct = tot ? Math.min(100, o / tot * 100) : 0;
+    document.getElementById('ent-progress-fill').style.width = pct + '%';
+    document.getElementById('ent-progress-punto').style.left = pct + '%';
+    entPintarTiempo(o, tot);
 }
 
 // "Letra" (deuda del Entrenador, PO 2026-10-18): esconde TODA la letra verso por verso, así Alt+clic (verso) y
