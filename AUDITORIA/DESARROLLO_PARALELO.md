@@ -12125,3 +12125,15 @@ a HV/HW.*
 - **Hecho:** la barra muestra Mapa y los instrumentos que el arreglo usa (las mismas filas del Mapa, `instUsados()`),
   más el que está abierto; los demás se agregan con ＋ Instrumento del Mapa y entonces aparecen.
 - **Prueba:** local, Go Away, sin guardar: barra Mapa · Piano · Guitarra · Bajo; ＋ Ukelele en el Mapa → aparece Ukelele.
+
+### MJ. 🎼 Arreglo: 📌 Fijar congela también los ritmos de la Armonía — HECHO (2026-12-12)
+- **Necesidad (PO):** tras alargar el Coro final y acortar la Coda de Go Away (Ficha y Armonía), el arreglo fijado
+  quedó mezclado: acordes antiguos (fijos) con los ritmos nuevos de la Armonía (leídos en vivo).
+- **Decisión del PO:** corregir: un arreglo fijado no cambia nada solo.
+- **Hecho:** al fijar, el arreglo guarda una copia de los ritmos de su Armonía (`A.armonia.ritmosFijos`, por parte) y
+  mientras esté fijado usa esa copia (`parteArm`); al soltarlo se borra y vuelve a seguir la Armonía. Un arreglo fijado
+  antes de este cambio no tiene copia y sigue leyendo los ritmos en vivo hasta soltarlo y volver a fijarlo.
+- **Prueba:** local, Go Away, sin guardar: fijado viejo → Coda "Db Bbm / Gb Ab / Db…" con ritmos nuevos (la mezcla);
+  soltar → "Db / Gb / Db" con sus ritmos; fijar y vaciar los ritmos de la Armonía (simulado) → el bajo no cambia.
+- **Pendiente visto:** con el arreglo fijado, el editor igual lee la Ficha en vivo (dónde empieza cada sección); no
+  se tocó.

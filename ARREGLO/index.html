@@ -1686,9 +1686,21 @@ window.addEventListener('message', e => { if (e.source === window.parent && e.da
 // 🥁 Ritmo de la 🎶 Armonía (KA): el de la parte que toca la secuencia, o el propio de su compás ci (desde 0).
 // Se lleva a la cifra del arreglo; null si la parte no tiene.
 const ritArmCache = new Map();
+// MJ: la parte de la Armonía con sus ritmos; un arreglo 📌 fijado usa los ritmos que tenía al fijarlo (A.armonia.ritmosFijos)
+function parteArm(id) {
+    const p = armActual()?.d.partes.find(x => x.id === id), f = A.fijo && A.armonia?.ritmosFijos;
+    if (!f) return p || null;
+    const r = f[id] || {};
+    return { ...(p || { id }), ritmo: r.ritmo || null, ritmos: r.ritmos || null };
+}
+function fotoRitmosArmonia() {
+    const out = {};
+    (armActual()?.d.partes || []).forEach(p => { if (p.ritmo || p.ritmos) out[p.id] = JSON.parse(JSON.stringify({ ...(p.ritmo ? { ritmo: p.ritmo } : {}), ...(p.ritmos ? { ritmos: p.ritmos } : {}) })); });
+    return out;
+}
 function ritmoArmonia(s, ci = null, soloCompas = false) {
     if (!s?.parte) return null;
-    const p = armActual()?.d.partes.find(x => x.id === s.parte); if (!p) return null;
+    const p = parteArm(s.parte); if (!p) return null;
     const r = (ci !== null && p.ritmos && p.ritmos[ci]) || (soloCompas ? null : p.ritmo) || null;
     if (!r || !Array.isArray(r.acordes)) return null;
     const k = A.cifra + JSON.stringify(r);
@@ -1813,7 +1825,9 @@ function pintarFijo() {
 }
 $('b-fijo').onclick = async e => {
     e.target.blur();
-    if (A.fijo) delete A.fijo; else A.fijo = true;
+    if (A.fijo) { delete A.fijo; if (A.armonia) delete A.armonia.ritmosFijos; }
+    else { A.fijo = true; if (A.armonia?.origen) A.armonia.ritmosFijos = fotoRitmosArmonia(); }   // MJ: también los ritmos de la Armonía
+    ritArmCache.clear();
     pintarFijo();
     if (!A.fijo) { const c = await sincronizarCopias(); if (c.length) { toast('Se trajeron los cambios ' + c.join(' y ')); pintarTodo(); return; } }
     cambio();
@@ -2410,7 +2424,7 @@ const patronInicial = inst => inst === 'bajo' ? 'quinta' : 'pop';
 // 🥁 Propio (la cuadrícula del piano, comun/ritmo-acordes.js) en cfg.ritmo
 const RIT_ARM = { id: 'arm', nombre: '🎶 Como la Armonía', corto: '🎶 Armonía' }, RIT_PROPIO = { id: 'propio', nombre: '🥁 Propio…', corto: '🥁 Propio' };
 const opcionesCu = inst => [...patronesDe(inst), RIT_PROPIO];   // MG: lo escrito en la Armonía va solo, como excepción
-const conRitmoArmonia = s => !!s && (!!ritmoArmonia(s) || Object.values(armActual()?.d.partes.find(p => p.id === s.parte)?.ritmos || {}).some(Boolean));   // ritmos = { compás: ritmo } (MF)
+const conRitmoArmonia = s => !!s && (!!ritmoArmonia(s) || Object.values(parteArm(s.parte)?.ritmos || {}).some(Boolean));   // ritmos = { compás: ritmo } (MF)
 // El patrón con que parte una sección: el ritmo de la Armonía si su parte lo tiene; si no, el último elegido o el de siempre
 const patronPara = (inst, s) => A.cuerdas?.[inst]?.rasgUltimo || patronInicial(inst);
 // El ritmo (cuadrícula) del compás k de la sección, o null si va con un patrón (o la Armonía no tiene ritmo ahí)
@@ -2422,7 +2436,7 @@ function ritmoCuerda(cfg, s, k, nBase) {
 }
 // MG: qué compases de la secuencia tienen ritmo escrito en la 🎶 Armonía (todos = la parte entera)
 function compasesConRitmoArm(s, soloCompas = false) {
-    const p = s?.parte && armActual()?.d.partes.find(x => x.id === s.parte); if (!p) return [];
+    const p = s?.parte && parteArm(s.parte); if (!p) return [];
     const n = compasesDe(s).compases.length, out = [];
     for (let k = 0; k < n; k++) if (ritmoArmonia(s, k, soloCompas)) out.push(k + 1);
     return out;
