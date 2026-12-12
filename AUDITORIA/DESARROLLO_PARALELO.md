@@ -12481,3 +12481,18 @@ a HV/HW.*
 - **Lugares:** ① Copiar, ③ Estructura, Mapa, guitarra / ukelele / bajo, vista previa y archivo del estudiante (mismo cálculo).
 - **Prueba:** local, sin guardar: Copiar pone las 82 notas en la Coda; sacarla y volver a ponerla desde el menú; con una Armonía de
   prueba los acordes entran en la misma sección; guitarra vacía sin acordes. Los 5 arreglos existentes dan el mismo resultado que antes.
+
+### NM. Arreglo de piano: la melodía se elige en cada sección, sin "Copiar" — HECHO (2026-12-12)
+- **Necesidad (PO):** si la melodía ya es un recurso de la canción, debe aparecer como opción en la Estructura (como en el
+  Metalófono), no copiarse primero. Reemplaza el parche de NL.
+- **Alcance:** `ARREGLO/index.html`: ③ Estructura lleva, por sección, menú de Acordes y menú de Melodía (todas las de la canción) con su
+  compás "desde" y ＋ Variante; se quitan Copiar, "Lleva la melodía" y "Solo la melodía". Varias melodías por arreglo, cada una
+  transportada al tono del piano. Una melodía ligada a la canción entra en el compás que corresponde y, en un arreglo nuevo, se
+  reparte sola. Sin secciones en la Ficha, el menú va en cada secuencia.
+- **Datos:** `A.mels = { <id>: copia }` y `estructura[].mel` / `melDesde` (`''` = sacada a mano); sin Ficha, `secciones[].mel`. Lo
+  guardado antes (`A.melodia`, `secciones[].melodia`) se pasa solo al abrir (`aNuevo`). El archivo del estudiante no cambia de formato.
+- **Lugares:** Editor (Estructura, Mapa, Ritmo), puesta al día sola (`comun/al-dia.js`), aviso al borrar una melodía en la Biblioteca
+  (ahora también mira las cuerdas).
+- **Prueba:** local, sin guardar: los 6 arreglos existentes abren sin "Sin guardar" y dan el mismo archivo de estudiante que antes;
+  "un x100to" nuevo parte con la Coda puesta; sacada a mano no vuelve sola; dos melodías en un arreglo, la segunda sección sigue donde
+  quedó la anterior; sin Ficha, el menú por secuencia. Falta probar en uso real: ＋ Variante y la puesta al día entre equipos.
