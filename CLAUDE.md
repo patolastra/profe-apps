@@ -109,6 +109,7 @@ Columna vertebral de la interoperabilidad. Toda app nueva debe respetarlo.
 | `?cancion=<id>` / `?practicar=` / `?proyeccion=1` / `?vista=sesiones` | Canción / práctica / proyección / Entrenador | Biblioteca |
 | `?s=<sesión>` | Clase de reemplazo (solo el día de la clase y con la nota `@reemplazo`; deuda KF) | Reemplazo |
 | `?r=<id>&n=` | Arreglo de piano **compartido** (archivo público `arreglo/<id>.json`); link corto `p/?r=&n=` | Piano |
+| `a/<id del arreglo>-<instrumento>/` | Link para compartir un arreglo (deuda NF): paginita con la canción y el instrumento para el cuadro de WhatsApp, que lleva a `p/` `t/` `c/` `m/`; la crea GitHub sola (`.github/workflows/paginas-compartir.yml`, cada 15 min aprox.; mientras no existe, `404.html`) | Compartir (Biblioteca) |
 | `?a=<id>&n=[&v=<adaptación>]` | Canción **compartida** para estudiantes (archivo público `cancion/<id>.json`); `v` = una ✂ adaptación (sus tramos, de `tempo/<id>.json`; GK); link corto `l/?a=&n=&v=` | Cantar |
 | `?asset=<uuid>` | Asset en Storage (futuro) | Futuro |
 | `?alumno=<id>` | Alumno | Libro |

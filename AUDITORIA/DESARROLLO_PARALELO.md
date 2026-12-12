@@ -12407,7 +12407,7 @@ a HV/HW.*
   Editor musical en ese instrumento (`inst` en EDITOR y mensaje `editor-inst` a ARREGLO); Ver = como el estudiante.
 - **Lugares:** solo la ficha de la canción en la Biblioteca (el Plan tiene sus propios chips, IQ/JY).
 
-### NF. WhatsApp muestra la canción y el instrumento al compartir un arreglo — EN PRUEBA (2026-12-12)
+### NF. WhatsApp muestra la canción y el instrumento al compartir un arreglo — HECHO (2026-12-12)
 - **Necesidad (PO):** los links compartidos se veían "Piano" o "Tablatura"; que se lea la canción y el instrumento (sin el
   nombre de la adaptación). WhatsApp no ejecuta la app: solo lee el título fijo de la página.
 - **Decisión (PO):** una paginita por canción e instrumento, creada sola y gratis por GitHub. Parte por los arreglos.
@@ -12417,3 +12417,4 @@ a HV/HW.*
 - **Lugares:** ✈ de cada instrumento en la ficha de la canción, su QR y su guía QR. Los links antiguos siguen funcionando.
 - **Ojo:** la tarea puede subir cambios a `master`: antes de un push, `git pull --rebase`. GitHub apaga las tareas
   programadas tras 60 días sin movimiento en el repo.
+- **Prueba (en línea):** WhatsApp lee "Go Away (feat. Best Coast) · Bajo"; una paginita dejada fuera a propósito la creó y publicó la tarea sola.
