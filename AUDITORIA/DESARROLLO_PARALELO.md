@@ -12056,4 +12056,4 @@ a HV/HW.*
 - **Decisión del PO:** corregir (la Armonía y el arreglo van en Re♭; solo el piano en Do, con MC).
 - **Hecho:** `cambiarTonica()` mueve los acordes de ② junto con el tono (selector y botón "≠ canción").
 - **Prueba:** local, Go Away, sin guardar: Re♭ → Do → Re♭: ② pasa a "B G#m…" y vuelve; lo que se guardaría en la
-  Armonía queda igual en los tres casos. Los datos de Go Away (acordes en Do) se reparan aparte, con el sí del PO.
+  Armonía queda igual en los tres casos. Datos reparados con el sí del PO: la Armonía de Go Away (mxjjni1klxcy) subida medio tono a Re♭ (Db Bbm / Gb Ab…); al abrir el arreglo, ② la toma sola.
