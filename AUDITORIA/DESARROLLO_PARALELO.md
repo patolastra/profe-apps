@@ -12428,3 +12428,10 @@ a HV/HW.*
 - **Lugares:** ✈ de la Letra y del micrófono de un arreglo, de cada tablatura y de cada sección; sus QR y guías QR. Siguen
   con el link antiguo: melodías (piano y metalófono) y ritmos de cajón.
 - **Ajuste (PO):** si la descripción es un acorde suelto o "TABSYNC", abajo dice solo "Tablatura".
+
+### NH. WhatsApp muestra el detalle también en melodías y ritmos de cajón — HECHO, por confirmar en WhatsApp (2026-12-12)
+- **Necesidad (PO):** lo mismo de NF y NG para lo que faltaba.
+- **Alcance:** `a/<id>-melodia-piano/` y `a/<id>-melodia-metal/` ("El Crack · Metalófono", abajo "Melodía · Parte 1, en C") y
+  `a/<id>-ritmo/` ("El Dinosaurio Anacleto · Cajón", abajo "Ritmo · Marcha 1"). Misma regla de detalle que las tablaturas.
+- **Lugares:** ✈ de piano y de metalófono de cada melodía y ✈ de cada ritmo de cajón, en la ficha de la canción o del estilo; sus
+  QR y guías QR. Con esto todo lo que se comparte desde la Biblioteca lleva su nombre; los links antiguos siguen funcionando.

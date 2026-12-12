@@ -1,6 +1,7 @@
-// Paginitas para compartir (deudas NF y NG). WhatsApp arma su cuadro leyendo el título fijo de la página (no ejecuta
+// Paginitas para compartir (deudas NF, NG y NH). WhatsApp arma su cuadro leyendo el título fijo de la página (no ejecuta
 // JavaScript): por eso cada cosa que se comparte tiene la suya. Solo llevan a la versión del estudiante (p/ t/ c/ m/ l/).
 //   a/<id del arreglo>-<instrumento>/ · a/<id de la canción>-cancion/ · a/<id de la tablatura>-tab/ · …-tab-<sección>/
+//   a/<id de la melodía>-melodia-piano/ · …-melodia-metal/ · a/<id del ritmo de cajón>-ritmo/
 // La corre .github/workflows/paginas-compartir.yml cada cierto rato; a mano: node herramientas/paginas-compartir.js
 const fs = require('fs'), path = require('path');
 const RAIZ = path.dirname(__dirname), SITIO = 'https://patolastra.github.io/profe-apps/';
@@ -29,6 +30,12 @@ function instrumentosArreglo(a) {             // la misma regla del Mapa del Edi
 }
 
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// "Tablatura · Quintas · Estrofa y coro". Un acorde suelto ("C", "F#m") o "TABSYNC" no le dicen nada al estudiante (PO)
+function detalleDe(que, a) {
+    const p = partesAsset(a), sirve = !/^(tabsync|[A-G][#b♯♭]?(m|maj)?7?)$/i.test(p.descripcion);
+    return [que === 'Melodía' && p.clase ? '' : que, p.clase, sirve ? p.descripcion : ''].filter(Boolean).join(' · ');
+}
+const conEtiqueta = (n, a) => [n, (a.etiqueta || '').trim()].filter(Boolean).join(' — ');   // como se titula en la app
 const consulta = q => Object.entries(q).map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&');
 function pagina(ruta, titulo, detalle, carpeta, q, conVersion) {
     const destino = JSON.stringify(`../../${carpeta}/?${consulta(q)}`).replace(/</g, '\\u003c');
@@ -52,7 +59,7 @@ function pagina(ruta, titulo, detalle, carpeta, q, conVersion) {
 
 (async () => {
     const canciones = new Map((await leer('repertorio_canciones?select=id,nombre')).map(c => [c.id, c.nombre]));
-    const assets = await leer('repertorio_assets?tipo=in.(arreglo,tab)&select=*');
+    const assets = await leer('repertorio_assets?tipo=in.(arreglo,tab,melodia,metalofono,cajon)&select=*');
     const letras = await leer('repertorio_assets?tipo=eq.letra&select=id,cancion_id,estado');
     const paginas = new Map();
     const poner = (ruta, ...x) => { if (/^[a-z0-9-]+$/.test(ruta) && !paginas.has(ruta)) paginas.set(ruta, pagina(ruta, ...x)); };
@@ -66,11 +73,16 @@ function pagina(ruta, titulo, detalle, carpeta, q, conVersion) {
         if (a.tipo === 'arreglo') {
             for (const k of instrumentosArreglo(a)) poner(`${a.id}-${k}`, `${n} · ${ARR[k][0]}`, 'Arreglo para ensayar con la canción', ARR[k][1],
                 { r: a.id, ...(ARR[k][1] === 't' ? { i: k } : {}), n });
+        } else if (a.tipo === 'cajon') {
+            poner(`${a.id}-ritmo`, `${n} · Cajón`, detalleDe('Ritmo', a), 'c', { a: a.id, n: conEtiqueta(n, a) });
+        } else if (a.storage_path && a.tipo !== 'tab') {       // Melodía del Editor o MIDI de metalófono: la regla de la ficha
+            let inst = []; try { inst = JSON.parse(a.contenido || '{}').inst || []; } catch (_) {}
+            const mel = a.tipo === 'melodia', q = { a: a.id, n: conEtiqueta(n, a) };
+            if (mel && (inst.includes('piano') || inst.includes('melodica'))) poner(`${a.id}-melodia-piano`, `${n} · Piano`, detalleDe('Melodía', a), 'p', q);
+            if (!mel || !inst.length || inst.includes('metalofono')) poner(`${a.id}-melodia-metal`, `${n} · Metalófono`, detalleDe('Melodía', a), 'm', q);
         } else if (a.storage_path) {
             const p = partesAsset(a), inst = p.instrumento === 'Tab' ? 'Tablatura' : p.instrumento;
-            // Un acorde suelto ("C", "F#m") o "TABSYNC" no le dicen nada al estudiante: solo "Tablatura" (PO)
-            const sirve = !/^(tabsync|[A-G][#b♯♭]?(m|maj)?7?)$/i.test(p.descripcion);
-            const detalle = ['Tablatura', p.clase, sirve ? p.descripcion : ''].filter(Boolean).join(' · ');
+            const detalle = detalleDe('Tablatura', a);
             poner(`${a.id}-tab`, `${n} · ${inst}`, detalle, 't', { a: a.id });
             for (const s of a.tab_sync?.secciones || []) {
                 const sl = slugPaginita(s.nombre);
