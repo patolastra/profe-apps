@@ -12427,3 +12427,4 @@ a HV/HW.*
   generador. Una sección sin paginita todavía se comparte con el link de siempre.
 - **Lugares:** ✈ de la Letra y del micrófono de un arreglo, de cada tablatura y de cada sección; sus QR y guías QR. Siguen
   con el link antiguo: melodías (piano y metalófono) y ritmos de cajón.
+- **Ajuste (PO):** si la descripción es un acorde suelto o "TABSYNC", abajo dice solo "Tablatura".

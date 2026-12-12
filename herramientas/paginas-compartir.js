@@ -68,7 +68,9 @@ function pagina(ruta, titulo, detalle, carpeta, q, conVersion) {
                 { r: a.id, ...(ARR[k][1] === 't' ? { i: k } : {}), n });
         } else if (a.storage_path) {
             const p = partesAsset(a), inst = p.instrumento === 'Tab' ? 'Tablatura' : p.instrumento;
-            const detalle = ['Tablatura', p.detalle].filter(Boolean).join(' · ');
+            // Un acorde suelto ("C", "F#m") o "TABSYNC" no le dicen nada al estudiante: solo "Tablatura" (PO)
+            const sirve = !/^(tabsync|[A-G][#b♯♭]?(m|maj)?7?)$/i.test(p.descripcion);
+            const detalle = ['Tablatura', p.clase, sirve ? p.descripcion : ''].filter(Boolean).join(' · ');
             poner(`${a.id}-tab`, `${n} · ${inst}`, detalle, 't', { a: a.id });
             for (const s of a.tab_sync?.secciones || []) {
                 const sl = slugPaginita(s.nombre);
