@@ -12516,3 +12516,10 @@ a HV/HW.*
   completa; un acorde cambiado en una estrofa cambia solo esa. Copiar medio compás, entre secciones, secciones enteras, deshacer y PDF en las dos
   escrituras. Sin probar: uso real del PO y puesta al día entre equipos.
 - **Detalle conocido:** si la Ficha mezcla "Estrofa 1, Estrofa 2" con "Estrofa" a secas, la Armonía las numera de corrido y el Arreglo no.
+
+### NO. Cifra 18/8 en todo el sistema — HECHO (2026-12-12)
+- **Pedido del PO:** agregar 18/8 a las cifras del sistema (deuda FO). Se cuenta en 6 negras con punto, como 6/8, 9/8 y 12/8.
+- **Alcance:** `TempoMapa.CIFRAS` (Ficha, Biblioteca, Melodía, Arreglo, Armonía, Metrónomo, Piano, Lector) y la lista propia del Cajón. En los
+  rasgueos del Arreglo, 9/8 y 18/8 siguen el patrón de 6/8 (9/8 usaba uno binario). No cambian las listas cortas del editor de palmas
+  (4/4, 6/8) ni "Crear cifrado" del Lector: nunca tuvieron todas las cifras.
+- **Comprobado:** Metrónomo (6 pulsos), cuadrícula del Cajón, Editor de Melodías (compases y pentagrama), rasgueos del Arreglo y cambio de cifra sobre un tempo ya marcado.
