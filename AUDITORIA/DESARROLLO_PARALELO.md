@@ -12175,3 +12175,16 @@ a HV/HW.*
   solo si coincide. "≠ canción" pone el tono de la Ficha (mueve los acordes, MD) y refresca el del instrumento.
 - **Prueba:** local, Go Away, sin guardar: piano en Do → guitarra y bajo siguen en Re♭ (c. 57 igual); arreglo simulado
   en Mi♭ → "Mi♭ mayor" + "≠ canción: Re♭ mayor"; al tocarlo vuelve a Re♭ con los acordes de la Parte C en su lugar.
+
+### MN. 🎼 Arreglo: la vista del piano quedaba vacía con una ✂ versión que omite antes del comienzo — HECHO (2026-12-12)
+- **Necesidad (PO):** Go Away, 🎹 Piano: la vista previa sin notas y sin poder avanzar ni retroceder (rueda, gestos).
+- **Causa:** el arreglo empieza en el Coro (c. 49) y su ✂ versión "Las Go Away" omite desde el comienzo de la canción
+  (0,34 s) hasta dentro del Coro. `cortesArreglo` contaba también lo omitido antes del c. 49, y todo el arreglo se
+  corría 48 compases hacia atrás (tiempos negativos): las notas quedaban antes del inicio. Afectaba todo lo que usa la
+  versión recortada (piano, y los tiempos de cajón y metalófono que pasan por `aComprimido`).
+- **Decisión del PO:** corregir (implícita en el pedido).
+- **Hecho:** lo omitido se recorta al comienzo del arreglo (`a = max(0, …)`). Además el Piano no se cae al dibujar
+  una nota en una vista muy angosta (radio negativo en `redondeado`, error que se repetía en la consola).
+- **Prueba:** local, Go Away, sin guardar: notas de 0 a 544 (antes −768 a −224), secciones Coro 0 · Parte C 64 ·
+  Coro final 352 · Coda 512; la rueda avanza y retrocede.
+- **Ojo:** la vista del estudiante (`p/?r=`) se arregla al volver a guardar el arreglo.
