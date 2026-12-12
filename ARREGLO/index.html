@@ -2505,11 +2505,15 @@ function notasAcordeCompas(id, rit, k, n, ac) {
     if (rit) {
         const gs = RitmoAcordes.golpes(rit, infoA(), k);
         let fila = gs.filter(g => g.fila === 'acordes'); if (!fila.length) fila = gs.filter(g => g.fila === 'bajos');
-        const ts = [...new Set(fila.map(g => r3(g.t)))].filter(t => t < n - 1e-6);
+        // ML: cada nota dura lo que su golpe (sin pasar del siguiente); un acorde que cambia sin golpe, hasta el siguiente
+        const largo = new Map();
+        fila.forEach(g => { const t = r3(g.t); largo.set(t, Math.max(largo.get(t) || 0, g.d || 0)); });
+        const ts = [...largo.keys()].filter(t => t < n - 1e-6);
         ac.forEach((_, i) => { const t = r3(i * dur); if (!ts.some(x => Math.abs(x - t) < 1e-6)) ts.push(t); });
         ts.sort((a, b) => a - b).forEach((t, j) => {
             const m = raizDe(ac[Math.min(ac.length - 1, Math.floor(t / dur + 1e-9))]);
-            if (m !== null) out.push({ t, d: r3((ts[j + 1] ?? n) - t), m });
+            const hasta = ts[j + 1] ?? n, g = largo.get(t);
+            if (m !== null) out.push({ t, d: r3(g ? Math.min(g, hasta - t) : hasta - t), m });
         });
         return out;
     }

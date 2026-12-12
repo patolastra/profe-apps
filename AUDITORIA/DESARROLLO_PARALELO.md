@@ -12148,3 +12148,16 @@ a HV/HW.*
   sigue en 83; soltar → 85. La copia va en lo que se guarda.
 - **Pendiente visto:** las vistas de estudiantes (Piano `p/?r=`) leen de la Ficha en vivo dónde cae cada pulso de la
   grabación (no las secciones); solo importa si se vuelve a marcar el tempo. No se tocó.
+
+### ML. 🎼 Arreglo: la guitarra en "Notas del acorde" respeta el largo de cada golpe — HECHO (2026-12-12)
+- **Necesidad (PO):** Go Away, último compás de la Parte C (c. 74): la Armonía y el bajo tocan una negra y la guitarra
+  (Notas del acorde) una redonda.
+- **Causa:** con ritmo (Armonía o 🥁 Propio), `notasAcordeCompas` hacía durar cada nota hasta el golpe siguiente o el
+  final del compás, sin mirar el largo del golpe; el bajo (`notasBajoRitmo`) sí lo respeta.
+- **Decisión del PO:** corregir: cada nota dura lo que dice su golpe (sin pasar del siguiente). Un acorde que cambia
+  sin golpe sigue sonando hasta el golpe siguiente, como en el bajo.
+- **Lugares:** guitarra y ukelele en Notas del acorde (vista previa del Editor de arreglos y lo que lee el Lector).
+- **Hecho:** `notasAcordeCompas` toma el largo de cada golpe de la cuadrícula y lo corta en el golpe siguiente.
+- **Prueba:** local, Go Away, sin guardar: c. 74 de la guitarra pasa de redonda a negra, igual que el bajo y la
+  Armonía; c. 57–73 siguen en negras, Coro final en corcheas y Coda en blancas (2/4) y redonda, sin cambios. El Lector
+  ya usaba ese largo.
