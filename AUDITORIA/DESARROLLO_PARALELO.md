@@ -12460,3 +12460,14 @@ a HV/HW.*
 - **Alcance:** `MELODIA/index.html`: la franja de números (y 🧩 partes) queda fija arriba; la vista sigue a la nota elegida solo
   cuando esta cambia (flechas, escribir notas), no al elegir un compás.
 - **Lugares:** Editor de Melodías solo y en el Editor musical, sobre la canción o sin ella.
+
+### NK. Melodía: seleccionar notas y arrastrarlas para mover o copiar, y deshacer — HECHO (2026-12-12)
+- **Necesidad (PO, con "un x100to"):** la melodía es una célula de 2 compases que se repite (y baja un grado): tuvo que tapear y
+  corregir 82 notas. Prefiere seleccionar y arrastrar antes que un botón "Repetir".
+- **Alcance:** `MELODIA/index.html`: recuadro sobre un espacio = elegir notas (Ctrl + clic suma o saca; Shift + clic, hasta ahí);
+  arrastrar = mover (↔ tiempo, ↕ grado); con Ctrl = copiar, calzando en el pulso (Alt: figura más corta) y reemplazando el tramo;
+  la vista avanza sola en los bordes. Con notas elegidas: ↑ ↓ grado, Shift + ↑ ↓ octava, Alt + ← → tiempo, Supr, Ctrl + C / V.
+  Ctrl + Z / Y y botón ↶ deshacen cualquier cambio. Una nota suelta se arrastra como siempre.
+- **Lugares:** Editor de Melodías solo y en el Editor musical, en todos los pasos, sobre la canción o sin ella.
+- **Prueba:** local, sin guardar: "un x100to" rearmada desde las 10 notas de la célula con tres copias (2 compases; 4 compases un
+  grado abajo; 8 compases) = la del PO salvo el remate. Deshacer y rehacer, nota suelta, doble clic y clic en un compás, bien.

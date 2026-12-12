@@ -168,6 +168,14 @@
     .nota.silencio { background: transparent; border: 2px dashed #64748b; color: var(--tenue); }
     .nota.cur { border-color: var(--cursor); box-shadow: 0 0 0 2px rgba(245,158,11,.35); }
     .nota.suena { background: #f97316; color: #fff; border-color: #fdba74; box-shadow: 0 0 10px rgba(249,115,22,.7); z-index: 1; }
+    /* Selección y arrastre (NK) */
+    #lienzo { user-select: none; }
+    .nota.elegida { background: #a21caf; border-color: #f0abfc; }
+    .nota.fantasma { background: rgba(192,38,211,.75); border-color: #f5d0fe; pointer-events: none; z-index: 3; }
+    #lienzo.moviendo .nota.elegida { opacity: .3; }
+    #sel-caja { position: absolute; border: 1px solid #f0abfc; background: rgba(217,70,239,.15); pointer-events: none; z-index: 3; }
+    #b-deshacer { flex: 0 0 auto; height: 34px; width: 38px; border-radius: 8px; border: 1px solid #475569; background: #334155; color: var(--texto); cursor: pointer; font-size: 17px; }
+    #b-deshacer:disabled { opacity: .4; cursor: default; }
     .nota.vivo { background: var(--rec); }
     #mensaje { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none;
         font-size: 22px; color: var(--tenue); text-align: center; padding: 20px; }
@@ -217,6 +225,7 @@
     </div>
     <button id="b-escuchar" disabled>▶ Escuchar</button>
     <div class="sep"></div>
+    <button id="b-deshacer" title="Deshacer (Ctrl + Z) · rehacer: Ctrl + Y" disabled>↶</button>
     <button id="b-limpiar" disabled>Limpiar</button>
     <div id="estado"></div>
     <button id="b-guardar" disabled>Guardar</button>
@@ -938,7 +947,7 @@ function pintarBloques() {
     M.notas.forEach((n, i) => {
         const y = n.g > 0 ? yFila(n.o * 7 + n.g - 1) : yRitmo;
         const cls = n.g === null ? ' sin' : n.g === 0 ? ' silencio' : '';
-        h += `<div class="nota${cls}${i === cursor && !rec ? ' cur' : ''}" data-i="${i}" style="left:${X(n.t) + 1}px;width:${Math.max(6, n.d * PX - 2)}px;top:${y + 1}px;height:${ALTO - 2}px">${paso === 4 && instDig && n.g > 0 ? `<span class="dedo">${n.dig?.[instDig] || '·'}</span>` : ''}<span class="lbl">${etiquetaNota(n)}</span><span class="borde"></span></div>`;
+        h += `<div class="nota${cls}${i === cursor && !rec ? ' cur' : ''}${selN.has(n) ? ' elegida' : ''}" data-i="${i}" style="left:${X(n.t) + 1}px;width:${Math.max(6, n.d * PX - 2)}px;top:${y + 1}px;height:${ALTO - 2}px">${paso === 4 && instDig && n.g > 0 ? `<span class="dedo">${n.dig?.[instDig] || '·'}</span>` : ''}<span class="lbl">${etiquetaNota(n)}</span><span class="borde"></span></div>`;
     });
     h += '<div id="vivo"></div><div id="linea"></div>';
     lienzo.innerHTML = h;
@@ -1142,8 +1151,9 @@ function pintarBotones() {
     be.textContent = repro ? '■ Detener' : '▶ Escuchar';
     be.classList.toggle('on', !!repro);
     be.disabled = !!rec || (!M.notas.length && !conGrabacion());
-    document.getElementById('ayuda').innerHTML = (conGrabacion() ? '<b>Onda</b>: clic = ir ahí · arrastrar = repetir esos compases · ' : '') + AYUDA[paso];
+    document.getElementById('ayuda').innerHTML = (conGrabacion() ? '<b>Onda</b>: clic = ir ahí · arrastrar = repetir esos compases · ' : '') + '<b>Recuadro</b> = elegir notas; arrastrarlas = mover, con <b>Ctrl</b> = copiar · <b>Ctrl+Z</b> deshacer · ' + AYUDA[paso];
     const cambios = hayCambios();
+    document.getElementById('b-deshacer').disabled = !!rec || !hist.antes.length;
     document.getElementById('b-limpiar').disabled = !!rec || !M.notas.length;
     document.getElementById('b-guardar').disabled = !cambios || !M.notas.length || guardando;
     document.getElementById('estado').textContent = guardando ? 'Guardando…' : !assetId && !M.notas.length ? '' : cambios ? 'Sin guardar' : 'Guardado ✓';
@@ -1161,7 +1171,7 @@ document.getElementById('largo').addEventListener('change', e => {
     M.largo = v > compasesNotas() ? v : null;
     e.target.blur(); huboCambio(); pintarTodo();
 });
-function pintarTodo() {
+function pintarTodo({ ver = true } = {}) {
     pintarLargo();
     pintarDif();
     pintarInicio();
@@ -1170,7 +1180,171 @@ function pintarTodo() {
     pintarPartitura();
     pintarSobre();
     pintarBotones();
-    verCursor();
+    if (ver) verCursor();
+}
+
+// ══ Seleccionar y arrastrar (deuda NK) ═════════════════════════════════════════════════════
+// Recuadro sobre un espacio vacío: elige notas (Ctrl + clic suma o saca una · Shift + clic, hasta ahí). Arrastrar una
+// elegida mueve el grupo —a los lados en el tiempo, arriba y abajo por grado— y con Ctrl lo copia (calza en el pulso;
+// con Alt, en la figura más corta). Lo que había debajo se reemplaza. Ctrl + C / V y Ctrl + Z / Y.
+let selN = new Set();          // las notas elegidas (objetos de M.notas)
+let grupo = null;              // arrastre en curso: { tipo: 'recuadro' | 'grupo', … }
+const elegidas = () => M.notas.filter(n => selN.has(n));
+const filaDe = n => n.o * 7 + n.g - 1;
+function moverGrado(n, d) {
+    if (!(n.g > 0) || !d) return;
+    const f = filaDe(n) + d; n.g = ((f % 7) + 7) % 7 + 1; n.o = Math.floor(f / 7);
+}
+// Pone las notas `src` corridas dt ticks y dg grados; `mover` las saca de donde estaban
+function ponerGrupo(src, dt, dg, mover) {
+    if (!src.length) return;
+    const tope = -pre() * tpc(), min = Math.min(...src.map(n => n.t));
+    if (min + dt < tope) dt = tope - min;
+    const nuevas = src.map(n => { const x = { ...n, t: n.t + dt, ...(n.dig ? { dig: { ...n.dig } } : {}) }; if (dg) { moverGrado(x, dg); if (!mover) delete x.dig; } return x; });
+    const a = Math.min(...nuevas.map(n => n.t)), b = Math.max(...nuevas.map(n => n.t + n.d));
+    // Al copiar se reemplaza todo el tramo; al mover, solo lo que queda debajo de cada nota
+    const pisa = mover ? n => nuevas.some(x => n.t >= x.t && n.t < x.t + x.d) : n => n.t >= a && n.t < b;
+    const resto = (mover ? M.notas.filter(n => !src.includes(n)) : M.notas).filter(n => !pisa(n));
+    for (const n of resto) for (const x of nuevas) if (n.t < x.t && n.t + n.d > x.t) n.d = x.t - n.t;
+    M.notas = [...resto, ...nuevas]; ordenar();
+    selN = new Set(nuevas); cursor = M.notas.indexOf(nuevas[0]); compasSel = null; puntero = null;
+    ajustarInicio(); huboCambio(); pintarTodo();
+}
+function borrarElegidas() {
+    M.notas = M.notas.filter(n => !selN.has(n)); selN.clear();
+    cursor = Math.max(0, Math.min(cursor, M.notas.length - 1)); huboCambio(); pintarTodo();
+}
+let copiadas = null;           // notas con el tiempo desde el comienzo de su compás
+function copiar() {
+    const L = elegidas(); if (!L.length) return;
+    const base = Math.floor(L[0].t / tpc()) * tpc();
+    copiadas = L.map(n => ({ ...n, t: n.t - base }));
+    toast(`${L.length} nota${L.length > 1 ? 's copiadas' : ' copiada'}`);
+}
+function pegar() {             // en el compás elegido; si no, en el compás que sigue a lo elegido
+    if (!copiadas) return;
+    const L = elegidas(), T = tpc();
+    const c = compasSel !== null ? compasSel : L.length ? Math.ceil(Math.max(...L.map(n => n.t + n.d)) / T) : null;
+    if (c === null) { toast('Elige el compás donde pegar'); return; }
+    ponerGrupo(copiadas, c * T, 0, false);
+}
+// ── Deshacer ──
+const hist = { actual: null, antes: [], despues: [] };
+function anotarHist() {
+    const c = contenidoActual();
+    if (hist.actual === null || c === hist.actual) return;
+    hist.antes.push(hist.actual); if (hist.antes.length > 200) hist.antes.shift();
+    hist.actual = c; hist.despues = [];
+}
+function deshacer(rehacer = false) {
+    if (rec || grupo || arrastre) return;
+    const de = rehacer ? hist.despues : hist.antes, a = rehacer ? hist.antes : hist.despues;
+    if (!de.length) return;
+    a.push(hist.actual); hist.actual = de.pop();
+    cargarContenido(hist.actual); aplicarControles();
+    selN.clear(); compasSel = null; cursor = Math.max(0, Math.min(cursor, M.notas.length - 1));
+    if (!M.notas.length && paso >= 3) paso = 1;
+    huboCambio(); pintarTodo();
+}
+document.getElementById('b-deshacer').onclick = e => { e.target.blur(); deshacer(); };
+// ── Ratón ──
+{
+    const lz = document.getElementById('lienzo'), bl = document.getElementById('bloques');
+    const en = e => { const r = lz.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+    let ultimo = null, raf = null;
+    const caja = () => { let c = document.getElementById('sel-caja'); if (!c) { c = document.createElement('div'); c.id = 'sel-caja'; lz.appendChild(c); } return c; };
+    function seguir() {
+        const g = grupo; if (!g || !ultimo) return;
+        const p = en(ultimo);
+        if (!g.movio) { if (Math.abs(p.x - g.x) < 5 && Math.abs(p.y - g.y) < 5) return; g.movio = true; }
+        if (g.tipo === 'recuadro') {
+            const x0 = Math.min(g.x, p.x), x1 = Math.max(g.x, p.x), y0 = Math.min(g.y, p.y), y1 = Math.max(g.y, p.y);
+            Object.assign(caja().style, { left: x0 + 'px', top: y0 + 'px', width: (x1 - x0) + 'px', height: (y1 - y0) + 'px' });
+            selN = new Set(g.antes);
+            lz.querySelectorAll('.nota[data-i]').forEach(el => {
+                const n = M.notas[+el.dataset.i], l = el.offsetLeft, t = el.offsetTop;
+                if (l < x1 && l + el.offsetWidth > x0 && t < y1 && t + el.offsetHeight > y0) selN.add(n);
+                el.classList.toggle('elegida', selN.has(n));
+            });
+            return;
+        }
+        g.copia = ultimo.ctrlKey || ultimo.metaKey;
+        const q = g.copia && !ultimo.altKey ? 4 * M.pulso : M.fig, dx = p.x - g.x, dy = p.y - g.y;
+        g.dt = Math.max(-pre() * tpc() - Math.min(...g.src.map(n => n.t)), Math.round(dx / PX / q) * q);
+        const dg = g.src.some(n => n.g > 0) ? -Math.round(dy / ALTO) : 0;
+        if (dg !== g.dg && g.nota.g > 0) { const n = { ...g.nota }; moverGrado(n, dg); sonarNota(n); }
+        g.dg = dg;
+        const yr = +lz.dataset.yritmo;
+        let cont = document.getElementById('fantasmas');
+        if (!cont) { cont = document.createElement('div'); cont.id = 'fantasmas'; lz.appendChild(cont); }
+        cont.innerHTML = g.src.map(n => {
+            const x = { ...n }; moverGrado(x, dg);
+            const y = x.g > 0 ? TOPE + (filasVista.hi - filaDe(x)) * ALTO : yr;
+            return `<div class="nota fantasma" style="left:${X(n.t + g.dt) + 1}px;width:${Math.max(6, n.d * PX - 2)}px;top:${y + 1}px;height:${ALTO - 2}px"><span class="lbl">${etiquetaNota(x)}</span></div>`;
+        }).join('');
+        lz.classList.toggle('moviendo', !g.copia);
+    }
+    // Cerca de un borde, la vista avanza sola
+    function cuadro() {
+        if (!grupo) return;
+        if (ultimo && grupo.movio) {
+            const r = bl.getBoundingClientRect(), v = (p, a, b) => p < a + 40 ? Math.max(-22, (p - a - 40) / 2) : p > b - 40 ? Math.min(22, (p - b + 40) / 2) : 0;
+            const x = v(ultimo.clientX, r.left, r.right), y = v(ultimo.clientY, r.top, r.bottom) / 3;
+            if (x || y) { bl.scrollLeft += x; bl.scrollTop += y; seguir(); }
+        }
+        raf = requestAnimationFrame(cuadro);
+    }
+    function terminar(cancelar) {
+        const g = grupo; if (!g) return; grupo = null; cancelAnimationFrame(raf);
+        document.getElementById('sel-caja')?.remove(); document.getElementById('fantasmas')?.remove(); lz.classList.remove('moviendo');
+        if (cancelar) { if (g.tipo === 'recuadro') selN = new Set(g.antes); pintarBloques(); return; }
+        if (!g.movio) {
+            if (g.tipo !== 'grupo') return;          // un clic en un espacio: lo atiende el clic de siempre
+            const n = g.nota;
+            if (g.ctrl) { if (selN.has(n)) selN.delete(n); else selN.add(n); } else { selN.clear(); sonarNota(n); }
+            cursor = M.notas.indexOf(n); compasSel = selN.size > 1 ? null : Math.floor(n.t / tpc());
+            pintarTodo(); return;
+        }
+        sinClic = performance.now();
+        if (g.tipo === 'recuadro') { if (selN.size) { compasSel = null; cursor = M.notas.indexOf(elegidas()[0]); cursorVisto = null; } pintarTodo({ ver: false }); return; }
+        if (g.dt || g.dg) ponerGrupo(g.src, g.dt, g.dg, !g.copia); else pintarBloques();
+    }
+    window.empezarGrupo = (e, el) => {           // desde el pointerdown del lienzo; true = lo atiende esto
+        const ctrl = e.ctrlKey || e.metaKey, n = el ? M.notas[+el.dataset.i] : null, p = en(e);
+        if (n && e.shiftKey) {                    // hasta aquí
+            const a = M.notas.indexOf(elegidas()[0] || M.notas[cursor]), b = M.notas.indexOf(n);
+            selN = new Set(M.notas.slice(Math.min(a, b), Math.max(a, b) + 1)); compasSel = null; pintarTodo({ ver: false }); return true;
+        }
+        if (n && !ctrl && !(selN.has(n) && selN.size > 1)) { selN.clear(); return false; }      // una nota suelta: como siempre
+        grupo = n ? { tipo: 'grupo', nota: n, ctrl, src: selN.has(n) ? elegidas() : [n], dt: 0, dg: 0, ...p } : { tipo: 'recuadro', antes: ctrl || e.shiftKey ? new Set(selN) : new Set(), ...p };
+        ultimo = e; raf = requestAnimationFrame(cuadro);
+        return true;
+    };
+    document.addEventListener('pointermove', e => { if (grupo) { ultimo = e; seguir(); } });
+    document.addEventListener('pointerup', e => { if (grupo) { ultimo = e; seguir(); terminar(false); } });
+    document.addEventListener('pointercancel', () => terminar(true));
+    window.cancelarGrupo = () => terminar(true);
+}
+let sinClic = 0;               // hora del último arrastre: su "click" no cuenta
+// Teclas con notas elegidas; true = atendida
+function teclaGrupo(e) {
+    const k = e.key, L = k.toLowerCase();
+    if (grupo) { if (k === 'Escape') cancelarGrupo(); return true; }
+    if (e.ctrlKey || e.metaKey) {
+        if (L === 'z') { e.preventDefault(); deshacer(e.shiftKey); return true; }
+        if (L === 'y') { e.preventDefault(); deshacer(true); return true; }
+        if (L === 'a') { e.preventDefault(); selN = new Set(M.notas); compasSel = null; pintarTodo({ ver: false }); return true; }
+        if (L === 'c') { if (selN.size) { e.preventDefault(); copiar(); } return true; }
+        if (L === 'v') { if (copiadas) { e.preventDefault(); pegar(); } return true; }
+        return false;
+    }
+    if (!elegidas().length) return false;
+    if (k === 'Escape') { selN.clear(); pintarTodo({ ver: false }); return true; }
+    if (k === 'Delete' || k === 'Backspace') { e.preventDefault(); borrarElegidas(); return true; }
+    if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); ponerGrupo(elegidas(), 0, (k === 'ArrowUp' ? 1 : -1) * (e.shiftKey ? 7 : 1), true); sonarNota(M.notas[cursor]); return true; }
+    if ((k === 'ArrowLeft' || k === 'ArrowRight') && e.altKey) { e.preventDefault(); ponerGrupo(elegidas(), (k === 'ArrowLeft' ? -1 : 1) * M.fig, 0, true); return true; }
+    if (k === 'ArrowLeft' || k === 'ArrowRight' || /^[0-7]$/.test(k)) selN.clear();      // se sigue de a una nota
+    return false;
 }
 
 // ══ Edición ═════════════════════════════════════════════════════════════════════════════
@@ -1507,7 +1681,9 @@ document.getElementById('partitura').addEventListener('wheel', e => {
 let arrastre = null;
 document.getElementById('lienzo').addEventListener('pointerdown', e => {
     const el = e.target.closest('.nota[data-i]');
-    if (rec || !el || e.button !== 0) return;
+    if (rec || e.button !== 0 || e.target.closest('.cab')) return;
+    if (empezarGrupo(e, el)) { if (el) e.preventDefault(); return; }      // NK
+    if (!el) return;
     e.preventDefault();
     const i = +el.dataset.i, n = M.notas[i];
     arrastre = { i, el, x0: e.clientX, y0: e.clientY, t0: n.t, fin0: n.t + n.d, modo: e.clientX > el.getBoundingClientRect().right - 11 ? 'fin' : null, movio: false };
@@ -1548,7 +1724,8 @@ document.getElementById('lienzo').addEventListener('pointerup', () => {
     pintarTodo();
 });
 document.getElementById('lienzo').addEventListener('click', e => {
-    if (rec || e.target.closest('.nota[data-i]')) { clicPrevio = null; return; }
+    if (rec || performance.now() - sinClic < 60 || e.target.closest('.nota[data-i]')) { clicPrevio = null; return; }
+    if (!e.ctrlKey && !e.shiftKey) selN.clear();
     if (e.target.closest('.parte, .parte-mas')) { clicPrevio = null; return abrirParte(+e.target.closest('.compas').dataset.c + 1, e.target); }
     if (esDobleClic(e)) return agregarEnHueco(e);
     const c = e.target.closest('.compas');
@@ -1587,6 +1764,7 @@ document.addEventListener('keydown', e => {
     const enCampo = e.target.closest?.('input, select, textarea');
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); guardar(); return; }
     if (enCampo) { if (e.key === 'Escape' || e.key === 'Enter') e.target.blur(); return; }
+    if (!rec && teclaGrupo(e)) return;      // NK
     if (e.ctrlKey || e.metaKey) return;
     if (rec) {
         if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) tapAbajo(); }
@@ -1644,6 +1822,7 @@ let etiquetaBase = '';
 const hayCambios = () => contenidoActual() !== contenidoBase || document.getElementById('etiqueta').value.trim() !== etiquetaBase;
 const claveBorrador = () => 'melodia_borrador:' + (assetId || (VARIANTE ? 'variante:' + VARIANTE : 'nueva:' + cancionId));
 function huboCambio() {
+    anotarHist();          // NK: deshacer
     try {
         if (hayCambios()) localStorage.setItem(claveBorrador(), JSON.stringify({ base: contenidoBase, contenido: contenidoActual(), etiqueta: document.getElementById('etiqueta').value }));
         else localStorage.removeItem(claveBorrador());
@@ -1905,6 +2084,7 @@ async function iniciar() {
     document.title = `${cancionNombre || 'Melodía'} · Editor de Melodías`;
     aplicarControles();
     if (M.notas.length && M.notas.every(n => n.g !== null)) paso = 3;
+    hist.actual = contenidoActual();
     pintarTodo(); prepararOnda();
 }
 iniciar();
