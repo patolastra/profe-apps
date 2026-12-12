@@ -12419,7 +12419,7 @@ a HV/HW.*
   programadas tras 60 días sin movimiento en el repo.
 - **Prueba (en línea):** WhatsApp lee "Go Away (feat. Best Coast) · Bajo"; una paginita dejada fuera a propósito la creó y publicó la tarea sola.
 
-### NG. WhatsApp muestra el detalle también en canciones y tablaturas — EN PRUEBA (2026-12-12)
+### NG. WhatsApp muestra el detalle también en canciones y tablaturas — HECHO, por confirmar en WhatsApp (2026-12-12)
 - **Necesidad (PO):** lo mismo de NF para la canción (letra y audio) y las tablaturas, completas o por sección.
 - **Alcance:** `a/<id de la canción>-cancion/` ("Go Away"; la ✂ versión va en `?v=`, sin nombrarla), `a/<id>-tab/`
   ("Canción · Guitarra", abajo "Tablatura · detalle") y `a/<id>-tab-<sección>/` ("Canción · Guitarra · Parte 1"). Pieza
