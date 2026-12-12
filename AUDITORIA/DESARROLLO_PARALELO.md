@@ -12137,3 +12137,14 @@ a HV/HW.*
   soltar → "Db / Gb / Db" con sus ritmos; fijar y vaciar los ritmos de la Armonía (simulado) → el bajo no cambia.
 - **Pendiente visto:** con el arreglo fijado, el editor igual lee la Ficha en vivo (dónde empieza cada sección); no
   se tocó.
+
+### MK. 🎼 Arreglo: 📌 Fijar congela también la Ficha — HECHO (2026-12-12)
+- **Necesidad (PO):** visto en MJ: un arreglo fijado igual tomaba en vivo de la Ficha dónde empieza cada sección.
+- **Decisión del PO:** congelarla también.
+- **Hecho:** al fijar, el arreglo guarda una copia de la Ficha (`A.fichaFija` = `TempoMapa…datos()`: pulsos, cifras,
+  secciones, tonalidad, adaptaciones) y, mientras esté fijado, el editor trabaja con ella (`aplicarFicha`); los avisos
+  "la Ficha cambió" no se muestran. Al soltarlo se borra la copia y toma la Ficha de ahora.
+- **Prueba:** local, Go Away, sin guardar: fijado con la Coda en el c. 83; Ficha cambiada (simulado) a 85 → el arreglo
+  sigue en 83; soltar → 85. La copia va en lo que se guarda.
+- **Pendiente visto:** las vistas de estudiantes (Piano `p/?r=`) leen de la Ficha en vivo dónde cae cada pulso de la
+  grabación (no las secciones); solo importa si se vuelve a marcar el tempo. No se tocó.

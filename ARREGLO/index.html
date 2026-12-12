@@ -1525,15 +1525,23 @@ $('b-traer-sec').onclick = () => {
     completarVoicings(); pintarTodo();
     toast(nuevas.length ? `Secuencias nuevas: ${nuevas.join(', ')}` : 'Todas las secciones incluidas ya tienen su secuencia');
 };
+// MK: la Ficha viva; un arreglo 📌 fijado trabaja con la copia que guardó al fijarse (A.fichaFija)
+let fichaViva = null;
 async function cargarTempo() {
-    [mapaTempo, fichaCancion] = await Promise.all([TempoMapa.cargar(publica(''), cancionId), TempoMapa.cargarFicha(publica(''), cancionId)]);
+    fichaViva = await TempoMapa.cargarFicha(publica(''), cancionId);
     tempoV = Date.now();
+    aplicarFicha();
+}
+function aplicarFicha() {
+    const f = A.fijo && A.fichaFija ? TempoMapa.crear(A.fichaFija) : fichaViva;
+    fichaCancion = f;
+    mapaTempo = f && f.pulsos.length >= 2 ? f : null;
 }
 try {
     new BroadcastChannel('profe-tempo').onmessage = async e => {
         if (e.data?.tipo !== 'tempo-guardado' || e.data.cancion !== cancionId) return;
         await cargarTempo(); pintarSecciones(); pintarOrden(); pintarAudio(); cambio();
-        toast('Se puso al día la Ficha de la canción');
+        if (!A.fijo) toast('Se puso al día la Ficha de la canción');
     };
 } catch (_) {}
 
@@ -1825,9 +1833,14 @@ function pintarFijo() {
 }
 $('b-fijo').onclick = async e => {
     e.target.blur();
-    if (A.fijo) { delete A.fijo; if (A.armonia) delete A.armonia.ritmosFijos; }
-    else { A.fijo = true; if (A.armonia?.origen) A.armonia.ritmosFijos = fotoRitmosArmonia(); }   // MJ: también los ritmos de la Armonía
-    ritArmCache.clear();
+    if (A.fijo) { delete A.fijo; delete A.fichaFija; if (A.armonia) delete A.armonia.ritmosFijos; }
+    else {
+        A.fijo = true;
+        if (A.armonia?.origen) A.armonia.ritmosFijos = fotoRitmosArmonia();   // MJ: también los ritmos de la Armonía
+        if (fichaViva) A.fichaFija = fichaViva.datos();   // MK: y la Ficha (secciones, tempo, cifras, adaptaciones)
+    }
+    ritArmCache.clear(); aplicarFicha();
+    if (!A.fijo) { pintarTodo(); pintarCuerdas(); pintarMapa(); }
     pintarFijo();
     if (!A.fijo) { const c = await sincronizarCopias(); if (c.length) { toast('Se trajeron los cambios ' + c.join(' y ')); pintarTodo(); return; } }
     cambio();
@@ -1842,7 +1855,7 @@ if (window.AlDia && !REHACER) {
         if (msg.tipo === 'tempo' && msg.cancion === cancionId) {
             if (msg.aqui || Date.now() - tempoV < 8000) return;     // en este equipo ya lo trae el canal profe-tempo
             clearTimeout(alDiaT);
-            alDiaT = setTimeout(async () => { await cargarTempo(); pintarTodo(); toast('La Ficha de la canción cambió: el arreglo ya la sigue'); }, 600);
+            alDiaT = setTimeout(async () => { await cargarTempo(); pintarTodo(); if (!A.fijo) toast('La Ficha de la canción cambió: el arreglo ya la sigue'); }, 600);
             return;
         }
         if (msg.tipo === 'armonia' && msg.cancion === cancionId && A.armonia?.origen !== msg.id) { leerArmonias(); return; }   // JT
@@ -3170,7 +3183,9 @@ $('inst').addEventListener('click', e => { const b = e.target.closest('[data-ins
 function cargarContenido(txt) {
     const j = JSON.parse(txt);
     ponerCifraA(j.cifra || (j.pulso === 2 ? '2/2' : `${j.compas || 4}/4`), false);   // lo antiguo: compas (x/4) o pulso 2
+    if (!j.fijo) { delete A.fijo; delete A.fichaFija; }
     Object.assign(A, j, { audio: { original: 'C', desde: 1, ...(j.audio || {}) }, octavas: { acordes: 4, bajo: 2, ...(j.octavas || {}) } });
+    aplicarFicha();   // MK
 }
 async function iniciar() {
     if (!assetId && !cancionId) { $('sin').style.display = 'flex'; return; }
