@@ -101,27 +101,30 @@ function pintarPestanas() {
     document.querySelectorAll('.pest').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
     Object.entries(marcos).forEach(([t, f]) => f.classList.toggle('on', t === tab));
 }
-function srcDe(t, asset) {
+function srcDe(t, asset, inst) {
     // La versión del Workspace (wsv) pasa a los editores de adentro: así no se abre una copia vieja guardada en el equipo
     const wsv = new URLSearchParams(location.search).get('wsv');
-    return `${EDITORES[t].src}?${new URLSearchParams({ ...(asset ? { asset } : { cancion: cancionId }), ...(wsv ? { wsv } : {}) })}`;
+    return `${EDITORES[t].src}?${new URLSearchParams({ ...(asset ? { asset } : { cancion: cancionId }), ...(wsv ? { wsv } : {}), ...(t === 'arreglo' && inst ? { inst } : {}) })}`;
 }
 // Muestra una pestaña; si se pide un recurso distinto del que tiene abierto, lo guarda antes y lo cambia
-async function ir(t, asset) {
+// inst (NE): en el Arreglo, el instrumento que se muestra (o 'mapa')
+async function ir(t, asset, inst) {
     tab = t;
     if (!marcos[t]) {
         const f = document.createElement('iframe');
         f.title = t === 'melodia' ? 'Editor de Melodías' : t === 'armonia' ? 'Armonía' : 'Editor de Arreglos';
         f.allow = 'autoplay; fullscreen';
         pedido[t] = asset === undefined ? recursos[t][0]?.id || null : asset;
-        f.src = srcDe(t, pedido[t]);
+        f.src = srcDe(t, pedido[t], inst);
         f.addEventListener('load', () => { if (t === tab) pintarRecursos(); });
         $('cuerpo').appendChild(f);
         marcos[t] = f;
     } else if (asset !== undefined && asset !== assetDe(t)) {
         await guardarEditor(t);
         pedido[t] = asset;
-        marcos[t].src = srcDe(t, asset);
+        marcos[t].src = srcDe(t, asset, inst);
+    } else if (t === 'arreglo' && inst) {
+        try { marcos[t].contentWindow.postMessage({ tipo: 'editor-inst', inst }, '*'); } catch (_) {}
     }
     pintarPestanas(); pintarRecursos();
     try { marcos[t].contentWindow.postMessage({ tipo: 'editor-visible' }, '*'); } catch (_) {}   // LW: el editor relee sus listas
@@ -167,7 +170,7 @@ window.addEventListener('message', async e => {
         window.parent.postMessage({ tipo: 'ws-guardado', reqId: m.reqId, ok: oks.every(Boolean) }, '*');
     } else if (m.tipo === 'ws-ir') {          // la Biblioteca pide otra pestaña o recurso de esta misma canción
         await cargarRecursos();
-        ir(EDITORES[m.tab] ? m.tab : tab, m.asset === undefined ? undefined : (m.asset || null));
+        ir(EDITORES[m.tab] ? m.tab : tab, m.asset === undefined ? undefined : (m.asset || null), m.inst);
     }
 });
 
@@ -219,7 +222,7 @@ async function elegirCancion() {
     document.title = `${cancionNombre || 'Canción'} · Editor musical`;
     await cargarRecursos();
     // Pestaña pedida: con el recurso pedido o el primero que tenga; sin recursos, uno nuevo
-    await ir(tab, asset ? asset : recursos[tab][0]?.id || null);
+    await ir(tab, asset ? asset : recursos[tab][0]?.id || null, PARAMS.get('inst'));
 })();
 </script>
 <script>

@@ -12397,3 +12397,12 @@ a HV/HW.*
 - **Alcance:** PIANO: número de tamaño fijo según su bloque; el bloque se esconde entero detrás del teclado; la tecla se
   suelta 50 ms antes (eran 90, deuda NC; PO confirmó que la luz va con el sonido).
 - **Lugares:** los mismos de NC (es una sola página).
+
+### NE. Biblioteca: cada arreglo con el listado de sus instrumentos — SUBIDO, por confirmar en el Workspace (2026-12-12)
+- **Necesidad (PO):** en la ficha de la canción, la fila del arreglo tenía un ícono por instrumento que compartía (y el del
+  piano abría): no se entendía. Que se vea un listado de instrumentos, cada uno con editar, ver y compartir. Maqueta aprobada.
+- **Decisión (PO):** el estado (Publicado / Borrador) es del arreglo completo; sus instrumentos lo heredan.
+- **Alcance:** REPERTORIO: fila del arreglo (Ensayo, compartir letra y audio, editar = Mapa, ⋯ con clase y detalle,
+  descargar, eliminar; estado siempre a la vista) y debajo los instrumentos que lleva (misma regla del Mapa). Editar abre el
+  Editor musical en ese instrumento (`inst` en EDITOR y mensaje `editor-inst` a ARREGLO); Ver = como el estudiante.
+- **Lugares:** solo la ficha de la canción en la Biblioteca (el Plan tiene sus propios chips, IQ/JY).

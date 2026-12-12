@@ -65,7 +65,7 @@
 
 | Lugar | Cómo se abre |
 |---|---|
-| Biblioteca, ficha de la canción (grupo 🎹 Piano) | "+ Arreglo de piano" y "+ Agregar asset" → 🎹 Arreglo (`?cancion=`), ✏️ en cada arreglo (`?asset=`): pestaña cerrable del Workspace (guarda al cerrar) o ventana nueva · 🎹 abre el Piano como lo ve el estudiante · ✈ (solo publicados) con 📅 Disponible hasta |
+| Biblioteca, ficha de la canción (grupo 🎹 Piano) | "+ Arreglo de piano" y "+ Agregar asset" → 🎹 Arreglo (`?cancion=`), ✏️ en cada arreglo y en cada uno de sus instrumentos (`?asset=&inst=`, NE): pestaña cerrable del Workspace (guarda al cerrar) o ventana nueva · cada instrumento del arreglo: 👁 como lo ve el estudiante · ✈ (solo publicados) con 📅 Disponible hasta |
 | Editor de Arreglos, vista previa | el Piano dentro del editor (`PIANO/?vista=editor`, datos por mensaje) |
 | Piano del estudiante | enlace `p/?r=&n=`; lee `arreglo/<id>.json` (sin base de datos), con la grabación por `grabacion-tono.js` |
 | Entrenador, Plan, celular | aún no abren arreglos (el Entrenador los esconde de su desplegable) |
