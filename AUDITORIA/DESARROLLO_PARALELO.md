@@ -12193,3 +12193,21 @@ a HV/HW.*
   Como la precuenta cae en lo omitido, la grabación entra directo al c. 53.
 - **Ojo:** la vista del estudiante (`p/?r=`) se arregla al volver a guardar el arreglo; la reproducción del Piano,
   apenas se sube.
+
+### MO. 🎼 Arreglo · 🎹 Piano: con ritmo, dos manos, solo izquierda o solo derecha — HECHO (2026-12-12)
+- **Necesidad (PO):** al editar ritmos de las secciones de Go Away, el piano quedó a dos manos; quiere solo la mano
+  izquierda.
+- **Causa:** regla fija: con 🥁 ritmo (de la sección o de la 🎶 Armonía) la fila Acordes va con la mano derecha y la
+  fila Bajo con la izquierda; sin ritmo, el acorde sostenido va con la mano elegida en ④.
+- **Decisión del PO:** opción "Con ritmo: Dos manos / Solo izquierda / Solo derecha" (en ④, para todo el arreglo).
+- **Alcance:** solo una mano: los golpes de la fila Acordes tocan el acorde de esa mano (notas y dedos de ④); un golpe
+  que está solo en la fila Bajo toca la nota más grave de ese acorde, con la misma mano. Con melodía en la sección:
+  solo izquierda acompaña con la izquierda; solo derecha deja solo la melodía (la derecha está ocupada).
+- **Lugares:** vista previa del Editor de arreglos y Piano del estudiante (`p/?r=`, mismo archivo público).
+- **Hecho:** `A.manoRitmo` ('izq' | 'der'; sin la clave = dos manos, como antes) y selector "Con ritmo" en ④;
+  `acordeIzq` = notas y dedos de la izquierda de ④. Los dedos que muestra ④ para un acorde que va solo en secciones con
+  ritmo siguen la mano elegida.
+- **Prueba:** local, Go Away, sin guardar, Parte C con un ritmo simulado (Acordes en 1 y 3, Bajo en 1-2-3-4):
+  dos manos = Gb derecha (1 3 5) en 1 y 3 + Gb grave izquierda en los 4; solo izquierda = acorde izquierdo (5 3 1) en
+  1 y 3 + su nota grave (5) en 2 y 4; solo derecha = acorde derecho en 1 y 3 + su nota grave (1) en 2 y 4. Volver a
+  "Dos manos" deja el arreglo "Guardado".

@@ -303,7 +303,8 @@
         <div class="card p-piano">
             <h3>④ Acordes <small>mismas notas en toda la canción</small></h3>
             <div class="fila"><span>Sin ritmo, los acordes van con la</span><select id="mano-acordes"><option value="izq">Mano izquierda</option><option value="der">Mano derecha</option></select></div>
-            <div class="ayuda">Con la mano derecha suenan en la octava de los acordes. En las secciones con 🥁 ritmo, los acordes van siempre con la mano derecha y el bajo con la izquierda, en estas octavas:</div>
+            <div class="fila"><span>Con ritmo</span><select id="mano-ritmo" title="En las secciones con 🥁 ritmo (propio o de la 🎶 Armonía). Con una sola mano, esa mano toca su acorde en los golpes de Acordes y la nota más grave en los que son solo de Bajo"><option value="">Dos manos</option><option value="izq">Solo mano izquierda</option><option value="der">Solo mano derecha</option></select></div>
+            <div class="ayuda">Con ritmo y dos manos, los acordes van con la derecha y el bajo con la izquierda, en estas octavas:</div>
             <div class="fila"><span>Acordes (mano derecha)</span><select id="oct-acordes"></select><span>Bajo (mano izquierda)</span><select id="oct-bajo"></select></div>
             <div class="ayuda">Dedos: <b>1</b> pulgar · <b>2</b> índice · <b>3</b> medio · <b>4</b> anular · <b>5</b> meñique. Toca una tecla del acorde para cambiar su dedo (izquierda en azul, derecha en verde).</div>
             <div id="acordes"></div>
@@ -554,6 +555,8 @@ function acordeDer(nombre) {
     return { m, dedos };
 }
 // El bajo (mano izquierda): la nota del bajo del acorde (E/G# → Sol#) o su fundamental, en la octava del bajo
+// MO: el acorde de la mano izquierda (las notas y dedos de ④, en su octava)
+function acordeIzq(nombre) { const v = A.voicings[nombre]; return v ? { m: v.m, dedos: v.dedos || [] } : null; }
 function bajoDe(nombre) {
     const ac = acordePorNombre(nombre); if (!ac) return null;
     return 12 * (A.octavas.bajo + 1) + (ac.bajo ?? ac.pcs[0]);
@@ -608,7 +611,9 @@ function desplegar(tr = null) {   // tr (MC): { ac, mel, tonica } = semitonos de
             const dur = lens[ci] / (c.length || 1);
             if (r) {
                 // Con ritmo (FM): cada figura toma el acorde que suena en su momento; en secciones con melodía solo el bajo
-                c.forEach((nombre, i) => { const der = acordeDer(nombre); if (der) acordes.push({ t: (p + i * dur) * 4, d: dur * 4, nombre, ms: der.m }); });
+                // MO: con ritmo, dos manos (acordes derecha + bajo izquierda), solo izquierda o solo derecha
+                const mr = A.manoRitmo === 'izq' || A.manoRitmo === 'der' ? A.manoRitmo : null;
+                c.forEach((nombre, i) => { const ac = mr === 'izq' ? acordeIzq(nombre) : acordeDer(nombre); if (ac) acordes.push({ t: (p + i * dur) * 4, d: dur * 4, nombre, ms: ac.m }); });
                 // En un compás más corto suena solo el comienzo del compás del ritmo (HH)
                 const N = celdasCompas(r), cT = celdaT(r), k0 = (ci % r.compases) * N, finSec = finTramo(ci) * 4;
                 const Nc = Math.min(N, Math.round(lens[ci] * 4 / cT));
@@ -618,14 +623,33 @@ function desplegar(tr = null) {   // tr (MC): { ac, mel, tonica } = semitonos de
                     const nombre = c[Math.min(c.length - 1, Math.floor(off / 4 / dur))];
                     if (nombre && d > 0) fn(nombre, t, d);
                 });
-                if (!conMel) poner(r.acordes, (nombre, t, d) => {
-                    const der = acordeDer(nombre); if (!der) return;
-                    der.m.forEach((m, k) => notas.push({ t, d, m, nombre: nombreNota(m), mano: 'der', dig: { piano: der.dedos[k] } }));
-                });
-                if (r.bajo) poner(r.bajos, (nombre, t, d) => {
-                    const m = bajoDe(nombre); if (m === null) return;
-                    notas.push({ t, d, m, nombre: nombreNota(m), mano: 'izq', dig: { piano: 5 } });
-                });
+                if (mr) {
+                    // Una sola mano: su acorde en los golpes de Acordes; un golpe solo de Bajo, la nota más grave de ese acorde.
+                    // Con melodía, la derecha está ocupada: solo derecha deja la melodía sola
+                    if (!(conMel && mr === 'der')) {
+                        const deMano = nombre => mr === 'izq' ? acordeIzq(nombre) : acordeDer(nombre), en = new Set();
+                        poner(r.acordes, (nombre, t, d) => {
+                            const ac = deMano(nombre); if (!ac) return;
+                            en.add(Math.round(t * 1000));
+                            ac.m.forEach((m, k) => notas.push({ t, d, m, nombre: nombreNota(m), mano: mr, dig: ac.dedos[k] ? { piano: ac.dedos[k] } : {} }));
+                        });
+                        if (r.bajo) poner(r.bajos, (nombre, t, d) => {
+                            if (en.has(Math.round(t * 1000))) return;
+                            const ac = deMano(nombre); if (!ac) return;
+                            const k = ac.m.indexOf(Math.min(...ac.m));
+                            notas.push({ t, d, m: ac.m[k], nombre: nombreNota(ac.m[k]), mano: mr, dig: ac.dedos[k] ? { piano: ac.dedos[k] } : {} });
+                        });
+                    }
+                } else {
+                    if (!conMel) poner(r.acordes, (nombre, t, d) => {
+                        const der = acordeDer(nombre); if (!der) return;
+                        der.m.forEach((m, k) => notas.push({ t, d, m, nombre: nombreNota(m), mano: 'der', dig: { piano: der.dedos[k] } }));
+                    });
+                    if (r.bajo) poner(r.bajos, (nombre, t, d) => {
+                        const m = bajoDe(nombre); if (m === null) return;
+                        notas.push({ t, d, m, nombre: nombreNota(m), mano: 'izq', dig: { piano: 5 } });
+                    });
+                }
             } else c.forEach((nombre, i) => {
                 const v = A.voicings[nombre]; if (!v) return;
                 const t = (p + i * dur) * 4, d = dur * 4;
@@ -1130,7 +1154,7 @@ function manoDeAcorde(n) {
     const usadas = A.secciones.filter(s => ids.includes(s.id));
     const con = (lista) => lista.some(s => compasesDe(s).compases.some(c => c.includes(n)));
     if (con(usadas.filter(s => !s.ritmo))) return 'izq';
-    if (con(usadas.filter(s => s.ritmo))) return 'der';
+    if (con(usadas.filter(s => s.ritmo))) return A.manoRitmo === 'izq' ? 'izq' : 'der';   // MO
     return 'izq';
 }
 function pintarAcordes() {
@@ -1180,7 +1204,8 @@ const contenidoActual = () => {
 function canon(txt) {
     let o; try { o = JSON.parse(txt || '{}'); } catch (_) { return txt; }
     if (o.octavas && o.octavas.acordes === 4 && o.octavas.bajo === 2) delete o.octavas;
-    if (!o.manoAcordes || o.manoAcordes === 'izq') delete o.manoAcordes;   // lo de antes de elegir la mano abre sin "Sin guardar"
+    if (!o.manoAcordes || o.manoAcordes === 'izq') delete o.manoAcordes;
+    if (o.manoRitmo !== 'izq' && o.manoRitmo !== 'der') delete o.manoRitmo;   // MO: dos manos = lo de antes   // lo de antes de elegir la mano abre sin "Sin guardar"
     if (!o.cifra || o.cifra === o.compas + '/4') { delete o.cifra; if (!o.pulso || o.pulso === 1) delete o.pulso; }
     const orden = x => Array.isArray(x) ? x.map(orden) : x && typeof x === 'object'
         ? Object.fromEntries(Object.keys(x).sort().map(k => [k, orden(x[k])])) : x;
@@ -1471,7 +1496,9 @@ function pintarOctavas() {
     $('oct-bajo').innerHTML = [1, 2, 3].map(o => `<option value="${o}">Octava ${o} (desde Do${o})</option>`).join('');
     $('oct-acordes').value = A.octavas.acordes; $('oct-bajo').value = A.octavas.bajo;
     $('mano-acordes').value = A.manoAcordes === 'der' ? 'der' : 'izq';
+    $('mano-ritmo').value = A.manoRitmo === 'izq' || A.manoRitmo === 'der' ? A.manoRitmo : '';
 }
+$('mano-ritmo').onchange = e => { e.target.blur(); if (e.target.value) A.manoRitmo = e.target.value; else delete A.manoRitmo; pintarAcordes(); cambio(); };   // MO
 $('mano-acordes').onchange = e => { e.target.blur(); A.manoAcordes = e.target.value; pintarAcordes(); cambio(); };
 $('oct-acordes').onchange = e => { A.octavas.acordes = +e.target.value; pintarAcordes(); cambio(); };
 $('oct-bajo').onchange = e => { A.octavas.bajo = +e.target.value; cambio(); };
