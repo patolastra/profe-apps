@@ -12118,3 +12118,10 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: Coda del Arreglo "c. 83 · 5" (antes 4), el bajo suena también en el c. 87
   (con su ritmo propio, porque la Armonía no tiene ritmo en ese compás); la Armonía ya no avisa "la sección tiene 4".
 
+
+### MI. 🎼 Arreglo: la barra muestra solo los instrumentos del arreglo — HECHO (2026-12-12)
+- **Necesidad (PO):** la barra de instrumentos del Editor de arreglos muestra todos; es ruido, no todo arreglo tiene
+  parte para cada instrumento.
+- **Hecho:** la barra muestra Mapa y los instrumentos que el arreglo usa (las mismas filas del Mapa, `instUsados()`),
+  más el que está abierto; los demás se agregan con ＋ Instrumento del Mapa y entonces aparecen.
+- **Prueba:** local, Go Away, sin guardar: barra Mapa · Piano · Guitarra · Bajo; ＋ Ukelele en el Mapa → aparece Ukelele.

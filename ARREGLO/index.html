@@ -1203,6 +1203,7 @@ function cambio() {
     } catch (_) {}
     clearTimeout(previaT);
     previaT = setTimeout(enviarPrevia, 150);
+    pintarBarraInst();
     pintarMapa();
 }
 function enviarPrevia() {
@@ -2364,6 +2365,7 @@ function ponerInst(inst) {
     document.body.dataset.inst = inst;
     pintarTonoInst();
     document.querySelectorAll('#inst [data-inst]').forEach(b => b.classList.toggle('on', b.dataset.inst === inst));
+    pintarBarraInst();
     Object.entries(PREVIAS).forEach(([k, id]) => { if (k !== inst && id !== PREVIAS[inst]) try { $(id).contentWindow?.postMessage({ tipo: 'arreglo-detener' }, '*'); } catch (_) {} });
     if (esCuerda(inst)) {
         const f = $('previa-cuerdas');
@@ -3066,12 +3068,19 @@ async function repartir(insts, { melPiano = false } = {}) {
 // filas = los instrumentos que el arreglo usa. Clic en una fila o casilla → la pantalla de ese instrumento.
 const mapaAgregados = new Set();
 const MP_INST = () => ({ piano: '🎹 Piano', cajon: Iconos.cajon + ' Cajón', metal: Iconos.metal + ' Metalófono', ...CUERDAS });
+const instUsados = () => ({ piano: !!(A.secciones.length || A.orden.length), cajon: !!A.cajon, metal: !!A.metal, guitarra: !!A.cuerdas?.guitarra, ukelele: !!A.cuerdas?.ukelele, bajo: !!A.cuerdas?.bajo });
+// MI: la barra muestra solo los instrumentos que el arreglo usa (los demás se agregan desde el Mapa con ＋ Instrumento)
+function pintarBarraInst() {
+    let usa, agr; try { usa = instUsados(); agr = mapaAgregados; } catch (_) { return; }   // aún cargando la página
+    const act = document.body.dataset.inst;
+    document.querySelectorAll('#inst [data-inst]').forEach(b => { const k = b.dataset.inst; b.style.display = k === 'mapa' || k === act || usa[k] || agr.has(k) ? '' : 'none'; });
+}
 function pintarMapa() {
     const el = $('mapa'); if (!el || document.body.dataset.inst !== 'mapa') return;
     const ficha = modoFicha(), C = cortesArreglo(), partes = partesOpciones();
     const cols = ficha ? itemsEstructura().map((x, i) => { const q = compasesQueSuenan(x, C); return { x, i, L: q ? q.length : x.largo }; }).filter(c => c.L)
         : [{ x: null, i: -1 }];
-    const usa = { piano: !!(A.secciones.length || A.orden.length), cajon: !!A.cajon, metal: !!A.metal, guitarra: !!A.cuerdas?.guitarra, ukelele: !!A.cuerdas?.ukelele, bajo: !!A.cuerdas?.bajo };
+    const usa = instUsados();
     const filas = Object.keys(usa).filter(k => usa[k] || mapaAgregados.has(k));
     const faltan = Object.keys(usa).filter(k => !filas.includes(k));
     const sil = (t = '—', tit = '') => `<div class="mp-c mp-sil"${tit ? ` title="${esc(tit)}"` : ''}>${t}</div>`;
