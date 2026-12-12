@@ -12471,3 +12471,13 @@ a HV/HW.*
 - **Lugares:** Editor de Melodías solo y en el Editor musical, en todos los pasos, sobre la canción o sin ella.
 - **Prueba:** local, sin guardar: "un x100to" rearmada desde las 10 notas de la célula con tres copias (2 compases; 4 compases un
   grado abajo; 8 compases) = la del PO salvo el remate. Deshacer y rehacer, nota suelta, doble clic y clic en un compás, bien.
+
+### NL. Arreglo: la melodía va en una sección aunque la canción no tenga acordes — HECHO (2026-12-12)
+- **Necesidad (✨ Mejoras, f7b6ffee y a9303015, con "un x100to"):** copió la melodía al piano del arreglo y no aparecía para ponerla
+  en la sección. Causa: la melodía solo iba dentro de una secuencia de acordes, y la canción aún no tiene ninguna.
+- **Alcance:** `ARREGLO/index.html`: al Copiar, cada sección vacía donde suena la melodía la recibe sola, en su compás; en ③
+  Estructura el menú de la sección ofrece "🎵 Solo la melodía". Cuando después llegue la 🎶 Armonía, sus acordes entran en esa misma
+  sección. Las cuerdas ignoran una sección sin acordes; el Mapa la muestra como melodía.
+- **Lugares:** ① Copiar, ③ Estructura, Mapa, guitarra / ukelele / bajo, vista previa y archivo del estudiante (mismo cálculo).
+- **Prueba:** local, sin guardar: Copiar pone las 82 notas en la Coda; sacarla y volver a ponerla desde el menú; con una Armonía de
+  prueba los acordes entran en la misma sección; guitarra vacía sin acordes. Los 5 arreglos existentes dan el mismo resultado que antes.

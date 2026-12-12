@@ -1077,10 +1077,21 @@ $('secciones').addEventListener('click', e => {
     try { $('previa').contentWindow.postMessage({ tipo: 'arreglo-tocar', pulso: aComprimido(ir.p) }, '*'); } catch (_) {}
 });
 $('secciones').addEventListener('scroll', e => { const caja = e.target.closest?.('.ta-caja'); if (caja) caja.querySelector('.ta-fondo').scrollTop = e.target.scrollTop; }, true);
+// NL: una secuencia sin acordes que lleva la melodía
+const soloMelodia = sq => !!(sq.melodia && A.melodia && !String(sq.acordes || '').trim());
+function secuenciaSola(x, desde) {
+    const usada = q => (A.estructura || []).some(y => y.sec === q.id);
+    const libre = A.secciones.find(q => soloMelodia(q) && !usada(q) && normSec(q.nombre) === normSec(x.etiqueta));
+    if (libre) { libre.melDesde = desde; return libre; }      // la que quedó suelta al sacarla
+    const sq = { id: genId(), nombre: x.etiqueta, acordes: '', melodia: true, melDesde: desde };
+    A.secciones.push(sq); return sq;
+}
 function pintarEstructura() {
     const its = itemsEstructura();
     const opciones = sel => '<option value="">— sin secuencia —</option>' + A.secciones.map(sq =>
         `<option value="${sq.id}"${sq.id === sel ? ' selected' : ''}>${esc(sq.nombre || 'Secuencia')}</option>`).join('');
+    // NL: la melodía copiada puede ir sola, sin acordes
+    const opSola = x => { const sq = A.secciones.find(y => y.id === x.sec); return A.melodia && !(sq && soloMelodia(sq)) ? '<option value="melodia">🎵 Solo la melodía</option>' : ''; };
     const C = cortesArreglo();
     // Con adaptación (HC), el largo que cuenta es el de los compases que suenan
     const largoDe = x => { const s = compasesQueSuenan(x, C); return s ? s.length : x.largo; };
@@ -1088,7 +1099,7 @@ function pintarEstructura() {
         const L = largoDe(x);
         if (!L) return ['✂ no va en la adaptación', ''];
         const sq = A.secciones.find(y => y.id === x.sec); if (!sq || !x.incluida) return ['', ''];
-        const n = compasesDe(sq).compases.length; if (!n) return ['sin acordes', 'mal'];
+        const n = compasesDe(sq).compases.length; if (!n) return soloMelodia(sq) ? ['solo melodía', ''] : ['sin acordes', 'mal'];
         if (n === L) return [`${n} compases ✓`, ''];
         if (L % n === 0) return [`${n} compases ×${L / n}`, ''];
         return [`${n} ≠ ${L} compases`, 'mal'];
@@ -1103,7 +1114,7 @@ function pintarEstructura() {
         return `<div class="est-fila${x.incluida ? '' : ' fuera'}" data-i="${i}">
             <input type="checkbox" data-inc ${x.incluida ? 'checked' : ''} title="Va en el arreglo">
             <button class="est-tit" data-ir title="Tocar desde aquí${largoDe(x) !== x.largo && largoDe(x) ? ` · en la adaptación suenan ${largoDe(x)} de sus ${x.largo} compases` : ''}">▶ ${esc(x.etiqueta)} <small>c. ${x.compas} · ${largoTxt(x)}</small></button>
-            <select data-sec ${x.incluida ? '' : 'disabled'}>${opciones(x.sec)}</select>
+            <select data-sec ${x.incluida ? '' : 'disabled'}>${opciones(x.sec)}${opSola(x)}</select>
             <span class="est-info ${cls}">${txt}</span></div>`;
     }).join('') + sinTempoTxt();
     marcarSonando(pulsoSonando);
@@ -1113,12 +1124,18 @@ function sinTempoTxt() {
     const L = (mapaTempo?.secciones || []).filter(x => x.compas === null);
     return L.length ? `<div class="ayuda mal" style="margin-top:6px">${L.map(x => esc(x.nombre)).join(', ')}: ${L.length === 1 ? 'está' : 'están'} donde la Ficha aún no tiene el tempo marcado. Marca el pulso hasta ahí en la Ficha para que ${L.length === 1 ? 'aparezca' : 'aparezcan'} aquí.</div>` : '';
 }
-$('estructura').addEventListener('change', e => {
+$('estructura').addEventListener('change', async e => {
     const f = e.target.closest('.est-fila'); if (!f) return;
     fijarEstructura();
     const it = A.estructura[+f.dataset.i];
     if (e.target.matches('[data-inc]')) it.incluida = e.target.checked;
-    else if (e.target.matches('[data-sec]')) it.sec = e.target.value || null;
+    else if (e.target.matches('[data-sec]')) {
+        if (e.target.value === 'melodia') {      // NL
+            const x = itemsEstructura()[+f.dataset.i], j = await jsonMelodia(A.melodia.origen);
+            it.sec = secuenciaSola(x, (j && Number.isFinite(j.inicio) && desdeMelodia(j, x)) || 1).id;
+            pintarSecciones();
+        } else it.sec = e.target.value || null;
+    }
     completarVoicings(); pintarOrden(); pintarInfoSecciones(); pintarAcordes(); cambio();
 });
 $('estructura').addEventListener('click', e => {
@@ -2671,7 +2688,7 @@ function notasBajo(id, n, ac) {
     return out;
 }
 // La secuencia (acordes por compás) de una sección de la Estructura, si va en el arreglo
-const secuenciaDe = x => x.incluida && x.sec ? A.secciones.find(q => q.id === x.sec) || null : null;
+const secuenciaDe = x => { const q = x.incluida && x.sec && A.secciones.find(y => y.id === x.sec); return q && !soloMelodia(q) ? q : null; };   // NL: sin acordes no hay nada que tocar
 function acordesTexto(s) {
     const c = compasesDe(s).compases.flat().filter(a => a !== LIGA), u = c.filter((a, i) => a !== c[i - 1]);
     return u.slice(0, 6).join(' · ') + (u.length > 6 ? ' …' : '');
@@ -3186,6 +3203,16 @@ function secuenciaArmonia(x) {
     if (!sq) { sq = { id: genId(), nombre: p.nombre || x.nombre, acordes: transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica), parte: p.id, melodia: false, melDesde: 1 }; A.secciones.push(sq); }
     return sq;
 }
+// Los acordes de la Armonía para la sección x si no tiene; si ya lleva la melodía sola, entran en esa secuencia (NL)
+function llenarAcordes(x, i) {
+    const act = A.secciones.find(s => s.id === x.sec);
+    if (act && !soloMelodia(act)) return false;
+    const habia = new Set(A.secciones), sq = secuenciaArmonia(x); if (!sq || sq === act) return false;
+    if (!act) { A.estructura[i].sec = sq.id; return true; }
+    act.acordes = sq.acordes; act.parte = sq.parte;
+    if (!habia.has(sq)) A.secciones = A.secciones.filter(s => s !== sq);
+    return true;
+}
 async function repartir(insts, { melPiano = false } = {}) {
     if (!modoFicha()) return 0;
     const C = cortesArreglo(), hechos = new Set();
@@ -3195,9 +3222,7 @@ async function repartir(insts, { melPiano = false } = {}) {
         fijarEstructura();
         let its = itemsEstructura();
         its.forEach((x, i) => {
-            if (!suenaItem(x, C) || x.sec) return;
-            const sq = secuenciaArmonia(x); if (!sq) return;
-            A.estructura[i].sec = sq.id; hechos.add('piano');
+            if (suenaItem(x, C) && llenarAcordes(x, i)) hechos.add('piano');
         });
         // La melodía en la mano derecha: la ligada, si el piano aún no tiene una
         if (lig && !A.melodia) {
@@ -3213,6 +3238,11 @@ async function repartir(insts, { melPiano = false } = {}) {
                 const x = its.find(y => y.sec === sq.id && suenaItem(y, C)); if (!x) return;
                 const d = desdeMelodia(lig.j, x); if (!d) return;
                 sq.melodia = true; sq.melDesde = d; hechos.add('piano');
+            });
+            itemsEstructura().forEach((x, i) => {      // NL: sin acordes aún, la melodía va sola
+                if (!suenaItem(x, C) || x.sec) return;
+                const d = desdeMelodia(lig.j, x); if (!d) return;
+                A.estructura[i].sec = secuenciaSola(x, d).id; hechos.add('piano');
             });
         }
         completarVoicings();
@@ -3233,8 +3263,8 @@ async function repartir(insts, { melPiano = false } = {}) {
         fijarEstructura();
         itemsEstructura().forEach((x, i) => {
             if (!suenaItem(x, C) || A.cuerdas?.[inst]?.sec?.[claveItem(x)]) return;
-            if (!x.sec) { const sq = secuenciaArmonia(x); if (!sq) return; A.estructura[i].sec = sq.id; }
-            const y = itemsEstructura()[i];
+            llenarAcordes(x, i);
+            const y = itemsEstructura()[i]; if (!secuenciaDe(y)) return;
             ponerCuerda(inst, y, { rasg: patronPara(inst, secuenciaDe(y)) }); hechos.add(inst);   // LV
         });
         completarVoicings();
@@ -3279,6 +3309,7 @@ function pintarMapa() {
             }
             const s = x.incluida && x.sec && A.secciones.find(q => q.id === x.sec);
             if (!s) return sil();
+            if (soloMelodia(s)) return `<div class="mp-c mp-mel">${esc(A.melodia.etiqueta || 'Melodía')}</div>`;   // NL
             const n = (s.parte && partes.get(s.parte)) || s.nombre || 'Acordes';
             return `<div class="mp-c mp-arm" title="${esc('🎶 Armonía · ' + n)}">${esc(n)}${s.melodia && A.melodia ? '<small>+ Melodía</small>' : ''}</div>`;
         }
