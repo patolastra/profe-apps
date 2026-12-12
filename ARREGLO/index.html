@@ -71,7 +71,8 @@
     .cu-fila .cu-extra select { width: 120px; height: 26px; }
     .cu-fila .cu-extra .cj-info { padding-left: 4px; }
     .cu-fila .cu-extra .btn.cu-nom { width: auto; padding: 0 10px; margin-left: auto; }
-    .cu-fila .cu-extra .btn.cu-nom.on { background: #422006; border-color: #f59e0b; color: #fcd34d; }
+    #cu-simple { width: auto; padding: 0 10px; margin-left: 8px; }
+    #cu-simple.on, .cu-fila .cu-extra .btn.cu-nom.on { background: #422006; border-color: #f59e0b; color: #fcd34d; }
     /* Posición de cada acorde (JX paso 2): la elige el Lector o el ▾ de aquí; vale para todo el arreglo */
     #cu-pos { margin-bottom: 10px; }
     #cu-pos .cu-pos-tit { font-size: 12px; color: var(--tenue); margin: 0 0 6px 4px; }
@@ -282,7 +283,7 @@
             <h3 id="cu-tit">🎸 Guitarra</h3>
             <div id="cu-pos"></div>
             <div id="cu-lista"></div>
-            <div class="fila"><button class="btn" id="cu-todas" title="Pone acordes en todas las secciones que tienen secuencia">Acordes en todas</button></div>
+            <div class="fila"><button class="btn" id="cu-todas" title="Pone acordes en todas las secciones que tienen secuencia">Acordes en todas</button><button class="btn cu-nom" id="cu-simple" style="visibility:hidden">Nombres simples</button></div>
             <div class="ayuda">Los acordes son los de la secuencia de cada sección (🎹 Piano, de la 🎶 Armonía), en el tono del arreglo. La vista previa es el Lector, como lo verá el estudiante, con la grabación.</div>
         </div>
 
@@ -2691,6 +2692,7 @@ function datosCuerdas(inst) {
     const ad = adaptacionArreglo();
     return { v: 1, cancion: cancionNombre, etiqueta: $('etiqueta').value.trim(), instrumento: inst, cifra: A.cifra, tempo: A.tempo,
         cancionId, desde: compases[0]?.c ?? origenArreglo(), tonalidad: nombreTonalidadDe(inst), compases,
+        ...(A.nombresSimple ? { nombresSimple: true } : {}),   // MW: nombres solo con la letra de la nota
         ...(cu?.pos && Object.keys(cu.pos).length ? { pos: cu.pos } : {}),   // posición elegida de cada acorde (paso 2)
         ...(cu?.nota && Object.keys(cu.nota).length ? { nota: cu.nota } : {}),   // cuerda elegida para una nota de la melodía (paso 3)
         ...(cu?.oct && Object.keys(cu.oct).length ? { oct: cu.oct } : {}),   // octavas elegidas para una nota (LZ)
@@ -2709,6 +2711,7 @@ function pintarCuerdas() {
     pintarPosiciones();
     if (!modoFicha()) { el.innerHTML = '<div class="ayuda">Las cuerdas van por las secciones de la Ficha de la canción: márcalas en la Ficha, con su tempo.</div>'; $('cu-todas').style.display = 'none'; return; }
     $('cu-todas').style.display = '';
+    pintarSimple();
     const C = cortesArreglo(), its = itemsEstructura(), cu = A.cuerdas?.[inst];
     el.innerHTML = its.map((x, i) => {
         const suenan = compasesQueSuenan(x, C), L = suenan ? suenan.length : x.largo;
@@ -3060,6 +3063,19 @@ window.addEventListener('message', e => {
     }
 });
 // Acordes en todas las secciones que tienen secuencia (con el rasgueo de la primera, o Pop)
+// MW: nombres simples, para todo el arreglo (no por sección, para que no se mezclen): solo la letra de la nota (Do♯m → Do)
+function pintarSimple() {
+    const b = $('cu-simple'), hay = Object.values(A.cuerdas || {}).some(cu => Object.values(cu?.sec || {}).some(c => c?.nombres));
+    b.style.visibility = hay ? 'visible' : 'hidden';
+    b.classList.toggle('on', !!A.nombresSimple);
+    b.title = A.nombresSimple ? 'Los nombres van simples, en todo el arreglo: solo la nota (Do♯m → Do). Clic: completos'
+        : 'Nombres simples en todo el arreglo: solo la nota, sin ♯ ♭ ni m (Do♯m → Do)';
+}
+$('cu-simple').addEventListener('click', e => {
+    e.target.blur();
+    if (A.nombresSimple) delete A.nombresSimple; else A.nombresSimple = true;
+    pintarCuerdas(); cambio();
+});
 $('cu-todas').addEventListener('click', e => {
     e.target.blur();
     const inst = cuerdaActual(); if (!inst || !modoFicha()) return;
@@ -3262,6 +3278,7 @@ function cargarContenido(txt) {
     const j = JSON.parse(txt);
     ponerCifraA(j.cifra || (j.pulso === 2 ? '2/2' : `${j.compas || 4}/4`), false);   // lo antiguo: compas (x/4) o pulso 2
     if (!j.fijo) { delete A.fijo; delete A.fichaFija; }
+    if (!j.nombresSimple) delete A.nombresSimple;   // MW
     Object.assign(A, j, { audio: { original: 'C', desde: 1, ...(j.audio || {}) }, octavas: { acordes: 4, bajo: 2, ...(j.octavas || {}) } });
     aplicarFicha();   // MK
 }

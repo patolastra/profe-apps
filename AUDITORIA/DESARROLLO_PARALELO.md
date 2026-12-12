@@ -12322,3 +12322,11 @@ a HV/HW.*
   Ficha y al rehacerse solo para los estudiantes (`sincronizarCopias`). Un arreglo 📌 fijado no cambia. La 🎶 Armonía
   conserva su propio tono.
 - **Prueba:** local, sin guardar: Go Away abre en "Do♯ mayor · de la 📋 Ficha", "C# A#m / F# G# …", estado Sin guardar.
+
+### MW. Nombres simples de los acordes, por arreglo — HECHO (2026-12-12)
+- **Necesidad (PO):** en los nombres sobre la tablatura (bajo y Notas del acorde, MS), poder mostrar solo la nota
+  (Do♯ → Do, La♯m → La). Por arreglo, no por sección, para que no se mezclen completos y simples.
+- **Hecho:** ARREGLO: botón **Nombres simples** junto a "Acordes en todas" (se ve si alguna sección tiene Nombres),
+  `A.nombresSimple`, va en los datos de cada instrumento de cuerdas (`nombresSimple: true`). Lector: `drawNombresArr`
+  escribe solo la letra de la nota.
+- **Prueba:** local, Go Away, bajo, sin guardar: con el botón encendido la vista previa muestra "Sol", "Do" (G#, C#).
