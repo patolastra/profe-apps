@@ -12211,3 +12211,17 @@ a HV/HW.*
   dos manos = Gb derecha (1 3 5) en 1 y 3 + Gb grave izquierda en los 4; solo izquierda = acorde izquierdo (5 3 1) en
   1 y 3 + su nota grave (5) en 2 y 4; solo derecha = acorde derecho en 1 y 3 + su nota grave (1) en 2 y 4. Volver a
   "Dos manos" deja el arreglo "Guardado".
+
+### MP. 🎼 Arreglo · 🎹 Piano: arrastrar el 🥁 Ritmo de una sección a otra lo copia — HECHO (2026-12-12)
+- **Necesidad (PO, ✨ 🐞 Mejoras 560d6ea7):** copiar rápido el patrón rítmico de una sección a otra arrastrando su botón.
+- **Antes:** solo desde la ventana del ritmo de la sección de destino ("copiar de"), y solo de secciones con ritmo propio.
+- **Decisión del PO:** arrastrar el botón 🥁 / 🎶 de una secuencia y soltarlo sobre el de otra: la otra recibe una copia
+  (si la de origen suena con el de la 🎶 Armonía, ese); si ya tenía ritmo propio se reemplaza; aviso breve; los botones
+  donde se puede soltar se marcan al arrastrar; el clic sigue abriendo la ventana. Solo en el piano.
+- **Hecho:** el botón 🥁 / 🎶 es arrastrable (`draggable`) cuando la secuencia tiene ritmo propio o el de toda su parte
+  en la Armonía; al arrastrar, los botones de las otras secuencias se marcan con borde celeste; al soltar, copia
+  independiente del ritmo y aviso "Ritmo de X copiado a Y".
+- **Prueba:** local, Go Away, sin guardar: Coro → Coro final: copia igual e independiente, aviso, "Sin guardar", vista
+  previa al día; las marcas se quitan al terminar.
+- **Límite:** una secuencia cuyo ritmo de la Armonía está solo en algunos compases (Parte C, Coda) no se arrastra (no
+  tiene un ritmo de sección que copiar).

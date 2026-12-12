@@ -221,6 +221,9 @@
 
     /* Ritmo de los acordes por sección (deuda FM): cuadrícula tipo Cajón */
     .btn-ritmo { margin-left: auto; min-width: 150px; }
+    .btn-ritmo[draggable="true"] { cursor: grab; }
+    .btn-ritmo.blanco { outline: 2px dashed #38bdf8; outline-offset: 2px; }   /* MP: aquí se puede soltar */
+    .btn-ritmo.sobre { outline-style: solid; background: rgba(56,189,248,.25); }
     #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #0b1222; border: 1px solid #475569;
         padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; max-width: 80vw; }
     #toast.on { opacity: 1; }
@@ -888,7 +891,7 @@ function pintarSecciones() {
             <div class="ta-caja"><div class="ta-fondo"></div><textarea data-c="acordes" placeholder="A / E / F#m / D" spellcheck="false" title="Ctrl + clic en un acorde: la vista previa toca desde ahí">${esc(s.acordes)}</textarea></div>
             <div class="sec-mel"><label><input type="checkbox" data-c="melodia" ${s.melodia ? 'checked' : ''} ${A.melodia ? '' : 'disabled'}> Lleva la melodía</label>
                 <span>desde el compás</span><input type="number" data-c="melDesde" min="1" value="${s.melDesde || 1}">
-                <button class="btn btn-ritmo${s.ritmo || ritmoArmonia(s) ? ' on' : ''}" data-acc="ritmo" title="${!s.ritmo && ritmoArmonia(s) ? 'Suena con el ritmo de su parte en la 🎶 Armonía; clic para darle uno propio en este arreglo' : 'Ritmo de los acordes en esta sección'}">${!s.ritmo && ritmoArmonia(s) ? '🎶 ' + esc(nombreRitmo(ritmoArmonia(s))) : '🥁 ' + esc(nombreRitmo(s.ritmo))}</button></div>
+                <button class="btn btn-ritmo${s.ritmo || ritmoArmonia(s) ? ' on' : ''}" data-acc="ritmo"${s.ritmo || ritmoArmonia(s) ? ' draggable="true"' : ''} title="${!s.ritmo && ritmoArmonia(s) ? 'Suena con el ritmo de su parte en la 🎶 Armonía; clic para darle uno propio en este arreglo' : 'Ritmo de los acordes en esta sección'}${s.ritmo || ritmoArmonia(s) ? '. Arrástralo a otra sección para copiarle este ritmo' : ''}">${!s.ritmo && ritmoArmonia(s) ? '🎶 ' + esc(nombreRitmo(ritmoArmonia(s))) : '🥁 ' + esc(nombreRitmo(s.ritmo))}</button></div>
             <div class="sec-info">${infoSeccion(s, compases, malos)}</div>
         </div>`;
     }).join('') || '<div class="ayuda">Aún no hay secuencias armónicas.</div>';
@@ -1386,6 +1389,32 @@ $('secciones').addEventListener('click', e => {
     } else if (b.dataset.acc === 'ritmo') { abrirRitmo(id); return; }
     else A.orden.push(id);
     pintarOrden(); cambio();
+});
+
+// MP: arrastrar el 🥁 Ritmo de una secuencia y soltarlo en el de otra le copia el ritmo (si suena con el de la 🎶 Armonía, ese)
+let ritArrastre = null;
+$('secciones').addEventListener('dragstart', e => {
+    const b = e.target.closest?.('.btn-ritmo'), sec = b?.closest('.sec'); if (!b || !sec) return;
+    ritArrastre = sec.dataset.id;
+    e.dataTransfer.effectAllowed = 'copy'; e.dataTransfer.setData('text/plain', 'ritmo');
+    $('secciones').querySelectorAll('.sec').forEach(x => { if (x.dataset.id !== ritArrastre) x.querySelector('.btn-ritmo')?.classList.add('blanco'); });
+});
+const finArrastreRitmo = () => { ritArrastre = null; $('secciones').querySelectorAll('.btn-ritmo').forEach(x => x.classList.remove('blanco', 'sobre')); };
+$('secciones').addEventListener('dragend', finArrastreRitmo);
+$('secciones').addEventListener('dragover', e => {
+    const b = e.target.closest?.('.btn-ritmo.blanco'); if (!ritArrastre || !b) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; b.classList.add('sobre');
+});
+$('secciones').addEventListener('dragleave', e => { const b = e.target.closest?.('.btn-ritmo'); if (b && !b.contains(e.relatedTarget)) b.classList.remove('sobre'); });
+$('secciones').addEventListener('drop', e => {
+    const b = e.target.closest?.('.btn-ritmo.blanco'), sec = b?.closest('.sec'), de = ritArrastre;
+    finArrastreRitmo(); if (!b || !sec || !de) return;
+    e.preventDefault();
+    const src = A.secciones.find(x => x.id === de), dst = A.secciones.find(x => x.id === sec.dataset.id);
+    const r = src && (src.ritmo || ritmoArmonia(src)); if (!r || !dst || src === dst) return;
+    dst.ritmo = JSON.parse(JSON.stringify(r));
+    pintarSecciones(); cambio();
+    toast(`Ritmo de ${src.nombre || 'la sección'} copiado a ${dst.nombre || 'la sección'}`);
 });
 
 // Orden: agregar, quitar y arrastrar
