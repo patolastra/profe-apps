@@ -8440,6 +8440,48 @@ function arrPonerDedos(claves, dedo) {
 }
 const NOTA_LAT = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'Si♭', 'Si'];
 const ORD_CUERDA = ['1ª', '2ª', '3ª', '4ª', '5ª', '6ª'];
+// NB: la misma ventana para todas las notas seleccionadas: cuerda (las que sirven para todas) y dedo, solo en esas
+function abrirCuerdasGrupo(grupo, x, y) {
+    cerrarPosiciones();
+    const tun = TUNING[currentInstrument] || TUNING.guitarra;
+    const G = grupo.map(n => ({ clave: n.xmlEl.getAttribute('clave'), ms: +n.xmlEl.getAttribute('m'), cuerda: n.string }));
+    const alturas = [...new Set(G.map(g => g.ms))], L = arrLugares(alturas[0], tun, 0, 19).filter(o => alturas.every(ms => arrLugares(ms, tun, 0, 19).some(q => q.s === o.s)));
+    const deTodas = v => v.every(q => q === v[0]) ? v[0] : null;
+    const act = deTodas(G.map(g => g.cuerda)), manual = G.some(g => ARR.datos?.nota?.[g.clave]);
+    const el = document.createElement('div');
+    el.id = 'posPop';
+    el.innerHTML = `<div class="pos-tit">${G.length} notas <span>· ${alturas.map(arrNombreNota).filter((q, i, a) => a.indexOf(q) === i).join(', ')} · cambia solo estas</span><button class="pos-x" title="Cerrar">✕</button></div>
+        <div class="pos-lista">${L.map(o => `<button class="pos-cu${o.s + 1 === act ? ' sel' : ''}" data-s="${o.s}">${ORD_CUERDA[o.s]} cuerda${alturas.length === 1 ? `, traste ${o.f}` : ''}</button>`).join('')}
+        ${manual ? '<button class="pos-cu pos-auto" data-s="auto">Como en las demás</button>' : ''}</div>
+        <div class="pos-dedos"><span>Dedo, solo estas notas</span>${[1, 2, 3, 4].map(d => `<button class="pos-dedo" style="--k:${FINGER_COLOR[d]}" data-d="${d}" title="${FINGER_NAMES[d]}">${d}</button>`).join('')}</div>
+        <button class="pos-como" title="Vuelven al dedo de Elegir digitación">↩ Como en las demás</button>`;
+    document.body.appendChild(el);
+    let dedos = G.map(g => ARR.datos?.dedo?.[g.clave] ?? arrDedoRegla(g.clave));
+    const pintarDedos = () => {
+        const d = deTodas(dedos);
+        el.querySelectorAll('.pos-dedo').forEach(b => b.classList.toggle('on', +b.dataset.d === d));
+        el.querySelector('.pos-como').style.visibility = G.some((g, i) => dedos[i] !== arrDedoRegla(g.clave)) ? 'visible' : 'hidden';
+    };
+    pintarDedos();
+    el.style.left = Math.max(8, Math.min(innerWidth - el.offsetWidth - 8, x - el.offsetWidth / 2)) + 'px';
+    el.style.top = Math.max(8, y - el.offsetHeight - 16) + 'px';
+    el.addEventListener('click', e => {
+        if (e.target.closest('.pos-x')) { cerrarPosiciones(); return; }
+        const bd = e.target.closest('.pos-dedo'), como = e.target.closest('.pos-como');
+        if (bd || como) {
+            const d = como ? null : deTodas(dedos) === +bd.dataset.d ? 0 : +bd.dataset.d;
+            dedos = G.map(g => d ?? arrDedoRegla(g.clave));
+            arrPonerDedos(G.map(g => g.clave), d); pintarDedos();
+            return;
+        }
+        const b = e.target.closest('.pos-cu'); if (!b) return;
+        const auto = b.dataset.s === 'auto';
+        el.querySelectorAll('.pos-cu').forEach(q => q.classList.toggle('sel', q === b));
+        window.parent.postMessage({ tipo: 'arreglo-notas', instrumento: currentInstrument,
+            cambios: G.map(g => ({ clave: g.clave, cuerda: auto ? null : +b.dataset.s + 1 })) }, '*');
+        if (auto) cerrarPosiciones();
+    });
+}
 // Clic en una nota de la melodía (vista previa del arreglo): en qué otras cuerdas se puede tocar
 function abrirCuerdasNota(nota, x, y) {
     cerrarPosiciones();
@@ -8481,7 +8523,9 @@ function abrirCuerdasNota(nota, x, y) {
         if (auto) cerrarPosiciones();
     });
 }
+let arrClicSel = null;   // NB: clic en una nota de varias seleccionadas: espera por si es doble clic
 if (ARR.vista) canvas.addEventListener('click', e => {
+    clearTimeout(arrClicSel);
     if (selIn || selOut || cifradoMode) return;
     const r = canvas.getBoundingClientRect();
     const cx = (e.clientX - r.left) * (canvas.width / r.width), cy = (e.clientY - r.top) * (canvas.height / r.height);
@@ -8498,7 +8542,10 @@ if (ARR.vista) canvas.addEventListener('click', e => {
     cerrarPosiciones();
     const cl = mejor?.xmlEl.getAttribute('clave');
     if (e.ctrlKey || e.metaKey) { if (cl) { if (ARR.sel.has(cl)) ARR.sel.delete(cl); else ARR.sel.add(cl); } }
-    else { ARR.sel.clear(); if (cl) ARR.sel.add(cl); }
+    else {
+        const una = () => { ARR.sel.clear(); if (cl) ARR.sel.add(cl); };
+        if (cl && ARR.sel.size > 1 && ARR.sel.has(cl)) arrClicSel = setTimeout(una, 350); else una();
+    }
 });
 // La nota (con clave) bajo un punto de la pantalla, o null
 function arrNotaEn(clientX, clientY) {
@@ -8516,8 +8563,10 @@ function arrNotaEn(clientX, clientY) {
 }
 if (ARR.vista) canvas.addEventListener('dblclick', e => {
     if (selIn || selOut || cifradoMode) return;
-    const n = arrNotaEn(e.clientX, e.clientY);
-    if (n) abrirCuerdasNota(n, e.clientX, e.clientY);
+    clearTimeout(arrClicSel);
+    const n = arrNotaEn(e.clientX, e.clientY); if (!n) return;
+    const G = ARR.sel.has(n.xmlEl.getAttribute('clave')) ? notes.filter(q => ARR.sel.has(q.xmlEl?.getAttribute('clave'))) : [];   // NB
+    if (G.length > 1) abrirCuerdasGrupo(G, e.clientX, e.clientY); else abrirCuerdasNota(n, e.clientX, e.clientY);
 });
 // Arrastrar con el mouse: un recuadro que selecciona las notas que toca (Ctrl: las suma)
 let arrTrasRecuadro = false;

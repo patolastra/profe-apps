@@ -12372,3 +12372,13 @@ a HV/HW.*
   guardado siguen todos. Notas del acorde de la guitarra siguen con dedo 1. El link del estudiante no se abrió aparte.
 - **Ojo al probar:** `guardar()` sube el archivo público con `fetch` directo; bloquear `sb` no basta (en esta sesión se
   escribieron 5 dedos de prueba en el archivo público de Go Away; rehecho desde el arreglo).
+
+### NB. La ventana de la nota, para todas las seleccionadas — HECHO (2026-12-12)
+- **Necesidad (PO, 🐞 Mejoras 9f512786 y 0289cbb2):** con varias notas seleccionadas en la tablatura del arreglo no se podía
+  abrir la ventana de cuerda y dedo para todas: el primer clic del doble clic borraba la selección.
+- **Alcance:** Lector (vista previa): doble clic en una de las notas seleccionadas abre la ventana para todas: cuerda (las
+  que sirven para todas) y dedo, solo en esas notas (`nota[clave]`, `dedo[clave]`), con "Como en las demás". En una nota
+  fuera de la selección, la ventana de siempre.
+- **Lugares:** solo la vista previa del Editor de arreglos (bajo, guitarra, ukelele); el estudiante no edita.
+- **Prueba:** local, Go Away, sin guardar: 5 notas (La♯ y Fa♯) con doble clic real: dedo 4, vuelta a su dedo, 3ª cuerda y
+  vuelta, solo en esas 5; el bajo queda igual que al comienzo. Un clic simple en una seleccionada deja solo esa.
