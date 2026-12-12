@@ -12047,3 +12047,13 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: Piano en Do → acordes y notas −1, grabación −1, "Do mayor"; Bajo en Mi →
   +3 en el Lector ("Mi mayor"), Mapa con "· Do" y "· Mi". Hallazgo: la 🎶 Armonía de Go Away dice Re♭ pero sus acordes
   están escritos en Do (C Am F G); hay que corregir su tonalidad sin transportar (consultado al PO).
+
+### MD. 🎼 Arreglo: cambiar el tono ya no cambia la Armonía — HECHO (2026-12-11)
+- **Necesidad (PO):** al cambiar el tono del arreglo "terminó cambiando todo": la 🎶 Armonía de Go Away (Re♭) quedó
+  con sus acordes en Do.
+- **Auditoría:** al cambiar ① Base → Tonalidad, los acordes de ② no se movían; al guardar, `guardarArmonia` los
+  devolvía a la Armonía transportando según el tono nuevo, y así quedaban escritos en otro tono.
+- **Decisión del PO:** corregir (la Armonía y el arreglo van en Re♭; solo el piano en Do, con MC).
+- **Hecho:** `cambiarTonica()` mueve los acordes de ② junto con el tono (selector y botón "≠ canción").
+- **Prueba:** local, Go Away, sin guardar: Re♭ → Do → Re♭: ② pasa a "B G#m…" y vuelve; lo que se guardaría en la
+  Armonía queda igual en los tres casos. Los datos de Go Away (acordes en Do) se reparan aparte, con el sí del PO.
