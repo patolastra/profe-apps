@@ -12296,3 +12296,21 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: Arreglo Re♭ → Do♯: "Db Bbm / Gb Ab" pasa a "C# A#m / F# G#" y vuelve igual;
   bajo en Do♯: Bbm → A#m, grabación sin mover. Armonía: lo mismo al cambiar el tono. Melodía en Do♯: do♯ re♯ mi♯ fa♯
   sol♯ la♯ si♯, 7 sostenidos en el pentagrama, aviso "≠ canción: Re♭ mayor". Escalas revisadas en las 15 tonalidades.
+
+### MU. Enarmonía, etapa 2: lo que ven los estudiantes — HECHO (2026-12-12)
+- **Necesidad (PO):** etapa 2 de MT: en las pantallas de los estudiantes, ♯ ♭ en latino y según la tonalidad.
+- **Decisión del PO:** aprobada la etapa 2 (Lector, Piano, Metalófono).
+- **Alcance:** Lector: nombres de acordes con ♯ ♭ (La♭ y no "Lab"; también en los diagramas y el cifrado) y nombres de
+  notas de un arreglo según su tonalidad. Metalófono: nombre de cada placa y de 📝 Ver notas según la tonalidad de la
+  melodía (armadura del MIDI) o del arreglo; sin tonalidad, como hoy (♯). Piano: ya recibe los nombres escritos por el
+  Arreglo (MT) y su cifrado ya usa ♯ ♭; sin cambios.
+- **Lugares:** Lector (profe, estudiante, vista previa) · Metalófono (profe, estudiante `m/?a=`, arreglo `m/?r=`, vista
+  previa, copia en la Pizarra). `comun/tempo-mapa.js` suma `tonalidadDeTexto` (`?v=mu`).
+- **Hecho:** Lector: `convertirALatino` con ♯ ♭ (acordes sobre la tablatura, diagramas, cifrado); `arrNombreNota` con
+  la regla común (`TempoMapa.escribirNota`). Metalófono: carga `tempo-mapa.js`; `nombrePlaca` nombra placas y 📝 Ver
+  notas según la tonalidad (armadura del MIDI —@tonejs/midi da la mayor y "minor" aparte— o `tonalidad` del arreglo);
+  sin tonalidad, igual que antes. El modo alumno sigue sin base de datos.
+- **Prueba:** local: Lector guitarra de Go Away (Re♭ mayor): "Sol♭ La♭ Re♭ Si♭m" sobre la tablatura; notas Re♭ Sol♭
+  La♭ Si♭. Metalófono: Re♭ mayor → placas Si♭ Re♭ Mi♭ Sol♭ La♭; Fa mayor → Si♭; MIDI en do menor (3 ♭) → Mi♭ La♭
+  Si♭; sin tonalidad → La♯ como siempre; modo profe sin errores. El link de estudiante del arreglo de Go Away está
+  vencido (no se probó entero).

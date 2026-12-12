@@ -69,6 +69,7 @@
     <script src="https://unpkg.com/tone@15.1.22/build/Tone.js"></script>
     <script src="https://unpkg.com/@tonejs/midi@2.0.28/build/Midi.js"></script>
     <script src="../comun/un-sonido.js"></script>
+    <script src="../comun/tempo-mapa.js?v=mu"></script>
     <style>
         :root {
             /* Colores de fondo y acento iniciales */
@@ -713,6 +714,22 @@
             96:{a:"C",l:"Do"}, 97:{a:"C♯",l:"Do♯"}, 98:{a:"D",l:"Re"}, 99:{a:"D♯",l:"Re♯"}, 100:{a:"E",l:"Mi"}, 101:{a:"F",l:"Fa"}, 102:{a:"F♯",l:"Fa♯"}, 103:{a:"G",l:"Sol"}, 104:{a:"G♯",l:"Sol♯"}, 105:{a:"A",l:"La"}
         };
 
+        // MU: el nombre de cada placa según la tonalidad de la melodía (armadura del MIDI) o del arreglo; sin ella, como
+        // siempre (♯). { a: 'B♭', l: 'Si♭' }
+        let tonoMetal = null;
+        function nombrePlaca(midi) {
+            if (!tonoMetal || !window.TempoMapa || !noteMap[midi]) return noteMap[midi];
+            const am = TempoMapa.escribirNota(midi % 12, tonoMetal);
+            return { a: am[0] + am.slice(1).replace(/#/g, '♯').replace(/b/g, '♭'), l: TempoMapa.latinoNota(am) };
+        }
+        function ponerTonoMetal(t) { tonoMetal = t || null; if (typeof updateLabels === 'function') updateLabels(); }
+        // La armadura de un MIDI (@tonejs/midi da la tónica mayor y "minor" aparte): { tonica, modo } o null
+        function tonoDeMidi(midi) {
+            const k = midi?.header?.keySignatures?.[0];
+            if (!k?.key || !window.TempoMapa) return null;
+            if (k.scale !== 'minor') return { tonica: k.key, modo: 'mayor' };
+            return { tonica: TempoMapa.escribirNota((TempoMapa.pcDe(k.key) + 9) % 12, { tonica: k.key, modo: 'mayor' }), modo: 'menor' };
+        }
         let currentNotation = 0; 
         let currentMidi = null;
         let isPlaying = false;
@@ -793,6 +810,7 @@
                 return;
             }
             currentMidi = new Midi(arrayBuffer);
+            { const t = tonoDeMidi(currentMidi); if (t) ponerTonoMetal(t); }   // MU
             statusDiv.innerText = "¡Listo para tocar! (" + nombre + ")";
             statusDiv.className = "st-ready";
             btnPlay.disabled = false;
@@ -1076,7 +1094,7 @@
         function updateLabels() {
             document.querySelectorAll('.key').forEach(key => {
                 const midi = key.getAttribute('data-midi');
-                const note = noteMap[midi];
+                const note = nombrePlaca(midi);
                 const span = key.querySelector('span');
                 if(!note) return;
                 if (currentNotation === 0) { span.innerHTML = `${note.a}<br>${note.l}`; } 
@@ -1180,7 +1198,7 @@
         // segundo Do, 96) llevan comilla. Un compás por línea según la cifra del MIDI. Usa el
         // cifrado elegido: latino (Do) salvo cuando se muestra solo el americano (C).
         function nombreNotaLista(midi) {
-            const n = noteMap[midi]; if (!n) return '?';
+            const n = nombrePlaca(midi); if (!n) return '?';
             const base = currentNotation === 2 ? n.a : n.l;
             return base + (midi < 84 ? ',' : midi >= 96 ? "'" : '');
         }
@@ -1446,6 +1464,7 @@
                 const d = await fetch(`${STORAGE}arreglo/${encodeURIComponent(r)}.json?t=${Date.now()}`, { cache: 'no-store' }).then(x => { if (!x.ok) throw new Error(); return x.json(); });
                 const hoy = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
                 const M = d.metalofono, P = M && (M.practicar || [])[i];
+                if (window.TempoMapa && M?.tonalidad) ponerTonoMetal(TempoMapa.tonalidadDeTexto(M.tonalidad));   // MU
                 if (!P || (d.hasta && hoy > d.hasta && q.get('prof') !== '1')) throw new Error();
                 const saltos = M.audio?.saltos || [], omit = x => saltos.some(t => x >= t.desde - 0.05 && x < t.hasta - 0.05);
                 const comps = M.compases || [], nc = M.negrasCompas || 4, vivos = [], antes = [];
@@ -1887,6 +1906,7 @@
                 const seguia = tocando, p = seguia ? (grab.oido() ?? pos) : pos;
                 if (seguia) pausar();
                 D = d || { notas: [] };
+                if (window.TempoMapa) ponerTonoMetal(TempoMapa.tonalidadDeTexto(D.tonalidad));   // MU
                 if (loop) loop = (D.practicar || []).find(x => x.nombre === loop.nombre) || null;
                 pintarSel();
                 const nombre = q.get('n') || [D.cancion, D.etiqueta].filter(Boolean).join(' — ') || 'Arreglo';

@@ -24,7 +24,7 @@
 //   m.tonalidad          → { tonica, modo } o null; TempoMapa.nombreTonalidad(t) → "La mayor", "Fa♯ menor"
 //   TempoMapa.mismaTonalidad(a, b) → misma tónica (Re♭ = Do♯) y mismo modo
 //   MT: TempoMapa.TONICAS (15 por modo) · quintas(t) · escribirNota(pc, t) → 'C#' / 'Db' según la tonalidad ·
-//       latinoNota('Db') → 'Re♭' · tonicaEn(lista, t) → esa tónica o la que suena igual
+//       latinoNota('Db') → 'Re♭' · tonicaEn(lista, t) → esa tónica o la que suena igual · MU: tonalidadDeTexto('Re♭ mayor')
 //   m.compasSimple()     → pulsos por compás si la cifra del compás 1 es 2/4, 3/4 o 4/4; si no, 0
 //   m.cifraApp()         → TempoMapa.cifraInfo de la cifra del compás 1 (o null si no es del sistema; deudas FN y FO)
 //   TempoMapa.cambiarCifra(datos, { compas, n, d }, 'compases' | 'pulsos') → datos con la nueva cifra (las secciones
@@ -400,7 +400,14 @@
     // 'C#' → 'Do♯' (latino, con ♯ ♭); 'Db' → 'Re♭'
     const latinoNota = n => n ? (SOLF[n[0]] || n[0]) + n.slice(1).replace(/#/g, '♯').replace(/b/g, '♭') : '';
     // La tónica de una lista que es esa misma (C# si se eligió C#) o, si no está, la que suena igual
+    // "Re♭ mayor" / "Do♯ menor" → { tonica: 'Db', modo: 'menor' } (como lo escribe nombreTonalidad); null si no se entiende
+    const tonalidadDeTexto = txt => {
+        const m = String(txt || '').trim().match(/^(Do|Re|Mi|Fa|Sol|La|Si)([♯♭#b]?)\s+(mayor|menor)/i);
+        if (!m) return null;
+        const L = Object.keys(SOLF).find(k => SOLF[k].toLowerCase() === m[1].toLowerCase());
+        return { tonica: L + (/[♯#]/.test(m[2]) ? '#' : /[♭b]/.test(m[2]) ? 'b' : ''), modo: m[3].toLowerCase() };
+    };
     const tonicaEn = (lista, t) => !t?.tonica ? null : lista.find(x => x === t.tonica) || lista.find(x => pcDe(x) === pcDe(t.tonica)) || null;
 
-    window.TempoMapa = { crear, cargar, cargarFicha, desdeReaper, nombreTonalidad, mismaTonalidad, TONICAS, quintas, escribirNota, latinoNota, tonicaEn, versosDeLetra, CIFRAS, cifraInfo, cambiarCifra, preguntarCambioCifra, juntarTramos };
+    window.TempoMapa = { crear, cargar, cargarFicha, desdeReaper, nombreTonalidad, mismaTonalidad, TONICAS, quintas, escribirNota, latinoNota, tonicaEn, tonalidadDeTexto, pcDe, versosDeLetra, CIFRAS, cifraInfo, cambiarCifra, preguntarCambioCifra, juntarTramos };
 })();
