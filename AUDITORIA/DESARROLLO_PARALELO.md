@@ -12187,4 +12187,9 @@ a HV/HW.*
   una nota en una vista muy angosta (radio negativo en `redondeado`, error que se repetía en la consola).
 - **Prueba:** local, Go Away, sin guardar: notas de 0 a 544 (antes −768 a −224), secciones Coro 0 · Parte C 64 ·
   Coro final 352 · Coda 512; la rueda avanza y retrocede.
-- **Ojo:** la vista del estudiante (`p/?r=`) se arregla al volver a guardar el arreglo.
+- **Segunda parte (mismo día, PO: "le doy a Tocar y se detiene sin sonar"):** el Piano repetía el mismo cálculo
+  (`cortesPiano`): la grabación partía en el segundo 214 en vez del 101 y se terminaba. Mismo recorte. Prueba: Go Away,
+  ▶ desde el comienzo: suena, a los 12 s va en el pulso 20 con la grabación en 122 s (pasado el tramo omitido).
+  Como la precuenta cae en lo omitido, la grabación entra directo al c. 53.
+- **Ojo:** la vista del estudiante (`p/?r=`) se arregla al volver a guardar el arreglo; la reproducción del Piano,
+  apenas se sube.
