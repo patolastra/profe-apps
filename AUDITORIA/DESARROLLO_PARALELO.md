@@ -12406,3 +12406,14 @@ a HV/HW.*
   descargar, eliminar; estado siempre a la vista) y debajo los instrumentos que lleva (misma regla del Mapa). Editar abre el
   Editor musical en ese instrumento (`inst` en EDITOR y mensaje `editor-inst` a ARREGLO); Ver = como el estudiante.
 - **Lugares:** solo la ficha de la canción en la Biblioteca (el Plan tiene sus propios chips, IQ/JY).
+
+### NF. WhatsApp muestra la canción y el instrumento al compartir un arreglo — EN PRUEBA (2026-12-12)
+- **Necesidad (PO):** los links compartidos se veían "Piano" o "Tablatura"; que se lea la canción y el instrumento (sin el
+  nombre de la adaptación). WhatsApp no ejecuta la app: solo lee el título fijo de la página.
+- **Decisión (PO):** una paginita por canción e instrumento, creada sola y gratis por GitHub. Parte por los arreglos.
+- **Alcance:** `a/<id>-<instrumento>/` (título y redirección a p/ t/ c/ m/), creadas por `herramientas/paginas_compartir.py`
+  desde `.github/workflows/paginas-compartir.yml` (cada 15 min, aprox.; sube y publica solo si hay algo nuevo). `404.html`
+  lleva a la app si la paginita aún no existe. ✈ de un arreglo en la Biblioteca usa ese link y avisa si falta la paginita.
+- **Lugares:** ✈ de cada instrumento en la ficha de la canción, su QR y su guía QR. Los links antiguos siguen funcionando.
+- **Ojo:** la tarea puede subir cambios a `master`: antes de un push, `git pull --rebase`. GitHub apaga las tareas
+  programadas tras 60 días sin movimiento en el repo.
