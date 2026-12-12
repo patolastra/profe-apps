@@ -128,6 +128,7 @@ let bpm = 90, bpmInicial = 90;
 let repetir = leer('piano_repetir', '0') === '1';
 let tope = +leer('piano_tope', '140') || 140;
 let verNombres = leer('piano_nombres', '0') === '1';
+let figuraCorta = 1;            // pulsos de la figura más corta que se usa (NC)
 let largo = 0;                  // pulsos de una vuelta (compases completos)
 
 // ══ Teclado ═════════════════════════════════════════════════════════════════════════════
@@ -487,8 +488,11 @@ function dibujar() {
     const altoTeclado = Math.min(220, Math.max(90, H * 0.28));
     const yTecl = H - altoTeclado;
     document.getElementById('b-dedos').style.bottom = (altoTeclado + 12) + 'px';
-    // Dos compases por delante; en pantallas bajas menos, para que cada pulso mida al menos ~45 px
-    const pxPulso = yTecl / Math.max(MEL.compas, Math.min(MEL.compas * 2, yTecl / 45));
+    // Dos compases por delante, o menos si hace falta para que la figura más corta que se usa (la corchea de un ritmo) mida
+    // ~40 px y su dedo se lea bien (NC); nunca menos de 3 o 4 pulsos a la vista
+    const pxPulso = yTecl / Math.max(Math.max(3, Math.min(4, MEL.compas)), Math.min(MEL.compas * 2, yTecl / Math.max(45, 40 / figuraCorta)));
+    // La tecla se suelta un poco antes del final de la nota: así se ve cada golpe cuando la misma tecla se repite (NC)
+    const suelta = 0.09 * (ARR ? (MEL.tempo || 90) * velocidad : bpm) / 60;
     geo = { pulso, yTecl, pxPulso };
     const dig = DIGITACION();
     g2.clearRect(0, 0, W, H);
@@ -518,14 +522,15 @@ function dibujar() {
     const activas = new Map();
     for (const n of MEL.notas) {
         const ini = n.t / 4, fin = (n.t + n.d) / 4;
-        if (pulso >= ini && pulso < fin) activas.set(n.m, n);
+        const suena = pulso >= ini && pulso < fin;
+        if (suena && pulso < fin - Math.min(suelta, (fin - ini) * 0.35)) activas.set(n.m, n);
         const yAbajo = yTecl - (ini - pulso) * pxPulso;
         const yArriba = yTecl - (fin - pulso) * pxPulso;
         if (yAbajo < 0 || yArriba > yTecl) continue;
         const k = tecla(n.m); if (!k) continue;
         const x = k.x + (k.negra ? 1 : 3), w = k.w - (k.negra ? 2 : 6);
         const h = Math.max(6, Math.min(yAbajo, yTecl) - yArriba - 2);     // lo que se ve sobre el teclado
-        const sonando = activas.get(n.m) === n;
+        const sonando = suena;
         const col = COLOR_MANO[n.mano || MEL.mano || 'der'];
         g2.fillStyle = sonando ? '#f97316' : (k.negra ? col.oscuro : col.claro);
         redondeado(x, yArriba, w, h, 6); g2.fill();
@@ -547,7 +552,7 @@ function dibujar() {
     // (FU, PO 2026-11-04) Sin el nombre de cada acorde sobre su bloque: el que suena va en el recuadro grande
     // El acorde que suena, en cifrado latino, arriba a la derecha (FU)
     if (ARR) {
-        const a = (MEL.acordes || []).find(x => pulso >= x.t / 4 && pulso < (x.t + x.d) / 4);
+        const a = (MEL.acordes || []).find(x => pulso + 0.02 >= x.t / 4 && pulso + 0.02 < (x.t + x.d) / 4);   // detenido justo antes de un acorde: ese
         if (a) {
             const txt = latino(a.nombre), fs = Math.round(Math.max(28, Math.min(64, yTecl * 0.14)));
             g2.font = `800 ${fs}px system-ui, sans-serif`;
@@ -783,6 +788,9 @@ function aplicarDatos(datos) {
     // Arreglo: hasta el final de su última sección o de la canción (MEL.fin, FP: las secciones van en su lugar real)
     largo = ARR ? Math.max(MEL.fin || 0, ...(MEL.secciones || []).map(x => x.t / 4 + x.compases * MEL.compas), 0)
         : Math.max((MEL.compases || 0) * MEL.compas, Math.ceil(Math.max(...MEL.notas.map(n => (n.t + n.d) / 4)) / MEL.compas) * MEL.compas);   // con silencio al final (HM)
+    // La figura más corta que se usa de verdad (al menos 1 de cada 10 notas), en pulsos: manda el tamaño de los bloques (NC)
+    const ds = MEL.notas.map(n => n.d / 4).sort((a, b) => a - b);
+    figuraCorta = Math.max(0.25, ds[Math.floor(ds.length / 10)] || 1);
     const ms = MEL.notas.length ? MEL.notas.map(n => n.m) : [60, 72];
     // La música al centro del teclado: un poco de aire a cada lado y, como mínimo, dos octavas a la vista
     // (se cuenta en teclas blancas, que son las que ocupan el ancho)

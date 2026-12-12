@@ -12382,3 +12382,11 @@ a HV/HW.*
 - **Lugares:** solo la vista previa del Editor de arreglos (bajo, guitarra, ukelele); el estudiante no edita.
 - **Prueba:** local, Go Away, sin guardar: 5 notas (La♯ y Fa♯) con doble clic real: dedo 4, vuelta a su dedo, 3ª cuerda y
   vuelta, solo en esas 5; el bajo queda igual que al comienzo. Un clic simple en una seleccionada deja solo esa.
+
+### NC. Piano: bloques de corcheas más grandes y teclas que marcan cada golpe — SUBIDO, por confirmar sonando (2026-12-12)
+- **Necesidad (PO):** en Go Away los acordes en corcheas se ven muy chicos y el teclado no se ilumina como corresponde
+  (al repetir el mismo acorde la tecla queda prendida de corrido, sin marcar cada golpe).
+- **Alcance:** PIANO: la figura más corta que se usa (≥ 1 de cada 10 notas) mide ~40 px; se ven menos compases por delante,
+  nunca menos de 3 o 4 pulsos. La tecla se suelta hasta 90 ms antes del final de cada nota.
+- **Lugares:** la misma página en todos: vista previa del Editor de arreglos y del de Melodías, estudiante (`p/?a=`,
+  `p/?r=`), Plan y su copia en la Pizarra.
