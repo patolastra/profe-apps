@@ -29,6 +29,8 @@
 //                          quedan en su segundo); TempoMapa.preguntarCambioCifra(datos, cambio) → pregunta cuál (FQ)
 //   TempoMapa.CIFRAS     → las cifras del sistema; TempoMapa.cifraInfo('6/8') → { n, d, compas (negras por compás),
 //                          pulso (negras por pulso contado), pulsos, figura, mapa (negras por pulso del mapa) }
+//   m.compasFin()        → el primer compás que ya no es de la canción (MH): el último toque es el comienzo del último
+//                          compás, que dura como el anterior; las secciones llegan hasta aquí
 //   m.bpmEn(p)           → tempo alrededor del pulso p
 //   m.secciones          → [{ compas, seg, nombre }] en orden (compas null = sin tempo en ese punto)
 //   m.seccionEn(c)       → la sección del compás c (o null); m.seccionEnSeg(s) → la que suena en el segundo s (o null)
@@ -114,6 +116,8 @@
             else { while (ini > f) { c--; ini -= m.cifraEn(c); } }
             return { compas: c, tiempo: f - ini + 1 };
         };
+        // MH: el último toque de la Ficha es el comienzo del último compás (nunca se cierra), que dura como el anterior
+        m.compasFin = () => P.length ? m.compasDePulso(P.length - 1 - i0).compas + 1 : 1;
         m.bpmEn = p => {
             const x = Math.floor(i0 + p);
             if (P.length < 2) return 0;

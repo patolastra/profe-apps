@@ -12101,3 +12101,20 @@ a HV/HW.*
   compás escrito en la Armonía · Propio · ritmo de toda la parte · patrón del menú) y el aviso dice "los demás, con el
   propio". Prueba: Go Away, Coda del bajo, c. 83–84 con el propio y c. 85–86 con el de la Armonía.
 
+
+### MH. 📋 Ficha: el último compás de la canción existe — HECHO (2026-12-12)
+- **Necesidad (PO):** el último compás nunca se cierra con un toque en la Ficha y para el sistema "no existe" (p. ej.
+  la Coda de Go Away: 5 compases en la Armonía, "la sección tiene 4").
+- **Auditoría:** cada toque es el comienzo de un compás; el Arreglo, la Armonía y el Lector cuentan hasta el compás del
+  último toque, sin incluirlo.
+- **Decisión del PO:** el último compás dura como el anterior (si la grabación termina antes, se corta ahí); lo marcado
+  a mano manda. El final rítmico se escribe en la Armonía (regla MG), sin opción aparte en el arreglo.
+- **Alcance:** `comun/tempo-mapa.js` (`m.compasFin()`: el primer compás que ya no es de la canción), usado por
+  `ARREGLO/` (secciones de la Ficha), `ARMONIA/` (largo de cada sección) y `tabs/` (compases de la Ficha); `?v=mh` en
+  todas las páginas que cargan la pieza.
+- **Lugares de uso:** Arreglo (y lo que sale de él: Piano, Lector, Metalófono, Cajón y Ensayo de estudiantes), Armonía,
+  Lector (sincronizar con la Ficha).
+- **Hecho:** `TempoMapa.compasFin()`; Arreglo, Armonía y Lector cuentan el último compás.
+- **Prueba:** local, Go Away, sin guardar: Coda del Arreglo "c. 83 · 5" (antes 4), el bajo suena también en el c. 87
+  (con su ritmo propio, porque la Armonía no tiene ritmo en ese compás); la Armonía ya no avisa "la sección tiene 4".
+
