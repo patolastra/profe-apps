@@ -23,7 +23,7 @@
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
-<script src="../comun/tempo-mapa.js?v=mh"></script>
+<script src="../comun/tempo-mapa.js?v=mt"></script>
 <script src="../comun/un-sonido.js"></script>
 <script src="../comun/iconos.js?v=ld"></script>
 <script src="../comun/al-dia.js?v=lx"></script>
@@ -392,21 +392,17 @@ const A = {
 };
 
 // ══ Tonalidad y nombres ═════════════════════════════════════════════════════════════════
-const TONICAS = {
-    mayor: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
-    menor: ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D', 'G', 'C', 'F', 'Bb', 'Eb'],
-};
-const TODAS = ['C', 'C#', 'Db', 'D', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const TONICAS = TempoMapa.TONICAS;   // MT: las 15 de cada modo
+const TODAS = ['C', 'C#', 'Db', 'D', 'D#', 'Eb', 'E', 'F', 'F#', 'Gb', 'G', 'G#', 'Ab', 'A', 'A#', 'Bb', 'B', 'Cb'];
 const LET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SOLF_LET = { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' };
 const LET_SOLF = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 const pcDe = t => (LET[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0) + 12) % 12;
 const nombreTon = t => LET_SOLF[t[0]] + (t[1] === '#' ? '♯' : t[1] === 'b' ? '♭' : '');
 const nombreTonalidad = () => `${nombreTon(A.tonica)} ${A.modo}`;
-const BEM = { mayor: ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb'], menor: ['D', 'G', 'C', 'F', 'Bb', 'Eb'] };
-const SOL_S = ['do', 'do♯', 're', 're♯', 'mi', 'fa', 'fa♯', 'sol', 'sol♯', 'la', 'la♯', 'si'];
-const SOL_B = ['do', 're♭', 're', 'mi♭', 'mi', 'fa', 'sol♭', 'sol', 'la♭', 'la', 'si♭', 'si'];
-const nombreNota = m => (BEM[A.modo].includes(A.tonica) ? SOL_B : SOL_S)[m % 12];
+// MT: el nombre de una nota según la tonalidad (en Do♯ mayor "sol♯", en Re♭ mayor "la♭")
+const nombreNotaEn = (m, t) => TempoMapa.latinoNota(TempoMapa.escribirNota(((m % 12) + 12) % 12, { tonica: t, modo: A.modo })).toLowerCase();
+const nombreNota = m => nombreNotaEn(m, A.tonica);
 // Semitonos que se mueve la grabación para quedar en la tonalidad del arreglo (lo más corto: −6 a +6)
 function semitonos() {
     let d = (pcDe(A.tonica) - pcDe(A.audio.original) + 12) % 12;
@@ -419,7 +415,6 @@ const tonoDe = inst => A.tonos?.[inst] || A.tonica;
 const deltaInst = inst => corto12(pcDe(tonoDe(inst)) - pcDe(A.tonica));          // del arreglo al instrumento
 const semitonosDe = inst => corto12(pcDe(tonoDe(inst)) - pcDe(A.audio.original)); // la grabación, al tono del instrumento
 const nombreTonalidadDe = inst => `${nombreTon(tonoDe(inst))} ${A.modo}`;
-const nombreNotaEn = (m, t) => (BEM[A.modo].includes(t) ? SOL_B : SOL_S)[((m % 12) + 12) % 12];
 // La tónica (C, Db…) de un texto "Re♭ mayor"; null si no se entiende
 function tonicaDeTexto(txt) {
     const ton = String(txt || '').split(' '), letra = Object.entries(LET_SOLF).find(([, v]) => ton[0]?.startsWith(v));
@@ -428,7 +423,7 @@ function tonicaDeTexto(txt) {
 }
 // Una melodía (en su propia tonalidad) al tono del instrumento; sin tonalidad, como si estuviera en la del arreglo
 const deltaMel = (M, inst) => { const t = tonicaDeTexto(M?.tonalidad); return t ? corto12(pcDe(tonoDe(inst)) - pcDe(t)) : deltaInst(inst); };
-const trAcorde = (nombre, inst) => { const d = deltaInst(inst); return d ? transportar(nombre, d, tonoDe(inst), A.modo) : nombre; };
+const trAcorde = (nombre, inst) => tonoDe(inst) !== A.tonica ? transportar(nombre, deltaInst(inst), tonoDe(inst), A.modo, A.tonica) : nombre;
 
 // ══ Acordes ═════════════════════════════════════════════════════════════════════════════
 const CALIDAD = {
@@ -698,10 +693,10 @@ function desplegar(tr = null) {   // tr (MC): { ac, mel, tonica } = semitonos de
     acordes.splice(0, acordes.length, ...recortar(acordes));
     notas.forEach(n => {   // MC: al tono del piano
         const k = tr ? (n._mel ? tr.mel : tr.ac) : 0;
-        if (k) { n.m += k; n.nombre = nombreNotaEn(n.m, tr.tonica); }
+        if (k || (tr && tr.tonica !== A.tonica)) { n.m += k; n.nombre = nombreNotaEn(n.m, tr.tonica); }   // MT: también en una que suena igual
         delete n._mel;
     });
-    if (tr?.ac) acordes.forEach(a => { a.nombre = transportar(a.nombre, tr.ac, tr.tonica, A.modo); a.ms = (a.ms || []).map(m => m + tr.ac); });
+    if (tr && (tr.ac || tr.tonica !== A.tonica)) acordes.forEach(a => { a.nombre = transportar(a.nombre, tr.ac, tr.tonica, A.modo, A.tonica); a.ms = (a.ms || []).map(m => m + tr.ac); });
     notas.sort((a, b) => a.t - b.t || a.m - b.m);
     // Con Ficha, el arreglo dura hasta el final de la canción (la grabación sigue aunque el piano calle)
     if (modoFicha()) { const ms = seccionesMapa(), u = ms[ms.length - 1]; fin = Math.max(fin, negDeCompas(u.compas + u.largo)); }
@@ -1269,7 +1264,7 @@ window.addEventListener('message', e => {
 // así en la 🎶 Armonía, que quedaba en otro tono)
 function cambiarTonica(nueva) {
     const d = (pcDe(nueva) - pcDe(A.tonica) + 12) % 12;
-    if (d) A.secciones.forEach(x => { if ((x.acordes || '').trim()) x.acordes = transportar(x.acordes, d, nueva, A.modo); });
+    if (d || nueva !== A.tonica) A.secciones.forEach(x => { if ((x.acordes || '').trim()) x.acordes = transportar(x.acordes, d, nueva, A.modo, A.tonica); });
     A.tonica = nueva;
     if (d) { completarVoicings(); pintarSecciones(); }
 }
@@ -1691,17 +1686,16 @@ const REHACER = PARAMS.get('rehacer') === '1';
 // s.acordes es la copia en la tonalidad del arreglo (transportada), que sigue a la Armonía como las melodías y los ritmos.
 // Lo escrito en ② se guarda en la Armonía al guardar el arreglo (un arreglo 📌 fijado no la toca). Varias secuencias
 // pueden tocar la misma parte (los mismos acordes de distintas maneras): cambian juntas.
-const LETRAS_S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const LETRAS_B = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-function transportar(txt, semis, tonica, modo) {
+// MT: cada raíz se escribe según la tonalidad de llegada (TempoMapa.escribirNota). origen = la tonalidad de donde viene:
+// sin semitonos y en la misma tonalidad, el texto queda como se escribió; en una que suena igual (Re♭ → Do♯), se reescribe.
+function transportar(txt, semis, tonica, modo, origen) {
     semis = ((semis % 12) + 12) % 12;
-    if (!semis) return String(txt || '');
-    const L = (BEM[modo] || []).includes(tonica) ? LETRAS_B : LETRAS_S;
+    if (!semis && (!origen || origen === tonica)) return String(txt || '');
     return String(txt || '').replace(/(^|[\s\/(|])(do|re|mi|fa|sol|la|si|[A-G])([#b♯♭]?)/gi, (m, pre, raiz, alt) => {
         const so = SOLF_LET[raiz.toLowerCase()];
         if (!so && raiz.length === 1 && raiz !== raiz.toUpperCase()) return m;
         const a = alt === '♯' ? '#' : alt === '♭' ? 'b' : alt;
-        return pre + L[(pcDe((so || raiz) + a) + semis) % 12];
+        return pre + TempoMapa.escribirNota((pcDe((so || raiz) + a) + semis) % 12, { tonica, modo });
     });
 }
 let armonias = [];   // las Armonías de la canción: [{ id, etiqueta, d }]
@@ -1770,7 +1764,7 @@ function ritmoArmonia(s, ci = null, soloCompas = false) {
     return ritArmCache.get(k);
 }
 const semisArm = arm => pcDe(A.tonica) - pcDe(arm.d.tonica || A.tonica);   // de la Armonía al arreglo
-const parteTxt = (arm, pid) => { const p = arm.d.partes.find(x => x.id === pid); return p ? transportar(p.acordes, semisArm(arm), A.tonica, A.modo) : null; };
+const parteTxt = (arm, pid) => { const p = arm.d.partes.find(x => x.id === pid); return p ? transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica) : null; };
 // Seguir a la Armonía (lo escrito aquí y aún no guardado no se pisa)
 async function seguirArmonia(cambios) {
     if (!A.armonia?.origen) return;
@@ -1804,7 +1798,7 @@ async function guardarArmonia(arregloId) {
         const antes = JSON.stringify(arm.d);
         conAc.forEach(s => {
             if (!s.parte) s.parte = s.id;
-            const txt = transportar(s.acordes, -semisArm(arm), arm.d.tonica, arm.d.modo);
+            const txt = transportar(s.acordes, -semisArm(arm), arm.d.tonica || A.tonica, arm.d.modo || A.modo, A.tonica);
             const p = arm.d.partes.find(x => x.id === s.parte);
             if (p) p.acordes = txt; else arm.d.partes.push({ id: s.parte, nombre: s.nombre || 'Parte', acordes: txt });
         });
@@ -1975,7 +1969,7 @@ $('arm-sel').onchange = e => {
     const norm = t => String(t || '').trim().toLowerCase();
     A.secciones.forEach(s => {
         const p = arm.d.partes.find(x => x.id === s.parte) || arm.d.partes.find(x => norm(x.nombre) === norm(s.nombre));
-        if (p) { s.parte = p.id; s.acordes = transportar(p.acordes, semisArm(arm), A.tonica, A.modo); }
+        if (p) { s.parte = p.id; s.acordes = transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica); }
     });
     completarVoicings(); pintarTodo(); cambio();
     repartir(['piano', ...Object.keys(A.cuerdas || {})]);   // LQ: lo vacío, por secciones
@@ -3096,7 +3090,7 @@ function secuenciaArmonia(x) {
     const p = arm.d.partes.find(q => q.seccion && secBase(q.seccion) === secBase(x.nombre) && String(q.acordes || '').trim());
     if (!p) return null;
     let sq = A.secciones.find(s => s.parte === p.id);
-    if (!sq) { sq = { id: genId(), nombre: p.nombre || x.nombre, acordes: transportar(p.acordes, semisArm(arm), A.tonica, A.modo), parte: p.id, melodia: false, melDesde: 1 }; A.secciones.push(sq); }
+    if (!sq) { sq = { id: genId(), nombre: p.nombre || x.nombre, acordes: transportar(p.acordes, semisArm(arm), A.tonica, A.modo, arm.d.tonica), parte: p.id, melodia: false, melDesde: 1 }; A.secciones.push(sq); }
     return sq;
 }
 async function repartir(insts, { melPiano = false } = {}) {

@@ -12274,3 +12274,25 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar (borrador borrado): bajo, Coro con Nombres → sobre la tablatura "Lab" y "Reb"
   en su lugar; las otras secciones sin nombres; guitarra con Notas del acorde → botón en su línea y `nombres` en los datos.
 - **Ojo:** el bemol se escribe "b" (Lab, Reb), igual que los acordes de la guitarra en el Lector.
+
+### MT. Enarmonía, etapa 1: elegir la tonalidad y escribir según ella — HECHO (2026-12-12)
+- **Necesidad (PO):** enarmonía para todo el sistema: hoy solo se puede elegir Re♭ mayor, no Do♯; cada nota y cada
+  acorde debe escribirse según la tonalidad, con ♯ y ♭.
+- **Decisión del PO:** dos etapas; esta es la 1. Las 15 tonalidades de cada modo (hasta 7 ♯ o 7 ♭) y una sola regla
+  para escribir notas y acordes según la tonalidad elegida, en la Ficha, el Arreglo (tonalidad por instrumento y acordes
+  transportados), la Armonía y el Editor de Melodías. Lo que el profe escribe a mano no se cambia. Etapa 2 (aparte):
+  lo que ven los estudiantes (Lector, Piano, Metalófono) con ♯ ♭ en latino.
+- **Lugares:** `comun/tempo-mapa.js` (Ficha en TEMPO y en la Biblioteca, Arreglo, Armonía, Melodía; también la cargan
+  Lector, Piano, Cajón y Ritmos: se sube su `?v=` en todas).
+- **Hecho:** `comun/tempo-mapa.js` (`?v=mt` en las 9 páginas): `TONICAS` con 15 por modo; `quintas` (armadura),
+  `escribirNota(pc, tonalidad)` (la letra del grado de la escala; fuera de la escala ♭3 ♭6 ♭7 en mayor, 3 6 7 subidos en
+  menor, el resto según la armadura; sin dobles y sin alteración si se puede), `latinoNota`, `tonicaEn` (la misma
+  tónica si está en la lista; si no, la que suena igual). Arreglo y Armonía: `transportar(…, origen)` escribe cada raíz
+  con `escribirNota` y reescribe también entre tonalidades que suenan igual (Re♭ → Do♯); el texto escrito a mano no
+  cambia si la tonalidad no cambia. Arreglo: nombres de notas del piano según la tonalidad; tonalidad por instrumento
+  con las 15 (el bajo en Do♯ con la canción en Re♭: mismo sonido, acordes con ♯). Melodía: armadura de las 15; "≠
+  canción" también si solo cambia la escritura. Ficha (TEMPO y Biblioteca): 15 tónicas; mayor ↔ menor conserva la
+  escritura si existe.
+- **Prueba:** local, Go Away, sin guardar: Arreglo Re♭ → Do♯: "Db Bbm / Gb Ab" pasa a "C# A#m / F# G#" y vuelve igual;
+  bajo en Do♯: Bbm → A#m, grabación sin mover. Armonía: lo mismo al cambiar el tono. Melodía en Do♯: do♯ re♯ mi♯ fa♯
+  sol♯ la♯ si♯, 7 sostenidos en el pentagrama, aviso "≠ canción: Re♭ mayor". Escalas revisadas en las 15 tonalidades.

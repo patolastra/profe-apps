@@ -23,6 +23,8 @@
 //   m.bpm                → tempo de referencia (la mediana de lo marcado, redondeado; 0 si no hay)
 //   m.tonalidad          → { tonica, modo } o null; TempoMapa.nombreTonalidad(t) → "La mayor", "Fa♯ menor"
 //   TempoMapa.mismaTonalidad(a, b) → misma tónica (Re♭ = Do♯) y mismo modo
+//   MT: TempoMapa.TONICAS (15 por modo) · quintas(t) · escribirNota(pc, t) → 'C#' / 'Db' según la tonalidad ·
+//       latinoNota('Db') → 'Re♭' · tonicaEn(lista, t) → esa tónica o la que suena igual
 //   m.compasSimple()     → pulsos por compás si la cifra del compás 1 es 2/4, 3/4 o 4/4; si no, 0
 //   m.cifraApp()         → TempoMapa.cifraInfo de la cifra del compás 1 (o null si no es del sistema; deudas FN y FO)
 //   TempoMapa.cambiarCifra(datos, { compas, n, d }, 'compases' | 'pulsos') → datos con la nueva cifra (las secciones
@@ -358,10 +360,47 @@
             document.body.appendChild(fondo);
         });
     }
+    // MT: las 15 de cada modo (hasta 7 sostenidos o 7 bemoles): Do♯ y Re♭ mayor, Fa♯ y Sol♭, Si y Do♭…
     const TONICAS = {
-        mayor: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
-        menor: ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D', 'G', 'C', 'F', 'Bb', 'Eb'],
+        mayor: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'C#', 'Cb', 'Gb', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
+        menor: ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D#', 'A#', 'D', 'G', 'C', 'F', 'Bb', 'Eb', 'Ab'],
     };
+    // ── Enarmonía (MT): cada nota se escribe según la tonalidad ──
+    // quintas({ tonica, modo }) → armadura: sostenidos > 0, bemoles < 0 (Re♭ mayor −5, Do♯ mayor 7, Mi♭ menor −6)
+    const quintas = t => {
+        const ton = t?.tonica || 'C';
+        return 'FCGDAEB'.indexOf(ton[0]) - 1 + 7 * (ton[1] === '#' ? 1 : ton[1] === 'b' ? -1 : 0) - (t?.modo === 'menor' ? 3 : 0);
+    };
+    // escribirNota(pc, { tonica, modo }) → 'C#' / 'Db' / 'Fb'… (clave americana). Las notas de la escala con su letra;
+    // las otras como en la música (♭3 ♭6 ♭7 en mayor; 3, 6 y 7 subidos en menor; el resto según la armadura), nunca doble
+    // y sin alteración si se puede (en Re♭ mayor, Mi y no Fa♭).
+    const LETR = 'CDEFGAB', NATP = [0, 2, 4, 5, 7, 9, 11];
+    const ESC = { mayor: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10] };
+    const CROM = { mayor: { 1: 0, 3: 'b', 6: 0, 8: 'b', 10: 'b' }, menor: { 1: 'b', 4: '#', 6: 0, 9: '#', 11: '#' } };
+    function escribirNota(pc, t) {
+        const ton = t?.tonica || 'C', modo = t?.modo === 'menor' ? 'menor' : 'mayor';
+        const Lt = LETR.indexOf(ton[0]), esc = ESC[modo];
+        const rel = (((pc - pcDe(ton)) % 12) + 12) % 12;
+        const con = d => {
+            const L = (Lt + d) % 7; let acc = (((pc - NATP[L]) % 12) + 12) % 12; if (acc > 6) acc -= 12;
+            return { L, acc };
+        };
+        let x, d = esc.indexOf(rel);
+        if (d >= 0) x = con(d);
+        else {
+            let r = CROM[modo][rel]; if (!r) r = quintas({ tonica: ton, modo }) < 0 ? 'b' : '#';
+            const abajo = con(esc.length - 1 - [...esc].reverse().findIndex(v => v < rel));   // el grado de abajo, subido
+            const arriba = con(esc.findIndex(v => v > rel) < 0 ? 7 : esc.findIndex(v => v > rel));   // el de arriba, bajado
+            x = r === '#' ? abajo : arriba;
+            const otra = x === abajo ? arriba : abajo;
+            if (Math.abs(x.acc) > 1 || (x.acc && !otra.acc)) x = otra;   // sin dobles; si una va sin alteración, esa
+        }
+        return LETR[x.L] + (x.acc > 0 ? '#'.repeat(x.acc) : 'b'.repeat(-x.acc));
+    }
+    // 'C#' → 'Do♯' (latino, con ♯ ♭); 'Db' → 'Re♭'
+    const latinoNota = n => n ? (SOLF[n[0]] || n[0]) + n.slice(1).replace(/#/g, '♯').replace(/b/g, '♭') : '';
+    // La tónica de una lista que es esa misma (C# si se eligió C#) o, si no está, la que suena igual
+    const tonicaEn = (lista, t) => !t?.tonica ? null : lista.find(x => x === t.tonica) || lista.find(x => pcDe(x) === pcDe(t.tonica)) || null;
 
-    window.TempoMapa = { crear, cargar, cargarFicha, desdeReaper, nombreTonalidad, mismaTonalidad, TONICAS, versosDeLetra, CIFRAS, cifraInfo, cambiarCifra, preguntarCambioCifra, juntarTramos };
+    window.TempoMapa = { crear, cargar, cargarFicha, desdeReaper, nombreTonalidad, mismaTonalidad, TONICAS, quintas, escribirNota, latinoNota, tonicaEn, versosDeLetra, CIFRAS, cifraInfo, cambiarCifra, preguntarCambioCifra, juntarTramos };
 })();

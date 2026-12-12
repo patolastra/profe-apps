@@ -24,7 +24,7 @@
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
-<script src="../comun/tempo-mapa.js?v=mh"></script>
+<script src="../comun/tempo-mapa.js?v=mt"></script>
 <script src="../comun/un-sonido.js"></script>
 <script src="../comun/al-dia.js?v=lx"></script>
 <script src="../comun/ficha.js?v=js"></script>
@@ -162,13 +162,12 @@ let contenidoBase = '', etiquetaBase = '', extra = {};   // extra: nacio, de (se
 const H = { tonica: 'C', modo: 'mayor', partes: [] };
 
 // ══ Tonalidad y acordes (las mismas reglas que el Editor de arreglos) ══════════════════════
-const TONICAS = { mayor: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'], menor: ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D', 'G', 'C', 'F', 'Bb', 'Eb'] };
+const TONICAS = TempoMapa.TONICAS;   // MT: las 15 de cada modo
 const LET = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const SOLF_LET = { do: 'C', re: 'D', mi: 'E', fa: 'F', sol: 'G', la: 'A', si: 'B' };
 const LET_SOLF = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
 const pcDe = t => (LET[t[0]] + (t[1] === '#' ? 1 : t[1] === 'b' ? -1 : 0) + 12) % 12;
 const nombreTon = t => LET_SOLF[t[0]] + (t[1] === '#' ? '♯' : t[1] === 'b' ? '♭' : '');
-const BEM = { mayor: ['F', 'Bb', 'Eb', 'Ab', 'Db', 'Gb'], menor: ['D', 'G', 'C', 'F', 'Bb', 'Eb'] };
 const CALIDAD = {
     '': [0, 4, 7], M: [0, 4, 7], m: [0, 3, 7], '-': [0, 3, 7], min: [0, 3, 7],
     7: [0, 4, 7, 10], maj7: [0, 4, 7, 11], M7: [0, 4, 7, 11], '7M': [0, 4, 7, 11], m7: [0, 3, 7, 10], '-7': [0, 3, 7, 10],
@@ -193,17 +192,16 @@ function leerAcorde(tok) {
 }
 const REPITE = ['%', '-', '_'];
 const tokOk = t => !t.trim() || REPITE.includes(t.trim()) || !!leerAcorde(t);
-const LETRAS_S = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-const LETRAS_B = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-function transportar(txt, semis, tonica, modo) {
+// MT: cada raíz se escribe según la tonalidad de llegada (TempoMapa.escribirNota). origen = la tonalidad de donde viene:
+// sin semitonos y en la misma tonalidad, el texto queda como se escribió; en una que suena igual (Re♭ → Do♯), se reescribe.
+function transportar(txt, semis, tonica, modo, origen) {
     semis = ((semis % 12) + 12) % 12;
-    if (!semis) return String(txt || '');
-    const L = (BEM[modo] || []).includes(tonica) ? LETRAS_B : LETRAS_S;
+    if (!semis && (!origen || origen === tonica)) return String(txt || '');
     return String(txt || '').replace(/(^|[\s\/(|])(do|re|mi|fa|sol|la|si|[A-G])([#b♯♭]?)/gi, (m, pre, raiz, alt) => {
         const so = SOLF_LET[raiz.toLowerCase()];
         if (!so && raiz.length === 1 && raiz !== raiz.toUpperCase()) return m;
         const a = alt === '♯' ? '#' : alt === '♭' ? 'b' : alt;
-        return pre + L[(pcDe((so || raiz) + a) + semis) % 12];
+        return pre + TempoMapa.escribirNota((pcDe((so || raiz) + a) + semis) % 12, { tonica, modo });
     });
 }
 
@@ -501,7 +499,7 @@ $('b-parte').onclick = e => {
 $('tonica').onchange = e => {
     e.target.blur();
     const nueva = e.target.value, antes = H.tonica, semis = pcDe(nueva) - pcDe(antes);
-    H.partes.forEach(p => { p.compases = p.compases.map(c => conRitmo(c.map(t => t.trim() && !REPITE.includes(t.trim()) ? transportar(t, semis, nueva, H.modo) : t), c)); });
+    H.partes.forEach(p => { p.compases = p.compases.map(c => conRitmo(c.map(t => t.trim() && !REPITE.includes(t.trim()) ? transportar(t, semis, nueva, H.modo, antes) : t), c)); });
     H.tonica = nueva;
     pintar();
     if (semis && H.partes.some(p => p.compases.flat().some(t => t.trim()))) toast(`Se transportaron los acordes de ${nombreTon(antes)} a ${nombreTon(nueva)}`);

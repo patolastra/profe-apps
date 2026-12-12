@@ -21,7 +21,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js"></script>
 <script src="../vendor/vexflow.js"></script>
-<script src="../comun/tempo-mapa.js?v=mh"></script>
+<script src="../comun/tempo-mapa.js?v=mt"></script>
 <script src="../comun/un-sonido.js"></script>
 <script src="../comun/al-dia.js?v=lx"></script>
 <script src="../comun/ficha.js?v=js"></script>
@@ -304,13 +304,9 @@ const LETRAS = ['C', 'D', 'E', 'F', 'G', 'A', 'B'];
 const NAT = [0, 2, 4, 5, 7, 9, 11];
 const SOLFEO = ['do', 're', 'mi', 'fa', 'sol', 'la', 'si'];
 const ESCALA = { mayor: [0, 2, 4, 5, 7, 9, 11], menor: [0, 2, 3, 5, 7, 8, 10] };
-const TONICAS = {
-    mayor: ['C', 'G', 'D', 'A', 'E', 'B', 'F#', 'Db', 'Ab', 'Eb', 'Bb', 'F'],
-    menor: ['A', 'E', 'B', 'F#', 'C#', 'G#', 'D', 'G', 'C', 'F', 'Bb', 'Eb'],
-};
+const TONICAS = TempoMapa.TONICAS;   // MT: las 15 de cada modo
 // Armadura (sostenidos > 0, bemoles < 0) para el MIDI
-const ARMADURA = { mayor: { C: 0, G: 1, D: 2, A: 3, E: 4, B: 5, 'F#': 6, Db: -5, Ab: -4, Eb: -3, Bb: -2, F: -1 },
-                   menor: { A: 0, E: 1, B: 2, 'F#': 3, 'C#': 4, 'G#': 5, D: -1, G: -2, C: -3, F: -4, Bb: -5, Eb: -6 } };
+// Armadura (MT: de TempoMapa.quintas, las 15 de cada modo)
 const ACC_TXT = { '-2': '𝄫', '-1': '♭', '0': '', '1': '♯', '2': '𝄪' };
 const ACC_VF = { '-2': 'bb', '-1': 'b', '0': 'n', '1': '#', '2': '##' };
 
@@ -1079,7 +1075,7 @@ function pintarDif() {
     dc.textContent = difC ? `≠ canción: ${ct}` : '';
     dc.disabled = !n;
     dc.title = n ? `La canción está en ${ct} (su Ficha). Toca para usarlo.` : `La canción está en ${ct}: el editor de melodías aún no lo escribe.`;
-    const t = oficial?.tonalidad, difT = !!t && !TempoMapa.mismaTonalidad(t, { tonica: M.tonica, modo: M.modo });
+    const t = oficial?.tonalidad, difT = !!t && (t.modo !== M.modo || TempoMapa.tonicaEn(TONICAS[t.modo], t) !== M.tonica);   // MT: Do♯ ≠ Re♭
     dt.classList.toggle('on', difT);
     dt.textContent = difT ? `≠ canción: ${TempoMapa.nombreTonalidad(t)}` : '';
     dt.title = difT ? `La canción está en ${TempoMapa.nombreTonalidad(t)} (su Ficha). Toca para usarla: la melodía se mueve con ella.` : '';
@@ -1108,7 +1104,7 @@ document.getElementById('inicio-sec').addEventListener('change', e => { e.target
 function usarOficial({ tempo = false } = {}) {
     if (!oficial) return;
     const t = oficial.tonalidad;
-    if (t) { M.modo = t.modo; M.tonica = TONICAS[t.modo].find(x => TempoMapa.mismaTonalidad({ tonica: x, modo: t.modo }, t)) || M.tonica; }
+    if (t) { M.modo = t.modo; M.tonica = TempoMapa.tonicaEn(TONICAS[t.modo], t) || M.tonica; }
     const ca = oficial.cifraApp();
     if (ca) ponerCifraM(ca.texto);
     // El tempo de la Ficha va en la figura de abajo de su cifra (6/8: corcheas); en pantalla, en el pulso contado
@@ -1120,7 +1116,7 @@ document.getElementById('dif-compas').onclick = e => {
 };
 document.getElementById('dif-ton').onclick = e => {
     e.target.blur(); const t = oficial?.tonalidad; if (!t) return;
-    M.modo = t.modo; M.tonica = TONICAS[t.modo].find(x => TempoMapa.mismaTonalidad({ tonica: x, modo: t.modo }, t)) || M.tonica;
+    M.modo = t.modo; M.tonica = TempoMapa.tonicaEn(TONICAS[t.modo], t) || M.tonica;
     setSeg('seg-modo', M.modo); llenarTonicas(); huboCambio(); pintarTodo();
 };
 // Al guardar el Mapa de tempo de esta canción en otra pestaña, el aviso se pone al día
@@ -1355,7 +1351,7 @@ function midiBytes() {
     const us = Math.round(60000000 / M.tempo);
     ev.push([0, 0, [0xff, 0x51, 3, (us >> 16) & 255, (us >> 8) & 255, us & 255]]);
     ev.push([0, 0, [0xff, 0x58, 4, infoM().n, Math.log2(infoM().d), Math.round(24 * M.pulso), 8]]);   // cifra y su pulso (FO)
-    const sf = ARMADURA[M.modo][M.tonica] || 0;
+    const sf = TempoMapa.quintas({ tonica: M.tonica, modo: M.modo });
     ev.push([0, 0, [0xff, 0x59, 2, (sf + 256) & 255, M.modo === 'menor' ? 1 : 0]]);
     for (const n of M.notas) {
         if (!(n.g > 0)) continue;
