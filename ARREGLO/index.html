@@ -101,6 +101,20 @@
     #cj-modal.on { display: flex; }
     .cj-modal-cab { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--panel); border-bottom: 1px solid var(--borde); }
     #cj-marco { flex: 1 1 auto; border: 0; width: 100%; }
+    /* Elegir digitación (MB): tarjetas por nota y mástil de resumen */
+    #dg-modal { position: absolute; left: 0; top: 0; bottom: 0; width: max(540px, 58%); display: none; flex-direction: column; background: var(--bg);
+        border-right: 1px solid var(--borde); z-index: 21; box-shadow: 8px 0 24px rgba(0,0,0,.4); }
+    #dg-modal.on { display: flex; }
+    #dg-cuerpo { flex: 1 1 auto; overflow: auto; padding: 14px; }
+    .dg-cards { display: flex; flex-wrap: wrap; gap: 12px; }
+    .dg-card { padding: 8px 10px 6px; border: 1px solid var(--borde); border-radius: 10px; background: #0b1222; text-align: center; }
+    .dg-card.cambio { border-color: var(--acento); }
+    .dg-card b { font-size: 16px; }
+    .dg-card small { display: block; font-size: 12px; color: var(--tenue); margin-top: 2px; }
+    .dg-mastil { display: block; margin: 4px auto 0; }
+    .dg-mastil .dg-op { cursor: pointer; }
+    .dg-mastil .dg-op:hover circle { stroke: var(--acento); }
+    .dg-resumen { overflow-x: auto; }
     /* Mapa instrumentos × secciones (deuda JU): solo para mirar; clic lleva a la pantalla del instrumento */
     #inst .btn[data-inst="mapa"] { width: 84px; }
     #mapa { display: none; flex: 1 1 auto; min-width: 0; overflow: auto; padding: 16px 18px; }
@@ -311,6 +325,12 @@
     <div id="cj-modal"><div class="cj-modal-cab"><b id="cj-modal-tit"></b><span class="sep"></span>
         <span class="ayuda">Cada cambio suena en la vista previa, con la grabación</span><button class="btn" id="cj-modal-cerrar" title="Guarda el ritmo y vuelve al arreglo">Listo</button></div>
         <iframe id="cj-marco" title="Programador del Cajón"></iframe></div>
+    <div id="dg-modal"><div class="cj-modal-cab"><b id="dg-tit"></b><span class="sep"></span>
+        <span class="ayuda" id="dg-ayuda"></span>
+        <button class="btn" id="dg-cancelar" title="Vuelve al arreglo sin cambiar nada">Cancelar</button>
+        <button class="btn" id="dg-volver" title="Volver a las tarjetas de cada nota">← Modificar</button>
+        <button class="btn on" id="dg-siguiente"></button></div>
+        <div id="dg-cuerpo"></div></div>
     <div id="vista">
         <div id="vista-tit">Vista previa — así lo ve el estudiante</div>
         <iframe id="previa" class="p-piano" src="../PIANO/index.html?vista=editor" title="Vista previa"></iframe>
@@ -2699,10 +2719,80 @@ function ponerLugar(cu, ms, cuerda, guardar = true) {
 }
 function htmlLugares(inst) {
     const L = cuLugares[inst]; if (!L?.length) return '';
-    return `<div class="cu-pos-tit">Lugar de cada nota, para todo el arreglo (también Ctrl + ↑ ↓ en el Lector; Alt + ↑ ↓ solo las elegidas)</div>
-        <div class="cu-chips">${L.map((q, i) => `<div class="cu-chip cu-lug" data-l="${i}"><b>${esc(q.nombre)}</b>
-        <select data-cu-lugar title="En qué cuerda se toca ${esc(q.nombre)}"><option value="">Auto${q.regla ? '' : ` · ${ORD_CU[q.s]} tr. ${q.f}`}</option>${q.ops.map(o => `<option value="${o.s + 1}"${q.regla === o.s + 1 ? ' selected' : ''}>${ORD_CU[o.s]} cuerda · tr. ${o.f}</option>`).join('')}</select></div>`).join('')}</div>`;
+    return `<div class="fila" style="margin:${cuAcordes[inst]?.length && inst !== 'bajo' ? '10px' : '0'} 0 4px"><button class="btn" id="dg-abrir" title="Dónde se toca cada nota, para todo el arreglo (también Ctrl + ↑ ↓ en el Lector)">Elegir digitación</button></div>`;
 }
+// ── Elegir digitación (MB): una tarjeta por nota con su mástil chico; luego el resumen en un mástil, Modificar o Aceptar.
+// Borrador: dg.elegido[ms] = { s, f } (el lugar que se ve); al Aceptar, lo que cambió queda como regla (lugar[ms]).
+const CUERDAS_N = { guitarra: 6, ukelele: 4, bajo: 4 };
+const dg = { inst: null, L: [], elegido: {}, paso: 'cards' };
+function dgMastil(nC, f0, f1, puntos, chico) {
+    const W = chico ? 30 : 52, H = chico ? 18 : 40, x0 = chico ? 26 : 40, y0 = chico ? 12 : 26, n = f1 - f0;
+    const ancho = x0 + n * W + 10, alto = y0 + (nC - 1) * H + (chico ? 22 : 28);
+    const xF = f => f === 0 ? x0 - 12 : x0 + (f - f0 - 0.5) * W, yS = s => y0 + s * H;
+    let g = `<svg class="dg-mastil" ${chico ? `width="${ancho}" height="${alto}"` : 'style="width:100%;height:auto"'} viewBox="0 0 ${ancho} ${alto}">`;
+    for (let k = 0; k <= n; k++) g += `<line x1="${x0 + k * W}" y1="${y0 - 6}" x2="${x0 + k * W}" y2="${yS(nC - 1) + 6}" stroke="#475569" stroke-width="${k === 0 && f0 === 0 ? 4 : 1}"/>`;
+    for (let s = 0; s < nC; s++) g += `<line x1="${x0 - 18}" y1="${yS(s)}" x2="${x0 + n * W}" y2="${yS(s)}" stroke="#94a3b8" stroke-width="${1 + s * 0.35}"/>`;
+    for (let k = f0 + 1; k <= f1; k++) g += `<text x="${xF(k)}" y="${yS(nC - 1) + (chico ? 18 : 22)}" font-size="${chico ? 10 : 11}" fill="#94a3b8" text-anchor="middle">${k}</text>`;
+    const r = chico ? 8 : 17;
+    puntos.forEach(p => {
+        const x = xF(p.f), y = yS(p.s);
+        g += p.elegido
+            ? `<g class="dg-op" data-ms="${p.ms}" data-s="${p.s}" data-f="${p.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="#22d3ee" stroke="#0e7490" stroke-width="2"/>${p.txt ? `<text x="${x}" y="${y + 4}" font-size="11" font-weight="700" fill="#0b1222" text-anchor="middle">${esc(p.txt)}</text>` : ''}</g>`
+            : `<g class="dg-op" data-ms="${p.ms}" data-s="${p.s}" data-f="${p.f}"><circle cx="${x}" cy="${y}" r="${r}" fill="#0b1222" stroke="#64748b" stroke-width="1.5" stroke-dasharray="3 3"/>${p.txt ? `<text x="${x}" y="${y + 4}" font-size="11" fill="#94a3b8" text-anchor="middle">${esc(p.txt)}</text>` : ''}</g>`;
+    });
+    return g + '</svg>';
+}
+function abrirDigitacion() {
+    const inst = cuerdaActual(), L = cuLugares[inst]; if (!inst || !L?.length) return;
+    dg.inst = inst; dg.L = L; dg.paso = 'cards'; dg.elegido = {};
+    L.forEach(q => { const o = (q.regla && q.ops.find(x => x.s === q.regla - 1)) || { s: q.s, f: q.f }; dg.elegido[q.ms] = { s: o.s, f: o.f }; });
+    dg.inicial = JSON.parse(JSON.stringify(dg.elegido));
+    $('dg-modal').classList.add('on'); pintarDigitacion();
+}
+function pintarDigitacion() {
+    const nC = CUERDAS_N[dg.inst] || 6, cards = dg.paso === 'cards';
+    $('dg-tit').textContent = `Digitación · ${CUERDAS[dg.inst].replace(/^\S+\s/, '')}`;
+    $('dg-ayuda').textContent = cards ? 'Clic en el lugar donde se toca cada nota' : 'Así queda la mano: clic en un lugar punteado para cambiarlo';
+    $('dg-volver').style.visibility = cards ? 'hidden' : 'visible';
+    $('dg-siguiente').textContent = cards ? 'Ver resumen →' : 'Aceptar';
+    $('dg-siguiente').title = cards ? 'Ver todas las notas en un solo mástil' : 'Guarda la digitación y vuelve al arreglo';
+    if (cards) {
+        $('dg-cuerpo').innerHTML = `<div class="dg-cards">${dg.L.map(q => {
+            const e = dg.elegido[q.ms], fs = q.ops.map(o => o.f), f0 = Math.max(0, Math.min(...fs) - 1), f1 = Math.max(f0 + 3, Math.max(...fs) + 1);
+            const cambio = e.s !== dg.inicial[q.ms].s;
+            return `<div class="dg-card${cambio ? ' cambio' : ''}"><b>${esc(q.nombre)}</b>${dgMastil(nC, f0, f1, q.ops.map(o => ({ ms: q.ms, s: o.s, f: o.f, elegido: o.s === e.s })), true)}
+                <small>${ORD_CU[e.s]} cuerda · traste ${e.f}${q.ops.length === 1 ? ' · único lugar' : ''}</small></div>`;
+        }).join('')}</div>`;
+    } else {
+        const pts = [], fs = [];
+        dg.L.forEach(q => q.ops.forEach(o => { const el = o.s === dg.elegido[q.ms].s; pts.push({ ms: q.ms, s: o.s, f: o.f, elegido: el, txt: q.nombre }); fs.push(o.f); }));
+        const f1 = Math.max(5, ...dg.L.map(q => dg.elegido[q.ms].f)) + 2;   // hasta un poco más allá de lo elegido
+        const fuera = pts.filter(p => p.f > f1).length;
+        for (let i = pts.length - 1; i >= 0; i--) if (pts[i].f > f1) pts.splice(i, 1);
+        pts.sort((a, b) => a.elegido - b.elegido);   // las elegidas encima
+        $('dg-cuerpo').innerHTML = `<div class="dg-resumen">${dgMastil(nC, 0, f1, pts, false)}</div>
+            <div class="ayuda" style="margin-top:10px">Lleno = donde se toca · punteado = otro lugar posible${fuera ? ` (${fuera} más arriba del traste ${f1}: en las tarjetas)` : ''}. Vale para todo el arreglo; una nota suelta se cambia en el Lector con Alt + ↑ ↓.</div>`;
+    }
+}
+function cerrarDigitacion() { $('dg-modal').classList.remove('on'); }
+$('dg-cuerpo').addEventListener('click', e => {
+    const g = e.target.closest('.dg-op'); if (!g) return;
+    dg.elegido[+g.dataset.ms] = { s: +g.dataset.s, f: +g.dataset.f };
+    pintarDigitacion();
+});
+$('dg-cancelar').onclick = e => { e.target.blur(); cerrarDigitacion(); };
+$('dg-volver').onclick = e => { e.target.blur(); dg.paso = 'cards'; pintarDigitacion(); };
+$('dg-siguiente').onclick = e => {
+    e.target.blur();
+    if (dg.paso === 'cards') { dg.paso = 'resumen'; pintarDigitacion(); return; }
+    const cu = A.cuerdas?.[dg.inst];
+    if (cu) {
+        let hubo = false;
+        dg.L.forEach(q => { const a = dg.elegido[q.ms], b = dg.inicial[q.ms]; if (a.s !== b.s) { ponerLugar(cu, q.ms, a.s + 1, false); hubo = true; } });
+        if (hubo) cambio();
+    }
+    cerrarDigitacion();
+};
 function pintarPosiciones() {
     const inst = cuerdaActual(), el = $('cu-pos'); if (!el) return;
     const L = inst !== 'bajo' && inst && cuAcordes[inst];
@@ -2712,13 +2802,8 @@ function pintarPosiciones() {
         <select data-cu-pos title="Otra posición de ${esc(a.acorde)}">${a.ops.map((o, j) => `<option value="${j}"${j === a.elegida ? ' selected' : ''} title="${esc(o.sub)}">${esc(o.nombre)}</option>`).join('')}</select>
         <small>${esc(a.ops[a.elegida].sub)}</small></div>`).join('')}</div>` + htmlLugares(inst);
 }
+$('cu-pos').addEventListener('click', e => { if (e.target.id === 'dg-abrir') { e.target.blur(); abrirDigitacion(); } });   // MB
 $('cu-pos').addEventListener('change', e => {
-    if (e.target.matches('[data-cu-lugar]')) {   // MA
-        e.target.blur();
-        const inst = cuerdaActual(), q = cuLugares[inst]?.[+e.target.closest('.cu-lug').dataset.l], cu = A.cuerdas?.[inst];
-        if (q && cu) ponerLugar(cu, q.ms, +e.target.value || null);
-        return;
-    }
     if (!e.target.matches('[data-cu-pos]')) return;
     e.target.blur();
     const inst = cuerdaActual(), a = cuAcordes[inst]?.[+e.target.closest('.cu-chip').dataset.i]; if (!a) return;
@@ -2750,7 +2835,9 @@ window.addEventListener('message', e => {
         if (!Object.keys(cu.oct).length) delete cu.oct;
         cambio();
     }
-    if (e.data.tipo === 'arreglo-lugares') { cuLugares[e.data.instrumento] = e.data.lugares || []; pintarPosiciones(); }
+    if (e.data.tipo === 'arreglo-lugares') {
+        cuLugares[e.data.instrumento] = e.data.lugares || []; pintarPosiciones();
+    }
 });
 // Acordes en todas las secciones que tienen secuencia (con el rasgueo de la primera, o Pop)
 $('cu-todas').addEventListener('click', e => {

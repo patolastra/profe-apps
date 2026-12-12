@@ -12009,3 +12009,20 @@ a HV/HW.*
 - **Prueba:** local, Go Away, bajo del Coro (sin guardar): Ctrl + ↓ sobre un Re♭2 → los 8 Re♭2 del Coro pasan de 3ª
   tr. 4 a 4ª tr. 9 (`lugar {37: 4}`); Alt + ↑ sobre uno → solo ese vuelve a la 3ª; Auto en el panel quita la regla.
   Panel: Sol♭1 · La♭1 · Si♭1 · Re♭2.
+
+### MB. 🎼 Arreglo: "Elegir digitación", tarjetas por nota y mástil de resumen — HECHO (2026-12-11)
+- **Necesidad (PO, probando MA):** el panel "Lugar de cada nota" con menús funciona pero es engorroso; algo visual.
+- **Decisión del PO (sobre dos opciones dibujadas):** una mezcla: en el instrumento, un solo botón "Elegir digitación";
+  abre una tarjeta por nota con su mástil chico (clic en el lugar); luego un resumen con un mástil y todas las notas,
+  con "Modificar" (vuelve a las tarjetas) o "Aceptar" (sigue con el arreglo).
+- **Alcance:** `ARREGLO/index.html`: el botón reemplaza los menús de MA; ventana sobre la columna izquierda (como la
+  del Cajón), cambios en borrador hasta Aceptar; guarda en `A.cuerdas[inst].lugar` (lo mismo de MA). Lector sin cambio.
+- **Lugares de uso:** bajo, guitarra y ukelele del Arreglo (lo que el Lector manda con 'arreglo-lugares').
+- **Hecho:** botón "Elegir digitación" (reemplaza los menús de MA) → tarjetas: cada nota con su nombre y octava, un
+  mástil chico con sus lugares posibles (lleno = el que suena, punteado = otro; clic para elegir; borde celeste = cambiada)
+  → "Ver resumen": un mástil al ancho de la ventana con todas las notas (también se cambia con clic), "← Modificar" o
+  "Aceptar" (guarda solo lo cambiado como regla); "Cancelar" no cambia nada. Sin notas sueltas (solo acordes o Notas del
+  acorde) no aparece el botón.
+- **Prueba:** local, Go Away, sin guardar: bajo → 6 tarjetas (Sol♭1 y La♭1 "único lugar"); Si♭1 a la 4ª tr. 6 → borde
+  celeste; resumen con las 6 notas; Aceptar → `lugar {34: 4}` y en el Lector los Si♭1 en 4ª tr. 6. Guitarra con una
+  melodía puesta a prueba: tarjetas de 6 cuerdas.
