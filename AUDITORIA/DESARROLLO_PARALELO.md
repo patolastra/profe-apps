@@ -11943,3 +11943,26 @@ a HV/HW.*
 - **Prueba:** local, Editor musical de Go Away (la guitarra usa la melodía "Comping cuasi5tas guit"): con la copia de
   la guitarra alterada a mano (15 de 16 notas), el aviso de esa melodía la deja como el original; alterada de nuevo, pasar
   de ♬ Melodía a 🎼 Arreglo también; el arreglo queda sin "Sin guardar".
+
+### LY. 🎼 Arreglo: 🎸🪕 "Notas del acorde" desde la Armonía (fundamental · quinta · quintas) — HECHO (2026-12-11)
+- **Necesidad (PO, Go Away):** la guitarra toca la fundamental de cada acorde en corcheas; hoy hay que escribirla como
+  Melodía ("Comping cuasi5tas guit"), duplicando lo que ya está en la Armonía. Progresión pedagógica del PO: etapa 1
+  fundamental con el dedo 1 (amarillo), etapa 2 la quinta con el dedo 3 (celeste), etapa 3 las dos juntas (1 + 3).
+- **Auditoría:** guitarra y ukelele solo rasguean acordes o tocan una Melodía; el bajo ya toca la fundamental con
+  patrones. El Lector ya pinta cada nota con el color de su dedo (`FINGER_COLOR`).
+- **Decisión del PO:** caso 1 (leer la Armonía, sin copiar): nada se duplica y sigue a la Armonía sola.
+- **Alcance:** `ARREGLO/index.html`: 3ª opción por sección en guitarra y ukelele, **Notas del acorde**, con etapa
+  (Fundamental · dedo 1 · Quinta · dedo 3 · Quintas · 1 + 3), ritmo (Corcheas por defecto · Cada tiempo · Una por
+  acorde · 🎶 Como la Armonía · 🥁 Propio) y zona del mástil; Mapa con la etapa; bajo suma "Fundamental en corcheas".
+  `tabs/index.html`: ubica esas notas siempre con la misma forma (fundamental en una cuerda grave, quinta en la de al
+  lado), con su dedo y su color.
+- **Lugares de uso:** vista previa del Lector en el Arreglo, estudiante `t/?r=&i=` (archivo público), copia en la
+  Pizarra (JY), Mapa del Arreglo, reparto automático (no cambia: sigue con Acordes).
+- **Hecho:** en guitarra y ukelele, el menú de cada sección suma "Notas del acorde" (etapa, ritmo y zona; recuerda la
+  última elegida); cada golpe toca la fundamental del acorde que suena. El Lector ubica la forma en las cuerdas donde la
+  quinta queda a 0–3 trastes en la cuerda de al lado (guitarra: casi siempre +2), con la fundamental desde el traste 1
+  en la zona, de preferencia en las dos cuerdas más graves; la misma nota va en el mismo lugar dentro del compás; la
+  quinta sola usa el mismo lugar que en las Quintas. Esas notas no se cambian de cuerda con clic (la forma es fija).
+- **Prueba:** local, Go Away, sin guardar: Coro en Fundamental · corcheas → Re♭ 5ª cuerda traste 4, Si♭ 5ª traste 1,
+  Sol♭ 6ª traste 2, todas amarillas (dedo 1); Quinta → la cuerda de al lado +2, celestes (dedo 3); Quintas → las dos
+  juntas; Cada tiempo → negras; el bajo en corcheas; el Mapa dice "Fundamental · Corcheas".
