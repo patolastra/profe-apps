@@ -12314,3 +12314,11 @@ a HV/HW.*
   La♭ Si♭. Metalófono: Re♭ mayor → placas Si♭ Re♭ Mi♭ Sol♭ La♭; Fa mayor → Si♭; MIDI en do menor (3 ♭) → Mi♭ La♭
   Si♭; sin tonalidad → La♯ como siempre; modo profe sin errores. El link de estudiante del arreglo de Go Away está
   vencido (no se probó entero).
+
+### MV. El arreglo sigue la escritura de la tonalidad de la Ficha — HECHO (2026-12-12)
+- **Necesidad (PO):** la Ficha de Go Away pasó a Do♯ mayor, pero el arreglo seguía en Re♭ (solo seguía cambios de sonido).
+- **Hecho:** `seguirEscrituraFicha` en ARREGLO: si la Ficha cambia solo la escritura (misma tonalidad que suena), el
+  arreglo la toma y reescribe los acordes (y el tono original de la grabación), al abrirlo, al llegar el cambio de la
+  Ficha y al rehacerse solo para los estudiantes (`sincronizarCopias`). Un arreglo 📌 fijado no cambia. La 🎶 Armonía
+  conserva su propio tono.
+- **Prueba:** local, sin guardar: Go Away abre en "Do♯ mayor · de la 📋 Ficha", "C# A#m / F# G# …", estado Sin guardar.

@@ -1263,10 +1263,23 @@ window.addEventListener('message', e => {
 // MD: al cambiar el tono del arreglo, los acordes de ② se mueven con él (antes quedaban iguales y al guardar se escribían
 // así en la 🎶 Armonía, que quedaba en otro tono)
 function cambiarTonica(nueva) {
+    const antesTon = A.tonica;
     const d = (pcDe(nueva) - pcDe(A.tonica) + 12) % 12;
     if (d || nueva !== A.tonica) A.secciones.forEach(x => { if ((x.acordes || '').trim()) x.acordes = transportar(x.acordes, d, nueva, A.modo, A.tonica); });
     A.tonica = nueva;
-    if (d) { completarVoicings(); pintarSecciones(); }
+    if (d) completarVoicings();
+    if (d || antesTon !== nueva) pintarSecciones();
+}
+// MV: la Ficha manda la tonalidad (MM); si cambia solo su escritura (Re♭ → Do♯, suena igual), el arreglo la sigue solo
+// (acordes reescritos), también un arreglo ya guardado. Un arreglo 📌 fijado no se toca.
+function seguirEscrituraFicha(cambios) {
+    const t = tonOficial();
+    if (A.fijo || !t || t.modo !== A.modo || t.tonica === A.tonica || !TONICAS[A.modo].includes(t.tonica)
+        || !TempoMapa.mismaTonalidad(t, { tonica: A.tonica, modo: A.modo })) return false;
+    cambiarTonica(t.tonica);
+    if (A.audio?.original && TempoMapa.mismaTonalidad({ tonica: A.audio.original, modo: 'mayor' }, { tonica: t.tonica, modo: 'mayor' })) A.audio.original = t.tonica;
+    if (cambios) cambios.push('de la tonalidad de la 📋 Ficha');
+    return true;
 }
 $('ton-inst').onchange = e => {   // MC
     e.target.blur();
@@ -1589,7 +1602,7 @@ function aplicarFicha() {
 try {
     new BroadcastChannel('profe-tempo').onmessage = async e => {
         if (e.data?.tipo !== 'tempo-guardado' || e.data.cancion !== cancionId) return;
-        await cargarTempo(); pintarSecciones(); pintarOrden(); pintarAudio(); cambio();
+        await cargarTempo(); seguirEscrituraFicha(); pintarBase(); pintarTonoInst(); pintarSecciones(); pintarOrden(); pintarAudio(); cambio();
         if (!A.fijo) toast('Se puso al día la Ficha de la canción');
     };
 } catch (_) {}
@@ -1839,6 +1852,7 @@ function partesOpciones() {
 async function sincronizarCopias() {
     if (!sb || A.fijo) return [];
     const cambios = [];
+    seguirEscrituraFicha(cambios);  // MV
     await seguirArmonia(cambios);   // JT
     if (A.melodia?.origen) {
         try {
@@ -1903,7 +1917,7 @@ if (window.AlDia && !REHACER) {
         if (msg.tipo === 'tempo' && msg.cancion === cancionId) {
             if (msg.aqui || Date.now() - tempoV < 8000) return;     // en este equipo ya lo trae el canal profe-tempo
             clearTimeout(alDiaT);
-            alDiaT = setTimeout(async () => { await cargarTempo(); pintarTodo(); if (!A.fijo) toast('La Ficha de la canción cambió: el arreglo ya la sigue'); }, 600);
+            alDiaT = setTimeout(async () => { await cargarTempo(); if (seguirEscrituraFicha()) cambio(); pintarTodo(); if (!A.fijo) toast('La Ficha de la canción cambió: el arreglo ya la sigue'); }, 600);
             return;
         }
         if (msg.tipo === 'armonia' && msg.cancion === cancionId && A.armonia?.origen !== msg.id) { leerArmonias(); return; }   // JT
