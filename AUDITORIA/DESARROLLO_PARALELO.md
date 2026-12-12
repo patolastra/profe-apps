@@ -12096,3 +12096,8 @@ a HV/HW.*
   (Notas del acorde: En corcheas).
 - **Prueba:** local, Go Away, bajo, Parte C en "Una por acorde", sin guardar: compases 57–73 una negra… redonda, el 74
   (1/4, ritmo escrito) con el suyo; simulado un ritmo en el compás 2 → ese compás con su ritmo, el resto con el menú.
+- **Ajuste (PO, mismo día):** en la Coda del bajo (🥁 Propio) no llegaban los compases 3 y 4 con ritmo escrito en la
+  Armonía: Propio mandaba en toda la sección. Ahora el compás escrito en la Armonía manda también sobre Propio (orden:
+  compás escrito en la Armonía · Propio · ritmo de toda la parte · patrón del menú) y el aviso dice "los demás, con el
+  propio". Prueba: Go Away, Coda del bajo, c. 83–84 con el propio y c. 85–86 con el de la Armonía.
+

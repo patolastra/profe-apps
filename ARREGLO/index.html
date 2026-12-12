@@ -1685,10 +1685,10 @@ window.addEventListener('message', e => { if (e.source === window.parent && e.da
 // 🥁 Ritmo de la 🎶 Armonía (KA): el de la parte que toca la secuencia, o el propio de su compás ci (desde 0).
 // Se lleva a la cifra del arreglo; null si la parte no tiene.
 const ritArmCache = new Map();
-function ritmoArmonia(s, ci = null) {
+function ritmoArmonia(s, ci = null, soloCompas = false) {
     if (!s?.parte) return null;
     const p = armActual()?.d.partes.find(x => x.id === s.parte); if (!p) return null;
-    const r = (ci !== null && p.ritmos && p.ritmos[ci]) || p.ritmo || null;
+    const r = (ci !== null && p.ritmos && p.ritmos[ci]) || (soloCompas ? null : p.ritmo) || null;
     if (!r || !Array.isArray(r.acordes)) return null;
     const k = A.cifra + JSON.stringify(r);
     if (!ritArmCache.has(k)) { const c = JSON.parse(JSON.stringify(r)); c.compases = c.compases === 2 ? 2 : 1; acomodarRitmo(c); ritArmCache.set(k, c); }
@@ -2413,14 +2413,16 @@ const conRitmoArmonia = s => !!s && (!!ritmoArmonia(s) || Object.values(armActua
 const patronPara = (inst, s) => A.cuerdas?.[inst]?.rasgUltimo || patronInicial(inst);
 // El ritmo (cuadrícula) del compás k de la sección, o null si va con un patrón (o la Armonía no tiene ritmo ahí)
 function ritmoCuerda(cfg, s, k, nBase) {
-    if (cfg.rasg === 'propio') return cfg.ritmo || null;
-    return ritmoArmonia(s, nBase ? k % nBase : k) || null;   // MG: el compás con ritmo escrito en la Armonía es la excepción
+    // MG: el compás con ritmo escrito en la Armonía es la excepción, también sobre 🥁 Propio; luego Propio, luego el de la parte
+    const ci = nBase ? k % nBase : k;
+    if (cfg.rasg === 'propio') return ritmoArmonia(s, ci, true) || cfg.ritmo || null;
+    return ritmoArmonia(s, ci) || null;
 }
 // MG: qué compases de la secuencia tienen ritmo escrito en la 🎶 Armonía (todos = la parte entera)
-function compasesConRitmoArm(s) {
+function compasesConRitmoArm(s, soloCompas = false) {
     const p = s?.parte && armActual()?.d.partes.find(x => x.id === s.parte); if (!p) return [];
     const n = compasesDe(s).compases.length, out = [];
-    for (let k = 0; k < n; k++) if (ritmoArmonia(s, k)) out.push(k + 1);
+    for (let k = 0; k < n; k++) if (ritmoArmonia(s, k, soloCompas)) out.push(k + 1);
     return out;
 }
 const r3c = v => Math.round(v * 1000) / 1000;
@@ -2622,11 +2624,12 @@ function pintarCuerdas() {
             : esNotas ? `<select data-cu-etapa title="Qué nota del acorde y con qué dedo">${ETAPAS.map(r => `<option value="${r.id}"${(cfg.etapa || 'f') === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`
             : `<select data-cu-rasg ${on ? '' : 'disabled'} style="visibility:${on ? 'visible' : 'hidden'}">${opc.map(r => `<option value="${r.id}"${(cfg?.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>`;
         // LV: con 🎶 Armonía o 🥁 Propio, la tira del ritmo del primer compás (y ✏️ para el propio)
-        const rit0 = on && cfg.rasg === 'propio' ? ritmoCuerda(cfg, s, 0, compasesDe(s).compases.length) : null;
-        const conArm = on && cfg.rasg !== 'propio' ? compasesConRitmoArm(s) : [], nSec = on ? compasesDe(s).compases.length : 0;
+        const rit0 = on && cfg.rasg === 'propio' ? cfg.ritmo || null : null;
+        const conArm = on ? compasesConRitmoArm(s, cfg.rasg === 'propio') : [], nSec = on ? compasesDe(s).compases.length : 0;
         const ritHtml = on && cfg.rasg === 'propio'
             ? `<div class="cu-extra"><span class="cu-tira">${rit0 ? RitmoAcordes.tira(rit0, infoA(), 0) : ''}</span><button class="btn cu-edit" data-cu-ritmo title="Editar el ritmo de esta sección">✏️</button><span>${esc(rit0 ? RitmoAcordes.nombre(rit0, infoA()) : '')}</span></div>`
-            : conArm.length ? `<div class="cu-extra"><span>🎶 ${conArm.length === nSec ? 'todos los compases van' : `${conArm.length === 1 ? 'el compás' : 'los compases'} ${conArm.join(', ')} de ${nSec} ${conArm.length === 1 ? 'va' : 'van'}`} con su ritmo de la Armonía${conArm.length === nSec ? '' : '; los demás, con el del menú'}</span></div>` : '';
+            : '';
+        const armHtml = conArm.length ? `<div class="cu-extra"><span>🎶 ${conArm.length === nSec ? 'todos los compases van' : `${conArm.length === 1 ? 'el compás' : 'los compases'} ${conArm.join(', ')} de ${nSec} ${conArm.length === 1 ? 'va' : 'van'}`} con su ritmo de la Armonía${conArm.length === nSec ? '' : `; los demás, con ${cfg.rasg === 'propio' ? 'el propio' : 'el del menú'}`}</span></div>` : '';
         const zonaSel = c => `<select data-cu-zona title="En qué parte del mástil se toca">${ZONAS.map(z => `<option value="${z.d}"${(c.zona || 0) === z.d ? ' selected' : ''}>${esc(z.nombre)}</option>`).join('')}</select>`;
         const extra = esNotas ? `<div class="cu-extra"><select data-cu-rasg title="El ritmo">${opc.map(r => `<option value="${r.id}"${(cfg.rasg && cfg.rasg !== 'arm' ? cfg.rasg : ini) === r.id ? ' selected' : ''}>${esc(r.nombre)}</option>`).join('')}</select>
                 ${zonaSel(cfg)}<span class="cj-info" title="${esc(info)}">${esc(info)}</span></div>`
@@ -2639,7 +2642,7 @@ function pintarCuerdas() {
             <button class="cj-tit" data-cu-ir title="Tocar desde aquí">▶ ${esc(x.etiqueta)} <small>c. ${x.compas} · ${L === x.largo ? x.largo : `✂ ${L} de ${x.largo}`}</small></button>
             <select data-cu-que ${L && (s || melodias.length) ? '' : 'disabled'}><option value="">— silencio —</option>${s ? `<option value="acordes"${on && !esNotas ? ' selected' : ''}>Acordes</option>` : ''}${s && inst !== 'bajo' ? `<option value="notas"${esNotas ? ' selected' : ''}>Notas del acorde</option>` : ''}${melodias.length || esMel ? `<option value="mel"${esMel ? ' selected' : ''}>Melodía</option>` : ''}</select>
             ${tercero}
-            ${extra}${ritHtml}</div>`;
+            ${extra}${ritHtml}${armHtml}</div>`;
     }).join('');
     marcarSonando(pulsoSonando);
 }
