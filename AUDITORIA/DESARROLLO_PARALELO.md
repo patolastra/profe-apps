@@ -12453,3 +12453,10 @@ a HV/HW.*
 - **Prueba:** local, sin guardar. "un x100to": precuenta en 1–2 y Coda desde el 3; al 60 % los golpes caen en su compás y la
   anacrusa corre el comienzo; bucle 4–5 sin corte, notas mientras suena, clic sin la grabación. "Estrechez de Corazón" (5
   tramos omitidos): en la unión el compás dura lo mismo (1,84 s) y la línea sigue a la grabación. Melodía antigua: igual que antes.
+
+### NJ. Melodía: números de compás siempre a la vista y el clic no mueve la vista — HECHO (2026-12-12)
+- **Necesidad (✨ Mejoras, 84745c35):** al bajar en los bloques se pierden los números de los compases; y al hacer clic en un
+  espacio para agregar una nota, la vista salta a la nota elegida.
+- **Alcance:** `MELODIA/index.html`: la franja de números (y 🧩 partes) queda fija arriba; la vista sigue a la nota elegida solo
+  cuando esta cambia (flechas, escribir notas), no al elegir un compás.
+- **Lugares:** Editor de Melodías solo y en el Editor musical, sobre la canción o sin ella.
