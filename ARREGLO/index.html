@@ -55,6 +55,7 @@
     #inst { flex: 0 0 auto; }
     #inst .btn { height: 34px; width: 104px; }
     #inst .btn[data-inst="metal"] { width: 130px; }
+    body[data-inst="mapa"] .p-ton, body[data-inst="cajon"] .p-ton { display: none !important; }
     body:not([data-inst="piano"]) .p-piano, body:not([data-inst="cajon"]) .p-cajon, body:not([data-inst="metal"]) .p-metal,
     body:not([data-inst="guitarra"]):not([data-inst="ukelele"]):not([data-inst="bajo"]) .p-cuerdas { display: none !important; }
     #inst .btn[data-inst="guitarra"], #inst .btn[data-inst="ukelele"] { width: 112px; }
@@ -246,6 +247,8 @@
                 <button class="dif" id="dif-compas"></button></div>
             <div class="fila"><span>Tempo <span id="tempo-u" style="display:inline-block;width:1.2em;text-align:center">♩</span></span><input id="tempo" type="number" min="15" max="480" step="0.01">
                 <button class="dif" id="dif-tempo"></button></div>
+            <div class="fila p-ton"><span id="ton-inst-tit">Tonalidad del instrumento</span><select id="ton-inst" title="En qué tono va este instrumento: el del arreglo u otro (su vista de estudiante usa la grabación en ese tono)"></select>
+                <span class="ayuda" id="ton-inst-info"></span></div>
             <div class="fila p-piano"><span>Melodía</span><select id="mel-elegir"></select><button class="btn" id="b-copiar-mel">Copiar</button><button class="btn" id="b-var-mel" title="＋ Variante: una melodía nueva de la canción a partir de la elegida (p. ej. más fácil). Al guardarla, el arreglo pasa a usarla">＋ Variante</button></div>
             <div class="ayuda p-piano" id="mel-info"></div>
         </div>
@@ -401,6 +404,23 @@ function semitonos() {
     let d = (pcDe(A.tonica) - pcDe(A.audio.original) + 12) % 12;
     return d > 6 ? d - 12 : d;
 }
+// ── Tonalidad por instrumento (MC): A.tonos = { piano: 'C', bajo: 'Db', … } (sin la clave = como el arreglo) ──
+const INST_TONO = { piano: '🎹 Piano', metal: 'Metalófono', guitarra: '🎸 Guitarra', ukelele: '🪕 Ukelele', bajo: '🎸 Bajo' };
+const corto12 = d => { d = ((d % 12) + 12) % 12; return d > 6 ? d - 12 : d; };
+const tonoDe = inst => A.tonos?.[inst] || A.tonica;
+const deltaInst = inst => corto12(pcDe(tonoDe(inst)) - pcDe(A.tonica));          // del arreglo al instrumento
+const semitonosDe = inst => corto12(pcDe(tonoDe(inst)) - pcDe(A.audio.original)); // la grabación, al tono del instrumento
+const nombreTonalidadDe = inst => `${nombreTon(tonoDe(inst))} ${A.modo}`;
+const nombreNotaEn = (m, t) => (BEM[A.modo].includes(t) ? SOL_B : SOL_S)[((m % 12) + 12) % 12];
+// La tónica (C, Db…) de un texto "Re♭ mayor"; null si no se entiende
+function tonicaDeTexto(txt) {
+    const ton = String(txt || '').split(' '), letra = Object.entries(LET_SOLF).find(([, v]) => ton[0]?.startsWith(v));
+    if (!letra) return null;
+    return letra[0] + (ton[0].includes('♯') ? '#' : ton[0].includes('♭') ? 'b' : '');
+}
+// Una melodía (en su propia tonalidad) al tono del instrumento; sin tonalidad, como si estuviera en la del arreglo
+const deltaMel = (M, inst) => { const t = tonicaDeTexto(M?.tonalidad); return t ? corto12(pcDe(tonoDe(inst)) - pcDe(t)) : deltaInst(inst); };
+const trAcorde = (nombre, inst) => { const d = deltaInst(inst); return d ? transportar(nombre, d, tonoDe(inst), A.modo) : nombre; };
 
 // ══ Acordes ═════════════════════════════════════════════════════════════════════════════
 const CALIDAD = {
@@ -543,7 +563,7 @@ const aplicarPatron = (r, id) => RitmoAcordes.aplicarPatron(r, id, infoA());
 const nombreRitmo = r => RitmoAcordes.nombre(r, infoA());
 
 // ══ Despliegue: todas las notas de la canción (lo que lee el Piano) ═════════════════════════
-function desplegar() {
+function desplegar(tr = null) {   // tr (MC): { ac, mel, tonica } = semitonos de los acordes y de la melodía, y el tono
     const notas = [], acordes = [], secciones = [];
     let p = 0, fin = 0;                             // pulso (negras desde el origen del arreglo)
     // Qué suena y dónde (FP): con Ficha, cada sección incluida con su secuencia en su compás real (repetida hasta llenar
@@ -630,7 +650,7 @@ function desplegar() {
                 let k = -1; for (let j = 0; j < nC; j++) if (L >= acum[j] - 1e-9 && L < acum[j] + lens[j] * 4 - 1e-9) { k = j; break; }
                 if (k < 0) continue;                 // lo que no cabe en la sección no suena
                 const t = pos[k] * 4 + (L - acum[k]);
-                notas.push({ t, d: Math.min(n.d, finTramo(k) * 4 - t), m: n.m, nombre: n.nombre, mano: 'der', dig: n.dedo ? { piano: n.dedo } : {} });
+                notas.push({ t, d: Math.min(n.d, finTramo(k) * 4 - t), m: n.m, nombre: n.nombre, mano: 'der', dig: n.dedo ? { piano: n.dedo } : {}, _mel: 1 });
             }
         }
         secciones.push({ nombre: lugar.nombre, t: ini * 4, compases: nC });
@@ -645,18 +665,24 @@ function desplegar() {
     }) : lista;
     notas.splice(0, notas.length, ...recortar(notas));
     acordes.splice(0, acordes.length, ...recortar(acordes));
+    notas.forEach(n => {   // MC: al tono del piano
+        const k = tr ? (n._mel ? tr.mel : tr.ac) : 0;
+        if (k) { n.m += k; n.nombre = nombreNotaEn(n.m, tr.tonica); }
+        delete n._mel;
+    });
+    if (tr?.ac) acordes.forEach(a => { a.nombre = transportar(a.nombre, tr.ac, tr.tonica, A.modo); a.ms = (a.ms || []).map(m => m + tr.ac); });
     notas.sort((a, b) => a.t - b.t || a.m - b.m);
     // Con Ficha, el arreglo dura hasta el final de la canción (la grabación sigue aunque el piano calle)
     if (modoFicha()) { const ms = seccionesMapa(), u = ms[ms.length - 1]; fin = Math.max(fin, negDeCompas(u.compas + u.largo)); }
     return { notas, acordes, secciones, pulsos: fin };
 }
 function datosPublicos(hasta) {
-    const d = comprimir(desplegar()), C = cortesArreglo(), ad = adaptacionArreglo(), cj = datosCajon(), mt = datosMetal();
+    const d = comprimir(desplegar({ ac: deltaInst('piano'), mel: deltaMel(A.melodia, 'piano'), tonica: tonoDe('piano') })), C = cortesArreglo(), ad = adaptacionArreglo(), cj = datosCajon(), mt = datosMetal();
     const omitidosV = (A.omitidos || []).map(([a, b]) => [aComprimido(a, C), aComprimido(b, C)]).filter(([a, b]) => b - a > 1e-6);
     return { v: 1, tipo: 'arreglo', cancion: cancionNombre, etiqueta: $('etiqueta').value.trim(), tempo: A.tempo, compas: A.compas, pulso: A.pulso, cifra: A.cifra,
-        tonalidad: nombreTonalidad(), notas: d.notas, acordes: d.acordes, secciones: d.secciones,
+        tonalidad: nombreTonalidadDe('piano'), notas: d.notas, acordes: d.acordes, secciones: d.secciones,
         // La grabación va solo con mapa de tempo: el Piano lo lee (tempo/<cancion>.json) para calzar cada pulso
-        audio: (audios.melodia || audios.karaoke) && mapaTempo ? { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonos(),
+        audio: (audios.melodia || audios.karaoke) && mapaTempo ? { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonosDe('piano'),
             cancion: cancionId, desde: origenArreglo(), tempoV, ...(ad ? { saltos: ad.omitir, adaptacion: ad.nombre } : {}) } : null,
         fin: d.pulsos,
         ...(compasesDisparejos() ? { barras: barrasPublicas(d.pulsos) } : {}),   // HH: dónde empieza cada compás (si no son todos iguales)
@@ -822,7 +848,7 @@ function pintarBase() {
     else {
         const comp = Math.ceil(Math.max(...M.notas.map(n => n.t + n.d)) / 4 / A.compas);
         $('mel-info').textContent = `Copiada: ${M.etiqueta || 'Melodía'} · ${M.tonalidad || ''} · ${comp} ${comp === 1 ? 'compás' : 'compases'} · mano ${M.mano === 'izq' ? 'izquierda' : 'derecha'}`
-            + (M.tonalidad && M.tonalidad !== nombreTonalidad() ? ` — ojo: el arreglo está en ${nombreTonalidad()}` : '');
+            + (deltaMel(M, 'piano') ? ` — suena en ${nombreTonalidadDe('piano')}` : '');
     }
 }
 function pintarSecciones() {
@@ -1207,7 +1233,17 @@ window.addEventListener('message', e => {
     }
 });
 
-$('tonica').onchange = e => { A.tonica = e.target.value; pintarBase(); pintarAudio(); cambio(); };
+$('tonica').onchange = e => { A.tonica = e.target.value; pintarBase(); pintarAudio(); pintarTonoInst(); cambio(); };
+$('ton-inst').onchange = e => {   // MC
+    e.target.blur();
+    const inst = document.body.dataset.inst; if (!INST_TONO[inst]) return;
+    A.tonos = A.tonos || {};
+    if (e.target.value) A.tonos[inst] = e.target.value; else delete A.tonos[inst];
+    if (!Object.keys(A.tonos).length) delete A.tonos;
+    pintarTonoInst(); pintarBase(); cambio();
+    if (esCuerda(inst)) { enviarCuerdas(); pintarCuerdas(); }
+    if (inst === 'metal') enviarMetal();
+};
 $('seg-modo').onclick = e => { const b = e.target.closest('button'); if (!b) return; A.modo = b.dataset.v; pintarBase(); pintarAudio(); cambio(); };
 $('sel-cifra').innerHTML = TempoMapa.CIFRAS.map(c => `<option>${c}</option>`).join('');
 $('sel-cifra').onchange = e => { ponerCifraA(e.target.value); pintarBase(); pintarSecciones(); pintarOrden(); cambio(); e.target.blur(); };
@@ -2174,7 +2210,8 @@ function partesMetal() {
     const seg = n => Math.round(mapaTempo.segDePulso(o + n / F) * 1000) / 1000;
     for (const x of itemsEstructura()) {
         const cfg = A.metal.sec?.[claveItem(x)], M = cfg && A.metal.mels?.[cfg.mel]; if (!M) continue;
-        notasEnSeccion(x, cfg, M, C).forEach(n => out.push({ s: seg(n.t / 4), e: seg((n.t + n.d) / 4), m: n.m }));
+        const dm = deltaMel(M, 'metal');   // MC
+        notasEnSeccion(x, cfg, M, C).forEach(n => out.push({ s: seg(n.t / 4), e: seg((n.t + n.d) / 4), m: n.m + dm }));
     }
     out.sort((a, b) => a.s - b.s || a.m - b.m);
     // A las placas: la octava con más notas adentro (y la más cercana); las que igual quedan fuera, a la octava que cabe
@@ -2205,7 +2242,8 @@ function datosMetal() {
         vistas.add(c.mel);
         lista.push({ nombre: M.etiqueta || 'Melodía', desde: x.compas, hasta: x.compas + x.largo });
     }
-    return { ...resto, notas: partesMetal().notas, practicar: pasajesPublicos(b.compases, origenArreglo(), lista) };
+    return { ...resto, ...(resto.audio ? { audio: { ...resto.audio, semitonos: semitonosDe('metal') } } : {}), tonalidad: nombreTonalidadDe('metal'),
+        notas: partesMetal().notas, practicar: pasajesPublicos(b.compases, origenArreglo(), lista) };
 }
 function enviarMetal() {
     const f = $('previa-metal'); if (!f.getAttribute('src')) return;
@@ -2303,8 +2341,17 @@ $('mt-lista').addEventListener('click', e => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && document.body.dataset.inst === 'cajon') cargarRitmosCajon(); });
 // Pestañas por instrumento: cada una con su vista previa; la otra se calla
 const PREVIAS = { piano: 'previa', cajon: 'previa-cajon', metal: 'previa-metal', guitarra: 'previa-cuerdas', ukelele: 'previa-cuerdas', bajo: 'previa-cuerdas' };
+function pintarTonoInst() {   // MC
+    const inst = document.body.dataset.inst, el = $('ton-inst'); if (!el || !INST_TONO[inst]) return;
+    $('ton-inst-tit').textContent = `Tonalidad · ${INST_TONO[inst]}`;
+    el.innerHTML = `<option value="">Como el arreglo (${nombreTon(A.tonica)})</option>` +
+        TONICAS[A.modo].filter(t => t !== A.tonica).map(t => `<option value="${t}"${A.tonos?.[inst] === t ? ' selected' : ''}>${nombreTon(t)} ${A.modo}</option>`).join('');
+    const d = deltaInst(inst);
+    $('ton-inst-info').textContent = d ? (inst === 'piano' ? `los acordes se ven aquí en ${nombreTon(A.tonica)}; se tocan en ${nombreTon(tonoDe(inst))}` : `todo se transporta ${d > 0 ? '+' : ''}${d}`) : '';
+}
 function ponerInst(inst) {
     document.body.dataset.inst = inst;
+    pintarTonoInst();
     document.querySelectorAll('#inst [data-inst]').forEach(b => b.classList.toggle('on', b.dataset.inst === inst));
     Object.entries(PREVIAS).forEach(([k, id]) => { if (k !== inst && id !== PREVIAS[inst]) try { $(id).contentWindow?.postMessage({ tipo: 'arreglo-detener' }, '*'); } catch (_) {} });
     if (esCuerda(inst)) {
@@ -2486,9 +2533,9 @@ function datosCuerdas(inst) {
         const pos = compasesQueSuenan(x, C) || posDesde(negDeCompas(x.compas), x.largo);
         if (!pos.length) continue;
         const cfg = cu?.sec?.[claveItem(x)], esMel = cfg?.q === 'mel', s = cfg && !esMel && secuenciaDe(x);
-        const base = s ? compasesDe(s).compases : [];
+        const base = s ? compasesDe(s).compases.map(c => c.map(a => a === LIGA ? a : trAcorde(a, inst))) : [];   // MC: al tono del instrumento
         // Melodía (paso 3): sus notas, repartidas en los compases (la que pasa del compás se corta ahí)
-        const M = esMel && cu.mels?.[cfg.mel], mel = M ? notasEnSeccion(x, cfg, M, C) : [];
+        const M = esMel && cu.mels?.[cfg.mel], dm = M ? deltaMel(M, inst) : 0, mel = M ? notasEnSeccion(x, cfg, M, C).map(o => ({ ...o, m: o.m + dm })) : [];
         let ultimo = null;
         pos.forEach((q, k) => {
             const c = compasEnNeg(q), n = largoCompas(c);
@@ -2527,12 +2574,12 @@ function datosCuerdas(inst) {
     }
     const ad = adaptacionArreglo();
     return { v: 1, cancion: cancionNombre, etiqueta: $('etiqueta').value.trim(), instrumento: inst, cifra: A.cifra, tempo: A.tempo,
-        cancionId, desde: compases[0]?.c ?? origenArreglo(), tonalidad: nombreTonalidad(), compases,
+        cancionId, desde: compases[0]?.c ?? origenArreglo(), tonalidad: nombreTonalidadDe(inst), compases,
         ...(cu?.pos && Object.keys(cu.pos).length ? { pos: cu.pos } : {}),   // posición elegida de cada acorde (paso 2)
         ...(cu?.nota && Object.keys(cu.nota).length ? { nota: cu.nota } : {}),   // cuerda elegida para una nota de la melodía (paso 3)
         ...(cu?.oct && Object.keys(cu.oct).length ? { oct: cu.oct } : {}),   // octavas elegidas para una nota (LZ)
         ...(cu?.lugar && Object.keys(cu.lugar).length ? { lugar: cu.lugar } : {}),   // cuerda de cada altura, todo el arreglo (MA)
-        audio: { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonos(), ...(ad ? { saltos: ad.omitir } : {}) } };
+        audio: { melodia: audios.melodia, karaoke: audios.karaoke, semitonos: semitonosDe(inst), ...(ad ? { saltos: ad.omitir } : {}) } };
 }
 const cuerdaActual = () => esCuerda(document.body.dataset.inst) ? document.body.dataset.inst : null;
 function enviarCuerdas() {
@@ -3004,7 +3051,7 @@ function pintarMapa() {
             <span class="mp-pill">Tempo <b>${esc($('tempo').value)}</b> ${esc(infoA().figura)}</span></div>
         <table class="mp-t" style="width:max(100%, ${ancho}px)"><colgroup><col style="width:140px">${cols.map(() => '<col>').join('')}</colgroup>
         <tr><th></th>${cols.map(c => c.x ? `<th title="${esc(c.x.etiqueta)}">${esc(c.x.etiqueta)}<small>c. ${c.x.compas}${c.L !== c.x.largo ? ` · ✂ ${c.L} de ${c.x.largo}` : ''}</small></th>` : '<th>Toda la canción</th>').join('')}</tr>
-        ${filas.map(k => `<tr><td class="mp-inst" data-ir="${k}">${MP_INST()[k]}</td>${cols.map(c => `<td data-ir="${k}" data-i="${c.i}">${celda(k, c)}</td>`).join('')}</tr>`).join('')}
+        ${filas.map(k => `<tr><td class="mp-inst" data-ir="${k}">${MP_INST()[k]}${INST_TONO[k] && deltaInst(k) ? `<small> · ${nombreTon(tonoDe(k))}</small>` : ''}</td>${cols.map(c => `<td data-ir="${k}" data-i="${c.i}">${celda(k, c)}</td>`).join('')}</tr>`).join('')}
         </table>
         <div class="mp-mas">${faltan.length ? '＋ Instrumento ' + faltan.map(k => `<button class="btn" data-ir="${k}" data-agregar="1">${MP_INST()[k]}</button>`).join('') : ''}</div>
         ${filas.length ? `<div class="mp-ley"><span><i class="mp-arm"></i>Armonía</span><span><i class="mp-mel"></i>Melodía</span><span><i class="mp-rit"></i>Ritmo</span><span><i class="mp-sil"></i>Silencio</span></div>` : ''}`;

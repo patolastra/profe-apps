@@ -12026,3 +12026,24 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: bajo → 6 tarjetas (Sol♭1 y La♭1 "único lugar"); Si♭1 a la 4ª tr. 6 → borde
   celeste; resumen con las 6 notas; Aceptar → `lugar {34: 4}` y en el Lector los Si♭1 en 4ª tr. 6. Guitarra con una
   melodía puesta a prueba: tarjetas de 6 cuerdas.
+
+### MC. 🎼 Arreglo: tonalidad por instrumento — HECHO (2026-12-11)
+- **Necesidad (PO):** dentro de un arreglo, el piano suele ir transportado a Do y los demás instrumentos en el tono
+  original; los estudiantes de piano lo practican en Do (sin Transpose en el teclado).
+- **Auditoría:** el arreglo tiene un solo tono (① Base, `A.tonica`); los acordes se transportan desde la Armonía a ese
+  tono y la grabación se mueve a él (`semitonos()`); las melodías copiadas NO se transportan (aviso "ojo").
+- **Decisión del PO:** todos los instrumentos con tono (🎹 Piano, 🎸 Guitarra, 🪕 Ukelele, 🎸 Bajo, Metalófono) eligen
+  "como el arreglo" o cualquier otro; cada uno se arma en su tono (acordes y melodías) y su vista de estudiante usa la
+  grabación movida a ese tono; el Mapa lo muestra. Límite: en la pestaña del Piano los acordes se siguen viendo y
+  escribiendo en el tono del arreglo, con aviso.
+- **Alcance:** `ARREGLO/index.html`: `A.tonos[inst]`; selector en ① Base según el instrumento; transporte al armar lo
+  que leen el Piano (`datosPublicos`), el Lector (`datosCuerdas`) y el Metalófono (`partesMetal` / `datosMetal`), con su
+  `audio.semitonos` y `tonalidad`; las melodías se transportan desde su propia tonalidad al tono del instrumento.
+- **Lugares de uso:** vista previa y estudiante del Piano (`p/?r=`), Lector (`t/?r=&i=`), Metalófono (`m/?r=`), Ensayo
+  (sigue al metalófono), Pizarra (copias), Mapa. Cajón sin cambio (sin tono).
+- **Hecho:** en ① Base, "Tonalidad · <instrumento>" (como el arreglo o cualquier otra; `A.tonos`, sin la clave = como el
+  arreglo); acordes (desde la Armonía) y melodías (desde su propia tonalidad) se transportan al tono del instrumento en
+  lo que leen el Piano, el Lector y el Metalófono, con su grabación movida a ese tono; el Mapa dice "🎹 Piano · Do".
+- **Prueba:** local, Go Away, sin guardar: Piano en Do → acordes y notas −1, grabación −1, "Do mayor"; Bajo en Mi →
+  +3 en el Lector ("Mi mayor"), Mapa con "· Do" y "· Mi". Hallazgo: la 🎶 Armonía de Go Away dice Re♭ pero sus acordes
+  están escritos en Do (C Am F G); hay que corregir su tonalidad sin transportar (consultado al PO).
