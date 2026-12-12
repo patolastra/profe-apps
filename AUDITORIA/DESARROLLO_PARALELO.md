@@ -12079,3 +12079,9 @@ a HV/HW.*
 - **Prueba:** local, Go Away, bajo, sin guardar (escrituras bloqueadas): Si♭1 ↑ → tarjeta Si♭2 "↑ desde Si♭1", la
   vista previa la toca en 2ª cuerda traste 8; choque simulado (La♭1 ↑ sobre un La♭2) → una tarjeta con el aviso; ↩
   vuelve. La base de datos quedó igual. Ctrl + Shift + ↑ ↓ sobre una nota movida, sin probar.
+
+### MF. 🎼 Arreglo: las secciones de guitarra, ukelele y bajo desaparecían — HECHO (2026-12-12)
+- **Necesidad (PO):** tras ponerle ritmo a un compás en la 🎶 Armonía, la lista de secciones del bajo quedó vacía.
+- **Causa:** la Armonía guarda los ritmos por compás como `{ compás: ritmo }` y `conRitmoArmonia` los leía como lista
+  (`.some`), con error al dibujar las filas.
+- **Hecho:** se leen con `Object.values`. **Prueba:** local, Go Away, bajo: vuelven las 4 secciones, sin error.
