@@ -213,6 +213,8 @@
     .aco svg { width: 100%; height: 54px; display: block; margin: 4px 0; }
     .aco .ctr { display: flex; justify-content: center; gap: 4px; }
     .aco .ctr .btn { height: 26px; padding: 0 7px; }
+    .aco .ctr.oct { margin-bottom: 4px; align-items: center; }
+    .aco .ctr.oct span { width: 44px; font-size: 11px; color: #94a3b8; }
     .aco .manos { display: flex; justify-content: center; gap: 2px; margin-top: 4px; }
     .aco .manos .btn { height: 24px; padding: 0 6px; font-size: 11px; }
     .aco svg [data-k] { cursor: pointer; }
@@ -541,7 +543,7 @@ function pasarPosiciones(forzar = false) {
         if (!mapa[x] || forzar || puede(x)) { if (JSON.stringify(mapa[x]) !== JSON.stringify(mapa[viejo])) n++; mapa[x] = mapa[viejo]; }
         delete mapa[viejo];
     });
-    pasar(A.voicings, usados, x => !A.voicings[x].dedosDer && JSON.stringify([A.voicings[x].m, A.voicings[x].dedos]) === JSON.stringify([auto[x]?.m, auto[x]?.dedos]));
+    pasar(A.voicings, usados, x => !A.voicings[x].dedosDer && !A.voicings[x].octDer && JSON.stringify([A.voicings[x].m, A.voicings[x].dedos]) === JSON.stringify([auto[x]?.m, auto[x]?.dedos]));
     for (const [inst, cu] of Object.entries(A.cuerdas || {})) if (cu?.pos) pasar(cu.pos, usados.map(x => trAcorde(x, inst)), () => false);
     return n;
 }
@@ -568,7 +570,7 @@ function dedosDerAuto(m) {
 function acordeDer(nombre) {
     const v = A.voicings[nombre]; if (!v) return null;
     const base = 12 * (A.octavas.acordes + 1), lo = v.m[0];
-    const sube = base + (((lo - base) % 12) + 12) % 12 - lo;
+    const sube = base + (((lo - base) % 12) + 12) % 12 - lo + 12 * (v.octDer || 0);   // MZ: octDer = octavas de este acorde
     const m = v.m.map(x => x + sube), n = m.length;
     const dedos = v.dedosDer?.length === n ? v.dedosDer : dedosDerAuto(m);
     return { m, dedos };
@@ -1185,6 +1187,7 @@ function pintarAcordes() {
         return `<div class="aco" data-n="${esc(n)}"><b>${esc(n)}</b>
             <div class="manos" style="visibility:${A.manoAcordes === 'der' ? 'hidden' : 'visible'}"><button class="btn${mano === 'izq' ? ' on' : ''}" data-mano="izq" title="Dedos de la mano izquierda (secciones sin ritmo)">Izquierda</button><button class="btn${mano === 'der' ? ' on' : ''}" data-mano="der" title="Dedos de la mano derecha (secciones con 🥁 ritmo)">Derecha</button></div>
             ${der ? svgAcorde(der.m, der.dedos, 'der') : svgAcorde(v.m, v.dedos)}
+            <div class="ctr oct"><button class="btn" data-oct="-1" title="La misma posición, una octava más abajo">8ª ▼</button><span title="Octava de la nota más grave (Do 4 = Do central)">oct. ${Math.floor(Math.min(...(der || v).m) / 12) - 1}</span><button class="btn" data-oct="1" title="La misma posición, una octava más arriba">8ª ▲</button></div>
             <div class="ctr"><button class="btn" data-mov="-1" title="Más grave">▼</button><button class="btn" data-oir title="Escuchar">♪</button><button class="btn" data-mov="1" title="Más agudo">▲</button></div></div>`;
     }).join('') || '<div class="ayuda">Los acordes aparecen aquí al escribir las secciones.</div>';
 }
@@ -1479,11 +1482,19 @@ $('acordes').addEventListener('click', e => {
         return;
     }
     if (e.target.closest('[data-oir]')) { sonarAcorde(manoDeAcorde(n) === 'der' ? acordeDer(n).m : v.m); return; }
+    const bo = e.target.closest('[data-oct]');
+    if (bo) {          // MZ: la misma posición y los mismos dedos, una octava exacta (Do 1 a Do 7)
+        const k = +bo.dataset.oct, der = manoDeAcorde(n) === 'der', m = (der ? acordeDer(n).m : v.m).map(x => x + 12 * k);
+        if (Math.min(...m) < 24 || Math.max(...m) > 96) { toast('El acorde no puede ir más ' + (k > 0 ? 'arriba' : 'abajo')); return; }
+        if (der) { v.octDer = (v.octDer || 0) + k; if (!v.octDer) delete v.octDer; } else v.m = m;
+        sonarAcorde(m); pintarAcordes(); cambio();
+        return;
+    }
     const mov = e.target.closest('[data-mov]'); if (!mov) return;
     const cs = candidatos(n), prom = x => x.reduce((s, y) => s + y, 0) / x.length, p = prom(v.m);
     const sig = +mov.dataset.mov > 0 ? cs.find(c => prom(c) > p + 0.01) : [...cs].reverse().find(c => prom(c) < p - 0.01);
     if (!sig) return;
-    A.voicings[n] = { m: sig, dedos: dedosAuto(sig) };
+    A.voicings[n] = { m: sig, dedos: dedosAuto(sig), ...(v.octDer ? { octDer: v.octDer } : {}) };
     sonarAcorde(sig);
     pintarAcordes(); cambio();
 });

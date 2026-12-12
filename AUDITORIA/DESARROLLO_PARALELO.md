@@ -12348,3 +12348,11 @@ a HV/HW.*
   nueva es la automática; una cambiada a mano no se toca. Un arreglo 📌 fijado no cambia.
 - **Prueba:** local, Go Away, sin guardar: el archivo del estudiante (piano en Do) da Do 48-52-55, Lam 45-48-52,
   Fa 41-45-48, Sol 43-47-50; Do♯ → Re♭ → Do♯ conserva las mismas posiciones.
+
+### MZ. Octava de cada acorde del piano — HECHO (2026-12-12)
+- **Necesidad (PO):** elegir en qué octava suena la disposición de un acorde (▼ ▲ pasaban por las inversiones).
+- **Hecho:** ARREGLO, tarjeta de cada acorde: **8ª ▼ · oct. N · 8ª ▲** mueve la misma posición una octava exacta, con sus
+  dedos (Do 1 a Do 7; "oct." = la de la nota más grave). Mano izquierda: `voicings[n].m`; derecha:
+  `voicings[n].octDer`, sobre la octava general de los acordes.
+- **Prueba:** local, Go Away, sin guardar: Fa del estudiante 41-45-48 → 53-57-60 y de vuelta, con los dedos puestos a
+  mano; con la derecha 65-69-72 → 53-57-60 sin mover la izquierda; se detiene en el tope.
