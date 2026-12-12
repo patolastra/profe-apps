@@ -12383,10 +12383,17 @@ a HV/HW.*
 - **Prueba:** local, Go Away, sin guardar: 5 notas (La♯ y Fa♯) con doble clic real: dedo 4, vuelta a su dedo, 3ª cuerda y
   vuelta, solo en esas 5; el bajo queda igual que al comienzo. Un clic simple en una seleccionada deja solo esa.
 
-### NC. Piano: bloques de corcheas más grandes y teclas que marcan cada golpe — SUBIDO, por confirmar sonando (2026-12-12)
+### NC. Piano: bloques de corcheas más grandes y teclas que marcan cada golpe — HECHO (2026-12-12)
 - **Necesidad (PO):** en Go Away los acordes en corcheas se ven muy chicos y el teclado no se ilumina como corresponde
   (al repetir el mismo acorde la tecla queda prendida de corrido, sin marcar cada golpe).
 - **Alcance:** PIANO: la figura más corta que se usa (≥ 1 de cada 10 notas) mide ~40 px; se ven menos compases por delante,
   nunca menos de 3 o 4 pulsos. La tecla se suelta hasta 90 ms antes del final de cada nota.
 - **Lugares:** la misma página en todos: vista previa del Editor de arreglos y del de Melodías, estudiante (`p/?a=`,
   `p/?r=`), Plan y su copia en la Pizarra.
+
+### ND. Piano: el dedo en blanco sobre el bloque, que baja entero detrás del teclado — SUBIDO, por confirmar sonando (2026-12-12)
+- **Necesidad (PO):** al llegar el bloque al teclado, el número y su círculo se achicaban. Que el número vaya en blanco con
+  contorno, sin círculo, y desaparezca junto con el bloque. La tecla, apagada menos tiempo entre golpes.
+- **Alcance:** PIANO: número de tamaño fijo según su bloque; el bloque se esconde entero detrás del teclado; la tecla se
+  suelta 50 ms antes (eran 90, deuda NC; PO confirmó que la luz va con el sonido).
+- **Lugares:** los mismos de NC (es una sola página).

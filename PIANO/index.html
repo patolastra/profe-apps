@@ -492,7 +492,7 @@ function dibujar() {
     // ~40 px y su dedo se lea bien (NC); nunca menos de 3 o 4 pulsos a la vista
     const pxPulso = yTecl / Math.max(Math.max(3, Math.min(4, MEL.compas)), Math.min(MEL.compas * 2, yTecl / Math.max(45, 40 / figuraCorta)));
     // La tecla se suelta un poco antes del final de la nota: así se ve cada golpe cuando la misma tecla se repite (NC)
-    const suelta = 0.09 * (ARR ? (MEL.tempo || 90) * velocidad : bpm) / 60;
+    const suelta = 0.05 * (ARR ? (MEL.tempo || 90) * velocidad : bpm) / 60;
     geo = { pulso, yTecl, pxPulso };
     const dig = DIGITACION();
     g2.clearRect(0, 0, W, H);
@@ -519,7 +519,9 @@ function dibujar() {
         g2.fillText(sc.nombre, 8, y - 6);
     }
     // Notas que caen
+    // Cada bloque baja entero, con su número, y se esconde detrás del teclado (ND)
     const activas = new Map();
+    g2.save(); g2.beginPath(); g2.rect(0, 0, W, yTecl); g2.clip();
     for (const n of MEL.notas) {
         const ini = n.t / 4, fin = (n.t + n.d) / 4;
         const suena = pulso >= ini && pulso < fin;
@@ -529,19 +531,20 @@ function dibujar() {
         if (yAbajo < 0 || yArriba > yTecl) continue;
         const k = tecla(n.m); if (!k) continue;
         const x = k.x + (k.negra ? 1 : 3), w = k.w - (k.negra ? 2 : 6);
-        const h = Math.max(6, Math.min(yAbajo, yTecl) - yArriba - 2);     // lo que se ve sobre el teclado
+        const h = Math.max(6, yAbajo - yArriba - 2);
         const sonando = suena;
         const col = COLOR_MANO[n.mano || MEL.mano || 'der'];
         g2.fillStyle = sonando ? '#f97316' : (k.negra ? col.oscuro : col.claro);
         redondeado(x, yArriba, w, h, 6); g2.fill();
         const f = dig && n.dig?.[dig];
-        const r = Math.min(w * 0.42, 16, (h - 4) / 2);     // el círculo del dedo se achica para caber
-        const yb = Math.min(yAbajo, yTecl) - r - 3;
-        if (f && r >= 6) {
-            g2.fillStyle = '#fff'; g2.beginPath(); g2.arc(x + w / 2, yb, r, 0, Math.PI * 2); g2.fill();
-            g2.fillStyle = sonando ? '#c2410c' : col.texto;
-            g2.font = `800 ${Math.round(r * 1.25)}px system-ui, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle';
-            g2.fillText(String(f), x + w / 2, yb + 1);
+        // El dedo: número blanco con contorno, sin círculo y siempre del mismo tamaño (ND)
+        const fs = Math.min(w * 0.62, 28, (h - 4) * 0.9), r = fs / 2;
+        const yb = yAbajo - 2 - Math.min(h / 2, r + 5);
+        if (f && fs >= 9) {
+            g2.font = `800 ${Math.round(fs)}px system-ui, sans-serif`; g2.textAlign = 'center'; g2.textBaseline = 'middle';
+            g2.lineJoin = 'round'; g2.lineWidth = Math.max(2.5, fs * 0.2); g2.strokeStyle = sonando ? '#9a3412' : col.texto;
+            g2.strokeText(String(f), x + w / 2, yb + 1);
+            g2.fillStyle = '#fff'; g2.fillText(String(f), x + w / 2, yb + 1);
         }
         if (verNombres && !ARR && h > Math.max(r, 0) * 2 + 18) {   // en el arreglo no hay "do re mi" (FU)
             g2.fillStyle = 'rgba(255,255,255,.9)';
@@ -549,6 +552,7 @@ function dibujar() {
             g2.fillText(n.nombre, x + w / 2, f ? yb - r - 10 : yb);
         }
     }
+    g2.restore();
     // (FU, PO 2026-11-04) Sin el nombre de cada acorde sobre su bloque: el que suena va en el recuadro grande
     // El acorde que suena, en cifrado latino, arriba a la derecha (FU)
     if (ARR) {
