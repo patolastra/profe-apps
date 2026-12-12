@@ -12057,3 +12057,25 @@ a HV/HW.*
 - **Hecho:** `cambiarTonica()` mueve los acordes de ② junto con el tono (selector y botón "≠ canción").
 - **Prueba:** local, Go Away, sin guardar: Re♭ → Do → Re♭: ② pasa a "B G#m…" y vuelve; lo que se guardaría en la
   Armonía queda igual en los tres casos. Datos reparados con el sí del PO: la Armonía de Go Away (mxjjni1klxcy) subida medio tono a Re♭ (Db Bbm / Gb Ab…); al abrir el arreglo, ② la toma sola.
+
+### ME. 🎼 Arreglo: elegir la octava de una nota en Elegir digitación — HECHO (2026-12-12)
+- **Necesidad (PO):** en las tarjetas de Elegir digitación (guitarra, ukelele, bajo) poder escoger también la octava en
+  que suena una nota, no solo la cuerda.
+- **Auditoría:** hoy la tarjeta va por altura exacta (Sol1 y Sol2 son tarjetas distintas) y solo elige la cuerda
+  (`lugar[altura]`); la octava solo se cambia nota por nota en la vista previa (Ctrl + Shift + ↑ ↓, `oct[clave]`).
+- **Decisión del PO:** la tarjeta cambia la octava de todas las veces que suena esa nota exacta; la nota suelta (vista
+  previa) manda sobre la tarjeta; si al cambiarla queda igual a otra nota de la melodía, se juntan en una tarjeta con
+  aviso ("pierde un salto"); la otra octava se elige en el mismo mástil (lugares de una octava arriba y abajo en otro
+  color, un clic = octava y lugar).
+- **Alcance:** `ARREGLO/index.html` (tarjetas, resumen, `A.cuerdas[inst].octava[altura] = ±octavas`, a `datosCuerdas`);
+  `tabs/index.html` (`arrAsignarMelodia` aplica la regla salvo nota suelta; `arrAvisarLugares` manda las alturas de
+  origen; Ctrl + Shift + ↑ ↓ parte de la octava que suena).
+- **Lugares de uso:** vista previa del Lector en el Arreglo y estudiante `t/?r=&i=` (mismo código), Pizarra (copia).
+- **Hecho:** cada tarjeta muestra en naranja (↑ ↓) los lugares de la nota una octava arriba y abajo (hasta el traste
+  12); un clic pasa todas las veces que suena esa nota a esa octava y ese lugar. La tarjeta dice "↑ desde Si♭1" con ↩
+  para volver, y si se junta con otra nota, "aquí la melodía pierde un salto". Se guarda en
+  `A.cuerdas[inst].octava[altura de origen]`; la octava suelta de la vista previa manda (0 = su octava aunque la regla
+  diga otra) y Ctrl + Shift + ↑ ↓ parte de la octava que suena.
+- **Prueba:** local, Go Away, bajo, sin guardar (escrituras bloqueadas): Si♭1 ↑ → tarjeta Si♭2 "↑ desde Si♭1", la
+  vista previa la toca en 2ª cuerda traste 8; choque simulado (La♭1 ↑ sobre un La♭2) → una tarjeta con el aviso; ↩
+  vuelve. La base de datos quedó igual. Ctrl + Shift + ↑ ↓ sobre una nota movida, sin probar.

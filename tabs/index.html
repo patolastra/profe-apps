@@ -8257,6 +8257,7 @@ function arrMXL(d) {
 // dentro de la zona del mástil (b.z: trastes z…z+4, o 0…4); cada nota, en la zona y lo más cerca de la anterior (la
 // mano se mueve poco), de preferencia en la cuerda más aguda. d.nota[clave] = cuerda elegida a mano (1 = la más aguda).
 const arrVentana = z => z ? [z, z + 4] : [0, 4];
+const arrOctInfo = new Map();   // ME: clave de la nota → { ef: octavas que suena sobre la de su sección, kc: la de la regla }
 function arrLugares(ms, tun, lo = 0, hi = 15) {
     const out = [];
     tun.forEach((o, s) => { const f = ms - o; if (f >= lo && f <= hi) out.push({ s, f }); });
@@ -8274,7 +8275,12 @@ function arrAsignarMelodia(d) {
         const oct = OCT[c.findIndex(v => v >= max * 0.9)];
         let prev = lo + (hi - lo) / 2;
         for (const n of todas) {
-            const o2 = oct + (+d.oct?.[n.k] || 0);   // LZ: octavas elegidas a mano para esa nota
+            // LZ: la octava elegida a mano para esa nota manda; si no, ME: la de su altura para todo el arreglo
+            const base = n.m + 12 * oct, octMan = d.oct?.[n.k], kc = +d.octava?.[base] || 0;
+            const suelta = octMan !== undefined && octMan !== null;
+            const o2 = oct + (suelta ? +octMan : kc);
+            arrOctInfo.set(n.k, { ef: o2 - oct, kc });
+            n.ms0 = base; n.kc = suelta ? null : kc;
             let ms = n.m + 12 * o2;
             const elegida = d.nota?.[n.k];
             let L = arrLugares(ms, tun, lo, hi);
@@ -8448,7 +8454,8 @@ if (ARR.vista) document.addEventListener('keydown', e => {
         if (e.shiftKey) {
             const ms2 = ms + (arriba ? 12 : -12), L = arrLugares(ms2, tun, 0, 19);
             if (!L.length) continue;
-            cambios.push({ clave: cl, oct: (+ARR.datos?.oct?.[cl] || 0) + (arriba ? 1 : -1), cuerda: L.some(x => x.s === s0 && x.f <= 12) ? s0 + 1 : null });   // muy arriba en la misma cuerda: la elige la app
+            const oi = arrOctInfo.get(cl) || { ef: +ARR.datos?.oct?.[cl] || 0, kc: 0 }, nueva = oi.ef + (arriba ? 1 : -1);
+            cambios.push({ clave: cl, oct: nueva === oi.kc ? null : nueva, cuerda: L.some(x => x.s === s0 && x.f <= 12) ? s0 + 1 : null });   // ME: igual a la regla = la sigue; muy arriba en la misma cuerda: la elige la app
         } else {
             const o = arrLugares(ms, tun, 0, 19).find(x => x.s === s0 + (arriba ? -1 : 1));
             if (!o) continue;
@@ -8753,18 +8760,25 @@ function arrNombreNota(ms) {
 // MA: las notas sueltas (bajo, melodías) con su lugar, para el panel "Lugar de cada nota" del Editor de arreglos
 function arrAvisarLugares() {
     if (!ARR.vista || window.parent === window || !ARR.datos) return;
-    const tun = TUNING[currentInstrument] || TUNING.guitarra, por = new Map();
+    const tun = TUNING[currentInstrument] || TUNING.guitarra, por = new Map(), bases = new Map();
     (ARR.datos.compases || []).forEach(b => (b.notas?.[0]?.e ? [] : b.notas || []).forEach(n => {
         if (n.f === undefined) return;
-        const q = por.get(n.ms) || { ms: n.ms, cuenta: new Map() }; por.set(n.ms, q);
+        const q = por.get(n.ms) || { ms: n.ms, cuenta: new Map(), fijas: 0 }; por.set(n.ms, q);
         const k = n.s + ':' + n.f; q.cuenta.set(k, (q.cuenta.get(k) || 0) + 1);
+        // ME: la altura de origen de cada nota que sigue la regla de octava (las sueltas no se mueven desde la tarjeta)
+        if (n.kc === null || n.kc === undefined || n.ms !== n.ms0 + 12 * n.kc) q.fijas++;
+        else bases.set(n.ms0, n.kc);
     }));
+    const nombre = ms => arrNombreNota(ms) + (Math.floor(ms / 12) - 1);
     const lista = [...por.values()].sort((a, b) => a.ms - b.ms).map(q => {
         const [s, f] = [...q.cuenta.entries()].sort((a, b) => b[1] - a[1])[0][0].split(':').map(Number);
-        return { ms: q.ms, nombre: arrNombreNota(q.ms) + (Math.floor(q.ms / 12) - 1), s, f, regla: ARR.datos.lugar?.[q.ms] || null,
+        return { ms: q.ms, nombre: nombre(q.ms), s, f, regla: ARR.datos.lugar?.[q.ms] || null, fijas: q.fijas,
             ops: arrLugares(q.ms, tun, 0, 19).map(o => ({ s: o.s, f: o.f })) };
     });
-    window.parent.postMessage({ tipo: 'arreglo-lugares', instrumento: ARR.datos.instrumento, lugares: lista }, '*');
+    const nombres = {};
+    for (let ms = Math.min(...tun) - 12; ms <= Math.max(...tun) + 31; ms++) nombres[ms] = nombre(ms);
+    window.parent.postMessage({ tipo: 'arreglo-lugares', instrumento: ARR.datos.instrumento, lugares: lista,
+        bases: [...bases].map(([ms0, k]) => ({ ms0, k })), tun, nombres }, '*');
 }
 // Lo que necesita el Editor de arreglos para mostrar los acordes del arreglo con su posición (chips con ▾)
 function arrAvisarAcordes() {
