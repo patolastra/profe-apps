@@ -12411,10 +12411,19 @@ a HV/HW.*
 - **Necesidad (PO):** los links compartidos se veían "Piano" o "Tablatura"; que se lea la canción y el instrumento (sin el
   nombre de la adaptación). WhatsApp no ejecuta la app: solo lee el título fijo de la página.
 - **Decisión (PO):** una paginita por canción e instrumento, creada sola y gratis por GitHub. Parte por los arreglos.
-- **Alcance:** `a/<id>-<instrumento>/` (título y redirección a p/ t/ c/ m/), creadas por `herramientas/paginas_compartir.py`
+- **Alcance:** `a/<id>-<instrumento>/` (título y redirección a p/ t/ c/ m/), creadas por `herramientas/paginas-compartir.js`
   desde `.github/workflows/paginas-compartir.yml` (cada 15 min, aprox.; sube y publica solo si hay algo nuevo). `404.html`
   lleva a la app si la paginita aún no existe. ✈ de un arreglo en la Biblioteca usa ese link y avisa si falta la paginita.
 - **Lugares:** ✈ de cada instrumento en la ficha de la canción, su QR y su guía QR. Los links antiguos siguen funcionando.
 - **Ojo:** la tarea puede subir cambios a `master`: antes de un push, `git pull --rebase`. GitHub apaga las tareas
   programadas tras 60 días sin movimiento en el repo.
 - **Prueba (en línea):** WhatsApp lee "Go Away (feat. Best Coast) · Bajo"; una paginita dejada fuera a propósito la creó y publicó la tarea sola.
+
+### NG. WhatsApp muestra el detalle también en canciones y tablaturas — EN PRUEBA (2026-12-12)
+- **Necesidad (PO):** lo mismo de NF para la canción (letra y audio) y las tablaturas, completas o por sección.
+- **Alcance:** `a/<id de la canción>-cancion/` ("Go Away"; la ✂ versión va en `?v=`, sin nombrarla), `a/<id>-tab/`
+  ("Canción · Guitarra", abajo "Tablatura · detalle") y `a/<id>-tab-<sección>/` ("Canción · Guitarra · Parte 1"). Pieza
+  `comun/paginitas.js` (link, si ya existe, y el nombre de la sección en la dirección), usada por la Biblioteca y por el
+  generador. Una sección sin paginita todavía se comparte con el link de siempre.
+- **Lugares:** ✈ de la Letra y del micrófono de un arreglo, de cada tablatura y de cada sección; sus QR y guías QR. Siguen
+  con el link antiguo: melodías (piano y metalófono) y ritmos de cajón.

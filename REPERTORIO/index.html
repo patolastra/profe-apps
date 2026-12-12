@@ -17,6 +17,7 @@
     <script src="../comun/archivos-curso.js?v=fc1"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
+<script src="../comun/paginitas.js?v=1"></script>
     <script src="../comun/dos-grabaciones.js?v=ha"></script>
     <script src="../comun/separador-voz.js?v=gz1"></script>
     <script src="../comun/un-sonido.js"></script>
@@ -6424,7 +6425,7 @@ function abrirPiano(assetId) {
 // ✈ Compartir (deuda DQ): menú propio con Copiar link · Generar QR · Generar guía QR (comun/compartir.js)
 // Tablaturas (deuda DP): enlace corto t/?a=<id>[&s=<sección>] → el Lector en modo estudiante (solo publicadas).
 const TAB_LINK_ALUMNO = 'https://patolastra.github.io/profe-apps/t/';
-function compartirTab(assetId, seccion, boton) {
+async function compartirTab(assetId, seccion, boton) {
     let asset = null, cancion = null;
     for (const c of canciones) {
         const a = (c.assets || []).find(x => x.id === assetId);
@@ -6432,7 +6433,11 @@ function compartirTab(assetId, seccion, boton) {
     }
     if (!asset) return;
     const nombre = nombreAsset(asset, cancion.nombre) + (seccion ? ` · ${seccion}` : '');
-    const url = `${TAB_LINK_ALUMNO}?a=${encodeURIComponent(asset.id)}` + (seccion ? `&s=${encodeURIComponent(seccion)}` : '');
+    // NG: paginita con la canción y el instrumento para WhatsApp; una sección que aún no la tiene (o cuyo nombre se
+    // confunde con otra) va con el link de siempre
+    const antiguo = seccion ? `${TAB_LINK_ALUMNO}?a=${encodeURIComponent(asset.id)}&s=${encodeURIComponent(seccion)}` : null;
+    const slug = Paginitas.slugPaginita(seccion), otras = (asset.tab_sync?.secciones || []).filter(s => s.nombre !== seccion && Paginitas.slugPaginita(s.nombre) === slug);
+    const url = seccion && (!slug || otras.length) ? antiguo : await Paginitas.link(`${asset.id}-tab${seccion ? '-' + slug : ''}`, { antiguo, avisar: toast });
     Compartir.abrir(boton, { url, titulo: nombre, cancion: nombre, instrumento: CAP(asset.instrumento) || 'Tablatura', sb });
 }
 function compartirPiano(assetId, boton) {
@@ -6518,12 +6523,7 @@ async function compartirArreglo(assetId, boton, inst = 'piano') {
         await subirArregloPublico(ruta, datos).catch(() => {});
     }
     const nombre = nombreAsset(a, c.nombre);
-    // NF: cada canción e instrumento tiene su paginita (a/<id>-<inst>/), con su nombre para el cuadro de WhatsApp. La crea
-    // GitHub cada cierto rato (herramientas/paginas_compartir.py); mientras no existe, 404.html lleva igual a la app.
-    const url = `${ARREGLO_LINK_ALUMNO}${assetId}-${inst}/`;
-    fetch(`../a/${assetId}-${inst}/`, { method: 'HEAD', cache: 'no-store' }).then(r => {
-        if (r.status === 404) toast('El link ya funciona. El nombre de la canción en WhatsApp puede tardar un rato en aparecer');
-    }).catch(() => {});
+    const url = await Paginitas.link(`${assetId}-${inst}`, { avisar: toast });   // NF: con la canción y el instrumento para WhatsApp
     Compartir.abrir(boton, { url, titulo: nombre, cancion: c.nombre, instrumento: { cajon: 'Cajón', metal: 'Metalófono', ...CUERDAS_ARR }[inst] || 'Piano', sb,
         plazo: { valor: datos.hasta || null, guardar: async (f) => {
             const d = await leer();
@@ -6537,7 +6537,6 @@ async function compartirArreglo(assetId, boton, inst = 'piano') {
 // Ritmo de cajón para estudiantes (deuda EF paso 3): antes de compartir se rehace su archivo público
 // (cajon/<id>.json, el que lee la versión estudiante), por si se guardó antes de existir el paso 3.
 const CAJON_LINK_ALUMNO = 'https://patolastra.github.io/profe-apps/c/';
-const ARREGLO_LINK_ALUMNO = 'https://patolastra.github.io/profe-apps/a/';   // arreglos: a/<id>-<instrumento>/ (NF)
 const CUERDAS_ARR = { guitarra: 'Guitarra', ukelele: 'Ukelele', bajo: 'Bajo' };
 async function compartirCajon(assetId, boton) {
     let asset = null, cancion = null;
@@ -6562,7 +6561,6 @@ async function compartirCajon(assetId, boton) {
 // publicada y sincronizada y hay un audio publicado (solo van los audios publicados). El archivo se pone al día solo
 // al guardar la letra o su sincronización y al cambiar el estado o el rol de la letra o de un audio; si la canción
 // deja de cumplir, se quita (el link avisa "no disponible").
-const CANTAR_LINK_ALUMNO = 'https://patolastra.github.io/profe-apps/l/';
 function letraDe(c) { return (c?.assets || []).find(a => a.tipo === 'letra') || null; }
 // Se comparte con la letra publicada y un audio publicado; sin sincronizar también (FW): la letra se ve completa y,
 // cuando se sincroniza, el archivo público se pone al día solo y el link sigue los versos
@@ -6639,11 +6637,11 @@ async function compartirCancion(cancionId, boton, adaptacion = '') {
     if (hasta && hoyISO() > hasta) hasta = null;   // ya vencida: compartir de nuevo parte sin fecha
     try { await escribirCancionPublica(c, hasta); }
     catch (e) { toast('No se pudo preparar la canción para los estudiantes: ' + (e.message || e)); return; }
-    const url = `${CANTAR_LINK_ALUMNO}?a=${encodeURIComponent(c.id)}&n=${encodeURIComponent(c.nombre)}`;
+    const url = await Paginitas.link(`${c.id}-cancion`, { avisar: toast });   // NG
     // ✂ Adaptaciones (GK): el link puede llevar una versión recortada (Cantar la lee de la Ficha pública)
     const adapt = entAdaptaciones(c).filter(a => a.omitir.length);
     const variante = adapt.length ? { etiqueta: '✂ Versión', valor: adapt.some(a => a.id === adaptacion) ? adaptacion : '', opciones: [{ valor: '', texto: 'Canción completa' }, ...adapt.map(a => ({ valor: a.id, texto: a.nombre }))],
-        url: v => v ? `${url}&v=${encodeURIComponent(v)}` : url } : null;
+        url: v => v ? `${url}?v=${encodeURIComponent(v)}` : url } : null;
     Compartir.abrir(boton, { url, variante, titulo: c.nombre, cancion: c.nombre, instrumento: 'Canción', sb,
         plazo: { valor: hasta, guardar: async (f) => { await escribirCancionPublica(c, f); return true; } } });
 }
