@@ -12243,3 +12243,17 @@ a HV/HW.*
 - **Prueba:** local, sin guardar. Lector, bajo de Go Away (omite 0:00–1:52): barra de 1:20; tocar en 0:40 → segundo 151
   de la grabación. Entrenador con un tramo de prueba en medio (1:00–1:30): en el segundo 100 marca 1:10 / 2:42; tocar
   justo antes de la unión → 59,99 s, justo después → 90,5 s. Cantar: lo mismo. Sin versión, 3:12 como antes.
+
+### MR. Lector: marcas de las secciones en la barra de audio — HECHO (2026-12-12)
+- **Necesidad (PO):** en Go Away (Coro, Parte C, Coro final, Coda) poder ir directo a una sección desde la barra.
+- **Decisión del PO:** solo en el Lector. Una rayita fina sobre la barra donde empieza cada sección, sin nombres
+  (el nombre al pasar el mouse); tocarla lleva al comienzo de la sección. Toda tablatura con grabación sincronizada y
+  secciones (arreglos y tablaturas, también la versión del estudiante); con una ✂ versión, solo las que suenan, en su
+  lugar de la barra sin lo omitido (MQ).
+- **Lugares:** Lector (`tabs/index.html`): profe, estudiante (`t/?a=`, `t/?r=`) y vista previa del Editor de arreglos.
+- **Hecho:** `pintarMarcasBarra` (capa `#tab-seek-marcas` sobre la barra): una rayita blanca por sección (el rehearsal
+  de la partitura, pasado a segundo de la grabación y a la barra sin lo omitido), nombre en el `title`, clic =
+  `seekTab` al comienzo; con una sección elegida, solo las de dentro. Se redibuja solo si cambia algo (revisión cada
+  0,4 s y al cambiar el tamaño de la ventana).
+- **Prueba:** local, bajo de Go Away con su ✂ versión: 4 marcas (Coro, Parte C, Coro final, Coda); clic en Coro final
+  → segundo 158,9 de la grabación y la partitura en CORO FINAL; las rayitas se ven sobre la barra.

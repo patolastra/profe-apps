@@ -206,6 +206,11 @@
             border-radius: 5px; border: none; cursor: pointer; color: #fff;
         }
         #tab-seek { flex: 1; min-width: 80px; height: 22px; accent-color: #2980b9; }
+        /* MR: dónde empieza cada sección, sobre la barra (sin nombre; clic = ir ahí) */
+        #tab-seek-marcas { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+        .tab-seek-marca { position: absolute; width: 12px; height: 22px; margin-left: -6px; cursor: pointer; pointer-events: auto; }
+        .tab-seek-marca::after { content: ''; position: absolute; left: 5px; top: 1px; width: 2px; height: 20px; border-radius: 1px; background: rgba(255,255,255,.75); }
+        .tab-seek-marca:hover::after { background: #fff; width: 3px; left: 4.5px; }
         #tab-time-display { font-family: monospace; font-size: .88rem; color: #aaa; white-space: nowrap; }
         #btn-config-sync { background: #555; }
         #btn-config-sync.sincronizado { background: #2980b9; }
@@ -1028,6 +1033,7 @@
 <!-- BARRA AUDIO SYNC -->
 <div id="tab-audio-bar">
     <input type="range" id="tab-seek" value="0" step="0.1" oninput="seekTab(barraAReal(+this.value))" onchange="seekTab(barraAReal(+this.value))">
+    <div id="tab-seek-marcas"></div>
     <span id="tab-time-display">0:00 / 0:00</span>
     <span id="sync-beat-badge" style="display:none;font-family:monospace;font-size:.82rem;background:#1a2a3a;border:1px solid #2980b9;border-radius:4px;padding:2px 8px;color:#7fc8f8;white-space:nowrap"></span>
     <span class="sync-status-label" id="sync-status-label" style="display:none">Sin sincronización</span>
@@ -5284,6 +5290,40 @@ function sbDelete(path) {
         headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
     }).catch(() => {});
 }
+
+// ── MR: marcas de las secciones sobre la barra de audio ───────────────────
+// Una rayita donde empieza cada sección (rehearsal de la partitura) que suena; con una ✂ versión, en la barra sin
+// lo omitido (MQ). Clic = al comienzo de esa sección. Se redibuja solo cuando cambia algo de lo que depende.
+let _marcasClave = '';
+function pintarMarcasBarra() {
+    const cont = document.getElementById('tab-seek-marcas'), seek = document.getElementById('tab-seek');
+    const bar = document.getElementById('tab-audio-bar');
+    if (!cont || !seek || !bar) return;
+    const visible = bar.classList.contains('visible') && audioSyncMode && tabSyncData && measureData.length && barraDur() > 0;
+    const lo = +seek.min || 0, hi = +seek.max || 0;
+    const sr = seek.getBoundingClientRect(), br = bar.getBoundingClientRect();
+    const S = barraSaltos();
+    const marcas = !visible || hi <= lo ? [] : extractSecciones()
+        .map(x => ({ nombre: x.nombre, seg: partituraTimeToAudioSec(x.tStart) }))
+        .filter(x => isFinite(x.seg) && !(S || []).some(t => x.seg >= t.desde - 0.05 && x.seg < t.hasta - 0.05))
+        .map(x => ({ ...x, o: barraDeReal(x.seg) }))
+        .filter(x => x.o > lo + 0.05 && x.o < hi - 0.05);
+    const clave = JSON.stringify([marcas.map(m => [m.nombre, m.o.toFixed(2)]), lo, hi, sr.left - br.left, sr.top - br.top, sr.width]);
+    if (clave === _marcasClave) return;
+    _marcasClave = clave;
+    const PULGAR = 16;   // el ancho del punto de la barra: sus extremos quedan a medio punto del borde
+    cont.style.left = (sr.left - br.left) + 'px'; cont.style.top = (sr.top - br.top + (sr.height - 22) / 2) + 'px';
+    cont.innerHTML = '';
+    for (const m of marcas) {
+        const d = document.createElement('div');
+        d.className = 'tab-seek-marca'; d.title = m.nombre;
+        d.style.left = (PULGAR / 2 + (m.o - lo) / (hi - lo) * (sr.width - PULGAR)) + 'px';
+        d.addEventListener('click', ev => { ev.stopPropagation(); seekTab(m.seg + 0.001); });
+        cont.appendChild(d);
+    }
+}
+setInterval(pintarMarcasBarra, 400);
+window.addEventListener('resize', pintarMarcasBarra);
 
 // ── Secciones de tabs ─────────────────────────────────────────────────────
 function extractSecciones() {
