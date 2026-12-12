@@ -12330,3 +12330,12 @@ a HV/HW.*
   `A.nombresSimple`, va en los datos de cada instrumento de cuerdas (`nombresSimple: true`). Lector: `drawNombresArr`
   escribe solo la letra de la nota.
 - **Prueba:** local, Go Away, bajo, sin guardar: con el botón encendido la vista previa muestra "Sol", "Do" (G#, C#).
+
+### MX. Los dedos elegidos en la vista previa del arreglo se guardan — HECHO (2026-12-12)
+- **Necesidad (PO):** en el bajo del arreglo puso los dedos (chips amarillo, púrpura, celeste, rojo) y al guardar no
+  quedaban: en la vista previa del Lector el dedo solo cambiaba en pantalla (su guardar es el de un archivo de tablatura).
+- **Hecho:** Lector: en un arreglo, cada dedo elegido (0–4) se manda al Editor (`arreglo-dedos`, por la clave de la
+  nota); Ctrl + S avisa que se guarda con Guardar. ARREGLO: `A.cuerdas[inst].dedo[clave]`, va en los datos (`dedo`) y
+  el Lector lo dibuja (manda sobre el dedo de regla). Las Notas del acorde mantienen sus dedos fijos (1 y 3).
+- **Prueba:** local, Go Away, bajo, sin guardar: dedo 2 en la primera nota → `dedo: { "53:0:37": 2 }`, estado Sin
+  guardar, y tras redibujarse la vista previa la nota sigue con el dedo 2.

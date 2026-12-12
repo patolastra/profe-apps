@@ -2051,7 +2051,7 @@ document.addEventListener('keydown', e => {
         } else if (['Digit0','Digit1','Digit2','Digit3','Digit4'].includes(e.code)) {
             const f = parseInt(e.key);
             actualizarDedo(notes[editorActiveIdx], f);
-            digitDirty = true;
+            digitDirty = currentFileSource !== 'arreglo';   // MX: en un arreglo ya quedó en el Editor
             if (f > 0 && editorActiveIdx < notes.length - 1) {
                 editorActiveIdx++;
                 currentTime = notes[editorActiveIdx].time;
@@ -5086,6 +5086,9 @@ function actualizarHUDRasgueo() {
 
 function actualizarDedo(note, finger) {
     note.finger = finger;
+    // MX: en la vista previa del Editor de arreglos, el dedo va al arreglo (se guarda con su Guardar)
+    const cl = currentFileSource === 'arreglo' && note.xmlEl?.getAttribute('clave');
+    if (cl && ARR.vista) try { window.parent.postMessage({ tipo: 'arreglo-dedos', instrumento: currentInstrument, cambios: [{ clave: cl, dedo: finger }] }, '*'); } catch (_) {}
     if (!note.xmlEl) return;
     const doc = note.xmlEl.ownerDocument;
     let notationsEls = note.xmlEl.getElementsByTagName('notations');
@@ -5136,6 +5139,7 @@ function mostrarToast(msg, esError = false) {
 }
 
 async function guardarDigitacion() {
+    if (currentFileSource === 'arreglo') { mostrarToast(ARR.vista ? 'Los dedos van en el arreglo: guárdalo con Guardar' : 'Solo para mirar'); return; }   // MX
     if (!puedeEscribir()) return;   // solo lectura: subida a Storage no pasa por los helpers
     if (!currentFileSource) { mostrarToast('Sin archivo cargado', true); return; }
     mostrarToast('Guardando…');
@@ -8291,7 +8295,8 @@ function arrMXL(d) {
             const ns = (b.notas[0]?.e ? b.toca || [] : b.notas).filter(n => n.f !== undefined).sort((x, y) => x.t - y.t || !!x.ch - !!y.ch);
             const sigT = k => { for (let j = k + 1; j < ns.length; j++) if (!ns[j].ch) return Math.round(ns[j].t * ARR_DIV); return total; };
             ns.forEach((n, k) => {
-                const dedo = n.dedo ? `<fingering>${n.dedo}</fingering>` : '';
+                const dd = (n.k && d.dedo?.[n.k]) || n.dedo;   // MX: el dedo elegido en la vista previa (0-4) manda
+                const dedo = dd ? `<fingering>${dd}</fingering>` : '';
                 const tec = `<notations><technical>${dedo}<string>${n.s + 1}</string><fret>${n.f}</fret></technical></notations>`;
                 if (n.ch) { if (durUlt) cuerpo += `<note><chord/>${pitch(n.ms)}<duration>${durUlt}</duration><voice>1</voice>${tec}</note>`; return; }
                 durUlt = 0;
