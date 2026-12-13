@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Cambiar contraseña</title>
+<!-- Llega desde el correo de "Olvidé mi contraseña" (deuda NR, comun/cuenta.js). -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../supabase/config.js"></script>
+<script src="../comun/cuenta.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: #0f172a; color: #f1f5f9; font-family: system-ui, -apple-system, sans-serif; }
+form { width: 100%; max-width: 300px; display: flex; flex-direction: column; gap: 12px; }
+input, button, a.ir { height: 46px; border-radius: 10px; font: inherit; font-size: 16px; }
+input { width: 100%; padding: 0 14px; border: 1px solid #253455; background: #1a2540; color: #f1f5f9; }
+input::placeholder { color: #94a3b8; }
+button, a.ir { border: 0; background: #2563eb; color: #fff; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+button:disabled { opacity: .7; }
+:focus-visible { outline: 2px solid #60a5fa; outline-offset: 1px; }
+#dice { min-height: 40px; font-size: 14px; line-height: 20px; text-align: center; color: #fca5a5; }
+#dice.bien { color: #86efac; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<form novalidate>
+    <input type="password" id="una" placeholder="Contraseña nueva" aria-label="Contraseña nueva" autocomplete="new-password" hidden>
+    <input type="password" id="dos" placeholder="Repítela" aria-label="Repite la contraseña nueva" autocomplete="new-password" hidden>
+    <button type="submit" hidden>Guardar</button>
+    <div id="dice" role="status">Abriendo…</div>
+    <a class="ir" href="../" hidden>Ir a Profe Apps</a>
+</form>
+<script>
+const $ = s => document.querySelector(s);
+const dice = (t, bien) => { $('#dice').textContent = t; $('#dice').classList.toggle('bien', !!bien); };
+const campos = si => ['#una', '#dos', 'button'].forEach(s => { $(s).hidden = !si; });
+const c = new URLSearchParams(location.hash.slice(1));
+(async () => {
+    const venc = () => { dice('Este enlace ya no sirve. Pide otro desde "Olvidé mi contraseña".'); $('.ir').hidden = false; };
+    if (c.get('type') !== 'recovery' || !c.get('access_token') || !c.get('refresh_token')) return venc();
+    history.replaceState(null, '', location.pathname);   // el enlace no queda a la vista ni en el historial
+    try {
+        const { error } = await Cuenta.cliente().auth.setSession({ access_token: c.get('access_token'), refresh_token: c.get('refresh_token') });
+        if (error) return venc();
+    } catch (_) { return venc(); }
+    dice(''); campos(true); $('#una').focus();
+})();
+$('form').onsubmit = async e => {
+    e.preventDefault();
+    const a = $('#una').value, b = $('button');
+    if (b.hidden) return;
+    if (a.length < 10) return dice('Usa al menos 10 caracteres.');
+    if (a !== $('#dos').value) return dice('Las dos no son iguales.');
+    b.disabled = true; dice('');
+    try {
+        const { error } = await Cuenta.cliente().auth.updateUser({ password: a });
+        if (error) throw error;
+        campos(false); dice('Contraseña cambiada.', true); $('.ir').hidden = false;
+    } catch (x) {
+        dice(/same_password|different/i.test(`${x.code} ${x.message}`) ? 'Es la misma de antes. Elige otra.'
+            : /weak/i.test(`${x.code} ${x.message}`) ? 'Es muy fácil de adivinar. Elige otra.' : Cuenta.motivo(x).replace('entrar', 'guardar'));
+    }
+    b.disabled = false;
+};
+</script>
+</body>
+</html>

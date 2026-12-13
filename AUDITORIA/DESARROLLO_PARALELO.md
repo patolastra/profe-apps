@@ -12551,3 +12551,16 @@ a HV/HW.*
   que entra en el respaldo diario.
 - **Comprobado:** nombre + apellido de los estudiantes en los textos versionados: 0 coincidencias. De las imágenes solo se miraron 4 capturas de `CAJON/`;
   los PDF no se revisaron.
+
+### NR. Cuenta del profe: entrar una vez por equipo — EN CURSO (2026-12-13)
+- **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
+- **Decisión del PO (opciones dibujadas):** entrada **A, silenciosa**: pantalla oscura con Correo, Contraseña y Entrar; "Olvidé mi contraseña" aparece
+  solo si no coinciden. Se entra **una vez por equipo** (PC y celular). El PC mantiene la clave del día; las páginas de estudiantes y la de
+  reemplazo no la piden. **Cerrar sesión** en ⚙️ Configuración → 🔐 Cuenta. "Ahora no" deja pasar por ese día, solo durante esta etapa.
+- **Dónde:** `comun/cuenta.js` (pieza `Cuenta`), `CUENTA/` (cambiar la contraseña desde el correo), `PC/workspace.html`, `MOVIL/index.html`,
+  `CONFIG/index.html`, `sw-movil.js`. La sesión vive aparte (`profe-cuenta`) y en esta etapa las apps aún no la usan.
+- **La cuenta la crea el PO** en Supabase; nadie más puede crear cuentas. Claude no ve la contraseña.
+- **Probado (2026-12-13, en el computador, con respuestas simuladas y sin escribir en la base):** campos vacíos, contraseña mala, sin conexión, entrar, recargar
+  sin que la pida, cerrar sesión desde ⚙️ Configuración y que el Workspace la vuelva a pedir, "Ahora no", abrir sin señal, sesión vencida sin señal
+  (se conserva) y rechazada por el servidor (se pide de nuevo), cambio de contraseña, tamaño de celular.
+- **Falta:** la cuenta real, el correo de "Olvidé mi contraseña" y verlo en el computador y el celular del PO.

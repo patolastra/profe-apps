@@ -8,9 +8,10 @@
 <script src="../supabase/config.js"></script>
 <script src="../comun/semestres.js?v=ld"></script>
 <script src="../comun/iconos.js?v=ld"></script>
+<script src="../comun/cuenta.js?v=nr"></script>
 <style>
 /* ⚙️ Configuración (deuda LC, 2026-12-02): lo que se configura para todo el sistema.
-   Un apartado por tema en la columna; hoy solo Año escolar (semestres). */
+   Un apartado por tema en la columna: Año escolar (semestres) y Cuenta (deuda NR). */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
     --bg: #ffffff; --lateral: #f7f7f5; --hover: #ececea; --activo: #e3e3e0;
@@ -43,14 +44,20 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
 #estado { font-size: 14px; min-height: 20px; }
 #estado.error { color: var(--rojo); }
 #estado.ok { color: var(--verde); }
+.parte[hidden] { display: none; }
+#cuenta-dice { margin-bottom: 18px; overflow-wrap: anywhere; }
+#cuenta-btn { width: 150px; padding: 8px 0; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
+#cuenta-btn:hover { background: var(--hover); }
 </style>
 </head>
 <body>
 <nav id="col">
     <h1>⚙️ Configuración</h1>
-    <button class="apartado activo">📅 <span>Año escolar</span></button>
+    <button class="apartado activo" data-parte="anio">📅 <span>Año escolar</span></button>
+    <button class="apartado" data-parte="cuenta">🔐 <span>Cuenta</span></button>
 </nav>
 <main id="principal">
+<section class="parte" data-parte="anio">
     <h2>Año escolar <select id="anio" title="Año"></select></h2>
     <div class="fechas">
         <span></span><span class="cab">Inicio</span><span class="cab">Término</span>
@@ -67,6 +74,12 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
         <button id="guardar">Guardar</button>
         <span id="estado"></span>
     </div>
+</section>
+<section class="parte" data-parte="cuenta" hidden>
+    <h2>Cuenta</h2>
+    <div id="cuenta-dice"></div>
+    <button id="cuenta-btn"></button>
+</section>
 </main>
 <script>
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
@@ -139,6 +152,25 @@ $('guardar').onclick = async () => {
             : 'No se pudo guardar: ' + e.message, 'error');
     } finally { b.disabled = false; b.textContent = 'Guardar'; }
 };
+
+// 🔐 Cuenta (deuda NR): la sesión de este equipo.
+document.querySelectorAll('.apartado').forEach(b => b.onclick = () => {
+    document.querySelectorAll('.apartado').forEach(x => x.classList.toggle('activo', x === b));
+    document.querySelectorAll('.parte').forEach(p => { p.hidden = p.dataset.parte !== b.dataset.parte; });
+});
+function pintarCuenta() {
+    const si = Cuenta.abierta();
+    $('cuenta-dice').textContent = si ? Cuenta.correo() : 'No hay una sesión abierta en este equipo.';
+    $('cuenta-btn').textContent = si ? 'Cerrar sesión' : 'Entrar';
+}
+$('cuenta-btn').onclick = async () => {
+    if (!Cuenta.abierta()) { Cuenta.mostrar(pintarCuenta); return; }
+    $('cuenta-btn').disabled = true;
+    await Cuenta.salir();
+    $('cuenta-btn').disabled = false; pintarCuenta();
+};
+Cuenta.alCambiar(pintarCuenta);
+pintarCuenta();
 
 iniciar();
 </script>

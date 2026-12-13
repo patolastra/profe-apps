@@ -149,12 +149,19 @@
 <script src="../comun/apoderados.js?v=ln"></script>
 <script src="../comun/pedidos-cancion.js?v=kh"></script>
 <script src="../comun/anotar.js"></script>
+<script src="../comun/cuenta.js?v=nr"></script>
 </head>
 <body>
 
 <div id="auth-gate"></div>
 
 <script>
+// ── CUENTA DEL PROFE (deuda NR): después de la clave del día, una vez por equipo ──
+function pedirCuenta() {
+    const sigue = () => { if (typeof enfocarActiva === 'function') enfocarActiva(); };   // recién ahora el teclado pasa a la pestaña
+    if (typeof Cuenta === 'undefined') return sigue();
+    Cuenta.pedir(sigue);
+}
 // ── AUTH GATE (PIN = día del mes) ──
 (function() {
     const gate  = document.getElementById('auth-gate');
@@ -162,12 +169,12 @@
     let acum    = '';
 
     if (sessionStorage.getItem('profe_auth') === '1') {
-        gate.classList.add('desbloqueado'); return;
+        gate.classList.add('desbloqueado'); pedirCuenta(); return;
     }
 
     const desbloquear = () => {
         sessionStorage.setItem('profe_auth', '1'); gate.classList.add('desbloqueado');
-        if (typeof enfocarActiva === 'function') enfocarActiva();   // recién ahora el teclado pasa a la pestaña
+        pedirCuenta();
     };
     const decoy = () => { window.location.href = 'https://www.google.com'; };
 
@@ -412,6 +419,7 @@ function activar(key) {
 function enfocarActiva() {
     const gate = document.getElementById('auth-gate');
     if (gate && !gate.classList.contains('desbloqueado')) return;
+    if (typeof Cuenta !== 'undefined' && Cuenta.visible()) return;   // ni mientras se entra con la cuenta
     const t = tabs.find(t => t.key === activeKey);
     if (t) try { t.iframeEl.focus(); t.iframeEl.contentWindow.focus(); } catch (_) {}
 }
@@ -661,7 +669,7 @@ async function leerSinCache(url, tipo) {
 }
 // Piezas compartidas por varias apps: al detectar una versión nueva se piden al día de inmediato,
 // para que una app que se abra después (o la Pizarra) no use una copia anterior (deuda AL).
-const COMUNES = ['../comun/clase-vivo.js', '../comun/asistencia.js', '../comun/nombre-asset.js', '../comun/anotar.js', '../comun/pedidos-cancion.js',
+const COMUNES = ['../comun/clase-vivo.js', '../comun/asistencia.js', '../comun/nombre-asset.js', '../comun/anotar.js', '../comun/cuenta.js', '../comun/pedidos-cancion.js',
                  '../comun/libro-proyeccion.js', '../comun/participacion-tablero.css',
                  '../supabase/config.js', '../supabase/contextos.js'];
 let comunesRenovados = null;
@@ -772,10 +780,13 @@ try {
         ir: irAnotado,
         pestana: () => { const t = tabs.find(t => t.key === activeKey); return t ? `${Iconos.texto(t.ico || '')} ${t.titulo}`.trim() : null; },   // 📍 (IV)
         clase: () => claseEnCurso(),
-        puede: () => document.getElementById('auth-gate').classList.contains('desbloqueado'),   // nunca con la clave puesta
+        puede: () => document.getElementById('auth-gate').classList.contains('desbloqueado') && !Cuenta.visible(),   // nunca con la clave puesta
         alCerrar: () => enfocarActiva(),
     });
 } catch (_) {}
+
+// Se cerró la sesión en ⚙️ Configuración (u otra pestaña): se vuelve a pedir la cuenta aquí.
+try { Cuenta.alCambiar(si => { if (!si && document.getElementById('auth-gate').classList.contains('desbloqueado')) pedirCuenta(); }); } catch (_) {}
 
 // ── INIT ──────────────────────────────────────────────────────────────────
 renderLauncher();
