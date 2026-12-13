@@ -94,6 +94,8 @@
 | `redactar-oa.js` | Libro: ✨ Redactar OA en Nueva evaluación y en la cabecera (solo cursos; DS) · llamada a Gemini compartida |
 | `citar.js` | ❝ Citar de 📚 Estudios: Cursos del PC y Bitácora del celular (deuda EC) |
 | `rubrica-ia.js` | Libro: ✨ Proponer con IA en el editor de instrumentos y en Plantillas (solo cursos; DT) |
+| `cuenta.js` | Workspace PC · Configuración · celular (inicio, Bitácoras, Evaluar, Libros, Recortar, Subir) · Memoria (NR, NT) |
+| `privados.js` | 📁 Archivos del curso · fotos de la clase (Cursos PC y celular, Plan) · Cuaderno (Plan, Cursos, Pizarra) · audios de la bitácora · Extractos y versiones (Biblioteca y Entrenador) · guía QR del Lector (NT) |
 | `archivos-curso.js` | Cursos (📁 Archivos) · Cursos del celular (📁, EJ) · guía QR de `compartir.js` · 📷 Subir del celular · Extractos y versiones de la Biblioteca (DQ, DU) |
 | `fotos-clase.js` | Bitácora: Cursos PC (curso y ☀ Hoy) · Plan (✍🏼 y 🕘 Historial) · Cursos del celular (DU fase 4) |
 | `diapo.js` / `diapo.css` (FD) | Pizarra (diapositiva y modo remoto) · Plan: Vista previa y vista de clase (miniaturas = la diapositiva real a tamaño de la Pizarra, achicada) |
