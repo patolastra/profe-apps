@@ -12523,3 +12523,22 @@ a HV/HW.*
   rasgueos del Arreglo, 9/8 y 18/8 siguen el patrón de 6/8 (9/8 usaba uno binario). No cambian las listas cortas del editor de palmas
   (4/4, 6/8) ni "Crear cifrado" del Lector: nunca tuvieron todas las cifras.
 - **Comprobado:** Metrónomo (6 pulsos), cuadrícula del Cajón, Editor de Melodías (compases y pentagrama), rasgueos del Arreglo y cambio de cifra sobre un tempo ya marcado.
+
+### NP. Respaldo completo de los datos — HECHO (2026-12-13)
+- **Necesidad:** el plan gratis de Supabase no hace respaldos y no existía una copia completa. Plan aprobado por el PO el 2026-12-13.
+- **Alcance:** carpeta `RESPALDO/` (sin ninguna clave): `respaldo.ps1` (copia diaria), `clave.ps1` (ventana para la contraseña de la base),
+  `probar.ps1` (recupera la copia en una base aparte y la compara), `comun.ps1`. Copia la base entera, todos los archivos de Storage,
+  `MATERIAL CLASE/` y `_respaldos/` a `C:\Users\Pato\APPS\RESPALDOS\PROFE-APPS` (sube sola al Drive de Pato; **nunca a GitHub**).
+- **Se conserva:** 30 copias diarias de la base y una por mes para siempre. Los archivos borrados o cambiados en la app siguen en la copia. Tope 10 GB.
+- **Contraseña:** cifrada con la cuenta de Windows de Pato en `C:\Users\Pato\.profe-respaldo` (fuera de GitHub y de Drive).
+- **Avisos:** si la copia falla, si pasan 3 días sin copia, si la base pierde de golpe más del 20 % de sus registros o si se acerca al tope.
+- **Fuera:** lo que aún no sube desde un celular o navegador (colas y borradores) y los videos de YouTube / Drive (solo el enlace).
+- **Ensayado con datos inventados:** clave mala, archivos con nombres raros o que solo difieren en mayúsculas, archivo dañado, borrado masivo y atraso.
+- **Primera copia (2026-12-13):** 55 tablas (7.616 registros, 1,4 MB) y 419 archivos (575 MB).
+- **Recuperación probada** en una base aparte de este computador: contenido idéntico en las 92 tablas, iguales cantidades de permisos, funciones, índices
+  y reglas, y los 419 archivos con su huella. Se repite sola cada 3 meses. No se puede rehacer fuera de Supabase la tarea del jueves (`pg_cron`) ni
+  `vault`; la tarea sí viene en la copia.
+- **Automático:** tareas de Windows "Profe Apps - respaldo diario" (13:00; reintenta cada 2 horas y parte al prender el computador) y "Profe Apps - aviso
+  de respaldo" (al iniciar sesión). Se instalan con `instalar.ps1`. Usa PostgreSQL 17 en `C:\Users\Pato\APPS\HERRAMIENTAS`.
+- **Si se mueve la carpeta de Profe Apps:** correr `instalar.ps1` de nuevo. Si se cambia la contraseña de la base: `clave.ps1`.
+- **Sin probar:** recuperar en un proyecto Supabase nuevo.

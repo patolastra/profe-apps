@@ -415,6 +415,8 @@ ORIENTACIÓN·jefatura·Lun · TERCERO·curso·Lun · CUARTO·curso·Lun · CUER
 
 **Auth (HECHO):** PIN por oscuridad vía `sessionStorage`. Shells (Workspace/MOVIL) tienen auth gate; PIN = `new Date().getDate()` (día del mes) → `sessionStorage.profe_auth='1'`. Los módulos verifican ese flag. No existe tabla `usuarios`/`tokens_invitado` aún; invitados = futuro. *(Nota: el auth del Planner quedó temporalmente desactivado con `false &&` — pendiente reactivar; la seguridad unificada es trabajo de V1.)*
 
+**Respaldo (HECHO, deuda NP, 2026-12-13):** copia diaria automática de toda la base y todos los archivos de Storage, desde el computador de Pato a `C:\Users\Pato\APPS\RESPALDOS\PROFE-APPS` (sube sola a su Drive; lleva datos de estudiantes, **nunca a GitHub**). Programas en `RESPALDO/` (`respaldo.ps1`, `probar.ps1` = recuperar en una base aparte, `clave.ps1`, `instalar.ps1`), sin claves; la contraseña de la base queda cifrada en `C:\Users\Pato\.profe-respaldo`. Una tabla o un depósito público nuevo entra solo; un depósito **cerrado** necesita ajustar `respaldo.ps1`.
+
 **Deployment (HECHO):** GitHub Pages desde **`master / (root)`** en `https://patolastra.github.io/profe-apps/` (repo `patolastra/profe-apps`). Cada push a `master` despliega. **Default branch = `master`** (cambiada desde `gh-pages` en F4); `origin/HEAD → origin/master`. La rama `gh-pages` fue **eliminada** (local y remota) en F4. El backend Python de SRP sigue pospuesto.
 
 ---
