@@ -226,7 +226,7 @@ Estas son **reglas**, no recomendaciones:
 Resumen por grupos (detalle completo en el Excel):
 
 - **🟢 Núcleo activo (conservar):** Portal/Dashboard, Workspace PC, Biblioteca, Entrenador, Ritmo, Lector, Pizarra, Libro, Bitácora/Memoria, Metalófono, `contextos.js`, config Supabase, CAJÓN (planificación), ADMIN (base del futuro panel de administración), `SHELL_MINIMO` (puente móvil provisional).
-- **🔵 Conservar dormido (congelado — no desarrollar, no borrar):** SRP completo (concepto + backend, filas 6a-6e), visor de ANALIZADOR (logging postergado; eventos_uso no persiste actualmente), LOOP-LAB, `import_2026` (respaldo histórico), PRESENTADOR PEDAGÓGICO (`.txt` de diseño, archivar), función **Lecciones** (DECISIÓN del PO 2026-10-13: su botón se quitó de la Biblioteca; **futura evaluación: dar de baja o seguir desarrollando**).
+- **🔵 Conservar dormido (congelado — no desarrollar, no borrar):** SRP completo (concepto + backend, filas 6a-6e), visor de ANALIZADOR (logging postergado; eventos_uso no persiste actualmente), LOOP-LAB, PRESENTADOR PEDAGÓGICO (`.txt` de diseño, archivar), función **Lecciones** (DECISIÓN del PO 2026-10-13: su botón se quitó de la Biblioteca; **futura evaluación: dar de baja o seguir desarrollando**).
 - **🟠 Retirado en F4 (ejecutado):** `modulos.js`, `PC/index.html`, shell móvil antiguo (incluida su **UI de captura SRP-adjacente** e IndexedDB `SRP_VozDB` embebidas en `MOVIL`), FICHAS (`walk-secuencia`), legacy del Portal (dock, dashboard de 8 días, popover/calendario, semáforo, deep-link `?ctx`-solo, `volverAHoy`/`volverDashboard`/`wsTitulo`), experimentos de test (`supabase/test.html`, `ritmo-demo.html`, `vexflow-test.html`, comando `/elementos`), MIDIs de prueba (`METALÓFONO APP/MIDI/PRUEBAS/`), y la rama **`gh-pages`** (local y remota).
 - **⚪/diferido:** módulos futuros que no existen aún (§9).
 
@@ -254,7 +254,7 @@ Aprobadas por el Autor en Fase 1.5. Si surge motivo para reconsiderar una, **pla
 | 3f | Cuaderno MIDI | Desarrollar como **funcionalidad básica de V1**. |
 | 4a-4d | Legacy del Portal | **Retirar (B4/D2), sin fallback.** Alcance: Dashboard de 8 días, `#grid` + constructores, tubería de datos y `pendientesMap` **exclusivos** de ese sistema, semáforo legacy, popover/calendario + su navegación + **botón 📅 de sesión**, `volverAHoy` (circuito legacy), `volverDashboard`, `wsTitulo`, Dock antiguo, y toda pieza interna exclusiva de ese legacy. Cirugía interna controlada (ver T2): 4a y las funciones muertas = bajo riesgo; el resto = excindir invocaciones vivas (init/`volverAHoy`/`asignarPendientesHuerfanos`) sin efecto visible ni sobre `?ctx`. |
 | 5a/5d/5e, 5c | Experimentos y MIDIs de prueba | Retiro aprobado en F4 (sin tocar `ritmo.js` ni los MIDIs reales). |
-| 5b | `import_2026` | Conservar como respaldo histórico. |
+| 5b | `import_2026` | Conservar como respaldo histórico, **en privado y fuera del repositorio** (DECISIÓN del PO 2026-12-13, deuda NQ): `_respaldos/datos-estudiantes-2026-12-13/`. |
 | 8 | Naturaleza | Clasificación de naturaleza completa en todo el inventario. |
 | Supabase-1 | Esquema real | Exportar el esquema real de Supabase al repo (robustez pre-V1). |
 | Supabase-2 | `alumno_repertorio` | Conservar como tabla **futura** (asignar repertorio a alumnos). |
@@ -335,7 +335,8 @@ Y al finalizar el período paralelo: 9. **Reintegración/auditoría global** · 
 - **Archivo oficial del Lector:** `tabs/index.html`.
 - **Supabase:** estructura, datos, tablas, RLS — no tocar sin autorización.
 - **Congelados:** backend de SRP (6a-6e), LOOP-LAB, función Lecciones, visor de ANALIZADOR.
-- **Respaldos e historia:** `import_2026`, `memorias` + bucket `memorias-audio`, el `.txt` de PRESENTADOR PEDAGÓGICO.
+- **Nombres de estudiantes (DECISIÓN del PO 2026-12-13, deuda NQ):** los archivos del proyecto en GitHub nunca llevan nombres reales de estudiantes (fichas, pruebas, ejemplos, comentarios: nombres inventados). La app y sus informes sí los usan.
+- **Respaldos e historia:** `_respaldos/datos-estudiantes-2026-12-13/` (incluye `import_2026`), `memorias` + bucket `memorias-audio`, el `.txt` de PRESENTADOR PEDAGÓGICO.
 - **Decisiones cerradas (§6):** no reabrir en silencio.
 
 ---

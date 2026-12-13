@@ -12542,3 +12542,12 @@ a HV/HW.*
   de respaldo" (al iniciar sesión). Se instalan con `instalar.ps1`. Usa PostgreSQL 17 en `C:\Users\Pato\APPS\HERRAMIENTAS`.
 - **Si se mueve la carpeta de Profe Apps:** correr `instalar.ps1` de nuevo. Si se cambia la contraseña de la base: `clave.ps1`.
 - **Sin probar:** recuperar en un proyecto Supabase nuevo.
+
+### NQ. Nombres de estudiantes fuera de los archivos del proyecto — HECHO (2026-12-13)
+- **Necesidad:** cuidar los datos de los estudiantes. Aprobado por el PO el 2026-12-13.
+- **Regla (PO):** los archivos del proyecto en GitHub nunca llevan nombres reales de estudiantes. La app y sus informes sí los usan.
+- **Hecho (0fcec63):** `supabase/import_2026/` pasó a guardarse solo en privado (ninguna página lo usaba) y las fichas de este documento y los textos de
+  prueba de SRP llevan nombres inventados (SRP sigue congelado: solo cambiaron los nombres). Copia privada en `_respaldos/datos-estudiantes-2026-12-13/`,
+  que entra en el respaldo diario.
+- **Comprobado:** nombre + apellido de los estudiantes en los textos versionados: 0 coincidencias. De las imágenes solo se miraron 4 capturas de `CAJON/`;
+  los PDF no se revisaron.
