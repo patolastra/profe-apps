@@ -12565,7 +12565,7 @@ a HV/HW.*
   (se conserva) y rechazada por el servidor (se pide de nuevo), cambio de contraseña, tamaño de celular.
 - **Validado por el PO (2026-12-13):** entró con su cuenta en el computador y en el celular. **Sin probar:** el correo de "Olvidé mi contraseña".
 
-### NT. La cuenta del profe en todas las apps — HECHA, fotos y audios por validar (2026-12-13, 09cf339 y 46090e8)
+### NT. La cuenta del profe en todas las apps — HECHA (2026-12-13, 09cf339 y 46090e8)
 - **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
 - **Decisiones del PO:** los datos se ven y se cambian solo con su cuenta (ya no hay "Ahora no"). Los links de estudiantes, los particulares y la clase
   de reemplazo siguen sin pedir cuenta. La Biblioteca se puede mirar sin cuenta, sin cambiarla. La entrada del Taller de Cuerdas en el Lector
@@ -12583,8 +12583,8 @@ a HV/HW.*
 - **Probado (2026-12-13):** en una copia de la base, con y sin cuenta, y la vuelta atrás; todas las páginas con una sesión de prueba; desde afuera sin
   cuenta solo se ve la Biblioteca y no se puede escribir; el Lector del taller abre lo asignado; la clase de reemplazo, con clases de ejemplo;
   el respaldo completo con la llave.
-- **Validado por el PO:** PC y celular (leer y guardar, al instante entre los dos). **Sin probar:** un link de reemplazo en su día real, el traspaso
-  del jueves y las fotos y audios con su cuenta.
+- **Validado por el PO:** PC y celular (leer, guardar, al instante entre los dos, fotos y audios). **Sin probar:** un link de reemplazo en su día real y el traspaso
+  del jueves.
 
 ### NU. Taller de Cuerdas en el Lector: estudiantes reales y clave — PENDIENTE (anotada 2026-12-13)
 - **Pedido del PO:** en el futuro, los estudiantes del taller se escogen desde los cursos del Libro (los reales), no de una lista aparte. Cuando eso exista,
