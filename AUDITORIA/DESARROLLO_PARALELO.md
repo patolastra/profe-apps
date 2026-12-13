@@ -12552,7 +12552,7 @@ a HV/HW.*
 - **Comprobado:** nombre + apellido de los estudiantes en los textos versionados: 0 coincidencias. De las imágenes solo se miraron 4 capturas de `CAJON/`;
   los PDF no se revisaron.
 
-### NR. Cuenta del profe: entrar una vez por equipo — EN CURSO (2026-12-13)
+### NR. Cuenta del profe: entrar una vez por equipo — HECHA (2026-12-13, 0df859c)
 - **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
 - **Decisión del PO (opciones dibujadas):** entrada **A, silenciosa**: pantalla oscura con Correo, Contraseña y Entrar; "Olvidé mi contraseña" aparece
   solo si no coinciden. Se entra **una vez por equipo** (PC y celular). El PC mantiene la clave del día; las páginas de estudiantes y la de
@@ -12563,4 +12563,4 @@ a HV/HW.*
 - **Probado (2026-12-13, en el computador, con respuestas simuladas y sin escribir en la base):** campos vacíos, contraseña mala, sin conexión, entrar, recargar
   sin que la pida, cerrar sesión desde ⚙️ Configuración y que el Workspace la vuelva a pedir, "Ahora no", abrir sin señal, sesión vencida sin señal
   (se conserva) y rechazada por el servidor (se pide de nuevo), cambio de contraseña, tamaño de celular.
-- **Falta:** la cuenta real, el correo de "Olvidé mi contraseña" y verlo en el computador y el celular del PO.
+- **Validado por el PO (2026-12-13):** entró con su cuenta en el computador y en el celular. **Sin probar:** el correo de "Olvidé mi contraseña".
