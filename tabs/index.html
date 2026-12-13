@@ -1260,6 +1260,33 @@ const ctx    = canvas.getContext('2d');
 // ─── CONSTANTES ───────────────────────────────────────────────────────────
 const SB_URL = 'https://bfinpxcwcsteintikrtt.supabase.co';
 const SB_KEY = 'sb_publishable_nKng6T9w2MA0fLrJ778Jog_2ZV_BrsB';
+// Con la cuenta del profe abierta en este equipo, lo del Lector va con su sesión (deuda NT). Los estudiantes no la tienen:
+// para ellos nada cambia ni se carga de más. Si la sesión venció, se trae la pieza que la renueva.
+async function sbCab(mas) {
+    let t = SB_KEY;
+    try {
+        const g = JSON.parse(localStorage.getItem('profe-cuenta') || 'null');
+        if (g?.access_token) {
+            if (g.expires_at * 1000 > Date.now() + 60000) t = g.access_token;
+            else {
+                if (!window.Sesion) {
+                    if (!window.supabase) await sbScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2');
+                    await sbScript('../supabase/config.js?v=nt');
+                }
+                t = await Sesion.token();
+                if (!t) throw new TypeError('Failed to fetch (sin sesión)');
+            }
+        }
+    } catch (e) { if (localStorage.getItem('profe-cuenta')) throw e; }
+    return { apikey: SB_KEY, Authorization: 'Bearer ' + t, ...mas };
+}
+const sbScript = src => new Promise((ok, mal) => { const e = document.createElement('script'); e.src = src; e.onload = ok; e.onerror = mal; document.head.appendChild(e); });
+// Lo que el Lector necesita de un estudiante (taller o particular) se pide por nombre de función: solo lo suyo.
+async function sbPedir(funcion, datos) {
+    const r = await fetch(`${SB_URL}/rest/v1/rpc/${funcion}`, { method: 'POST', headers: await sbCab({ 'Content-Type': 'application/json' }), body: JSON.stringify(datos || {}) });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const x = await r.text(); return x ? JSON.parse(x) : null;
+}
 const SCALE           = 100;
 const ZOOM_X          = 1.4;
 const DEFAULT_ZOOM    = SCALE * ZOOM_X;
@@ -4468,11 +4495,8 @@ async function abrirModalRep() {
 
         let alumnoSecMap = null; // { assetId: [seccion, ...] } — solo modo alumno
         if (alumnoActual) {
-            const [asigTabs, asigSecs, asigLecs] = await Promise.all([
-                sbGet(`/rest/v1/alumno_tabs?alumno_id=eq.${alumnoActual.id}&select=asset_id`),
-                sbGet(`/rest/v1/alumno_tab_secciones?alumno_id=eq.${alumnoActual.id}&select=asset_id,seccion`).catch(() => []),
-                sbGet(`/rest/v1/alumno_lecciones?alumno_id=eq.${alumnoActual.id}&select=leccion_id,lecciones(id,nombre,descripcion)`).catch(() => [])
-            ]);
+            const { tabs: asigTabs, secciones: asigSecs, lecciones: asigLecs } =
+                await sbPedir('lector_asignado', { p_alumno: alumnoActual.id }) || { tabs: [], secciones: [], lecciones: [] };
             alumnoSecMap = {};
             for (const r of asigSecs) {
                 if (!alumnoSecMap[r.asset_id]) alumnoSecMap[r.asset_id] = [];
@@ -4494,7 +4518,7 @@ async function abrirModalRep() {
             `&tipo=in.(tab,cifrado)`;
         if (assetIds) url += `&id=in.(${assetIds.join(',')})`;
 
-        const resp = await fetch(url, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } });
+        const resp = await fetch(url, { headers: await sbCab() });
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
         const assets = await resp.json();
 
@@ -5169,8 +5193,7 @@ async function guardarDigitacion() {
             const res = await fetch(
                 `${SB_URL}/storage/v1/object/repertorio-assets/${currentStoragePath}`,
                 { method: 'PUT',
-                  headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
-                             'Content-Type': mime, 'x-upsert': 'true' },
+                  headers: await sbCab({ 'Content-Type': mime, 'x-upsert': 'true' }),
                   body }
             );
             if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + await res.text());
@@ -5217,6 +5240,7 @@ let _palPersonalSet   = new Set(); // cancion_id marcadas como PERSONAL en Reper
 let _leccionesCache   = null;      // [{id,nombre,items:[{asset_id}]}] (null = no cargado)
 let _assetCancionMap  = {};        // { assetId: cancionId } de TODOS los assets
 let practicaLogId     = null;
+let practicaAlumnoId  = null;   // de quién es la práctica en curso
 let practicaStartTime = null;
 let palRepAbierto     = null;   // id alumno con acordeón de repertorio abierto
 let palEditandoId     = null;   // id alumno en edición inline
@@ -5259,8 +5283,7 @@ async function cargarMensaje(storagePath) {
 
         let mensajeAlumno = null;
         if (alumnoActual) {
-            const d2 = await sbGet(`/rest/v1/tab_mensajes_alumno?select=mensaje&storage_path=eq.${encodeURIComponent(storagePath)}&alumno_id=eq.${encodeURIComponent(alumnoActual.id)}&limit=1`);
-            mensajeAlumno = d2[0]?.mensaje || null;
+            mensajeAlumno = await sbPedir('lector_mensaje', { p_alumno: alumnoActual.id, p_ruta: storagePath }) || null;
         }
 
         const texto = mensajeAlumno || mensajeBase;
@@ -5303,9 +5326,9 @@ async function toggleNotaAcordeon(alumnoId) {
     }
 }
 
-function sbGet(path) {
+async function sbGet(path) {
     return fetch(`${SB_URL}${path}`, {
-        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
+        headers: await sbCab()
     }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
 // Guard de solo lectura: única regla de escritura, centralizada. Cuando la
@@ -5313,31 +5336,23 @@ function sbGet(path) {
 // llega a Supabase. Los tres helpers de escritura cortocircuitan a un no-op.
 function puedeEscribir() { return LectorConfig.cap.escritura; }
 
-function sbPost(path, body) {
-    if (!puedeEscribir()) return Promise.resolve(null);
+async function sbPost(path, body) {
+    if (!puedeEscribir()) return null;
     return fetch(`${SB_URL}${path}`, {
         method: 'POST',
-        headers: {
-            apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY,
-            'Content-Type': 'application/json', Prefer: 'return=representation'
-        },
+        headers: await sbCab({ 'Content-Type': 'application/json', Prefer: 'return=representation' }),
         body: JSON.stringify(body)
     }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
 }
-function sbPatch(path, body) {
-    if (!puedeEscribir()) return Promise.resolve();
-    return fetch(`${SB_URL}${path}`, {
-        method: 'PATCH',
-        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-    }).catch(() => {});
+async function sbPatch(path, body) {
+    if (!puedeEscribir()) return;
+    return sbCab({ 'Content-Type': 'application/json' }).then(headers => fetch(`${SB_URL}${path}`, {
+        method: 'PATCH', headers, body: JSON.stringify(body)
+    })).catch(() => {});
 }
-function sbDelete(path) {
-    if (!puedeEscribir()) return Promise.resolve();
-    return fetch(`${SB_URL}${path}`, {
-        method: 'DELETE',
-        headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY }
-    }).catch(() => {});
+async function sbDelete(path) {
+    if (!puedeEscribir()) return;
+    return sbCab().then(headers => fetch(`${SB_URL}${path}`, { method: 'DELETE', headers })).catch(() => {});
 }
 
 // ── MR: marcas de las secciones sobre la barra de audio ───────────────────
@@ -5561,11 +5576,7 @@ async function abrirSelectorAlumnos() {
     const lista = document.getElementById('listaAlumnosSelector');
     lista.innerHTML = '<p style="color:#aaa;text-align:center;padding:12px">Cargando…</p>';
     try {
-        const alumnos = await sbGet(
-            '/rest/v1/alumnos_taller?contexto=eq.CUERDAS&activo=eq.true&order=curso.asc,apellido.asc,nombre.asc'
-        );
-        const conteo = {};
-        for (const a of alumnos) conteo[a.nombre] = (conteo[a.nombre] || 0) + 1;
+        const alumnos = await sbPedir('lector_taller');   // solo nombre de pila y curso (con la inicial del apellido si se repite)
         const grupos = {};
         for (const a of alumnos) { const c = String(a.curso||''); if (!grupos[c]) grupos[c]=[]; grupos[c].push(a); }
         const CURSO_COLOR = { '5':'#e67e22', '6':'#27ae60', '7':'#2980b9', '8':'#c0392b' };
@@ -5575,12 +5586,9 @@ async function abrirSelectorAlumnos() {
             if (!g?.length) continue;
             html += `<div class="wel-grupo" style="background:${CURSO_COLOR[curso]||'#444'}"><div class="wel-grupo-titulo">${curso}°</div>`;
             html += g.map(a => {
-                const label = conteo[a.nombre] > 1
-                    ? `${a.nombre}${a.apellido ? ' ' + a.apellido : ''}`
-                    : a.nombre;
                 return `<button class="wel-alumno-btn"
-                            onclick="loginDesdeSelector('${a.id}','${esc(a.nombre)}','${esc(a.apellido||'')}')">
-                            ${esc(label)}</button>`;
+                            onclick="loginDesdeSelector('${a.id}','${esc(a.nombre)}','')">
+                            ${esc(a.nombre)}</button>`;
             }).join('');
             html += `</div>`;
         }
@@ -5813,7 +5821,7 @@ async function cargarRepAssetsPanel() {
         `?select=id,nombre_archivo,storage_path,etiqueta,cancion_id,instrumento,dificultad,tonalidad,tab_sync,estado,orden,repertorio_canciones(nombre,artista,categoria)` +
         `&tipo=in.(tab,cifrado)`;
     const [resp, personalRows] = await Promise.all([
-        fetch(url, { headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } }),
+        sbCab().then(headers => fetch(url, { headers })),
         sbGet(`/rest/v1/repertorio_cancion_contextos?contexto=eq.PERSONAL&select=cancion_id`).catch(() => [])
     ]);
     if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -6366,8 +6374,8 @@ function cargarCompartir() {
     ['../comun/compartir.css?v=gk', '../comun/archivos-curso.css?v=ej1'].forEach(h => {
         const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = h; document.head.appendChild(l);
     });
-    _compartirListo = js('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2')
-        .then(() => js('../supabase/config.js')).then(() => js('../supabase/contextos.js'))
+    _compartirListo = (window.supabase ? Promise.resolve() : js('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'))
+        .then(() => window.Sesion ? null : js('../supabase/config.js?v=nt')).then(() => js('../supabase/contextos.js'))
         .then(() => Promise.all([js('../comun/compartir.js?v=gk'), js('../comun/archivos-curso.js?v=fc1')]))
         .catch(e => { _compartirListo = null; throw e; });
     return _compartirListo;
@@ -6464,10 +6472,7 @@ function urlParticular(slug) {
 // nombre, id ni existencia.
 async function bootParticular(slug) {
     try {
-        const rows = await sbGet(
-            `/rest/v1/lector_particulares?slug=eq.${encodeURIComponent(slug)}&activo=eq.true&select=id,nombre,apellido&limit=1`
-        );
-        const pt = rows && rows[0];
+        const pt = await sbPedir('lector_particular', { p_slug: slug });
         if (!pt) { mostrarAccesoNoDisponible(); return; }
         alumnoActual = { id: pt.id, nombre: pt.nombre, apellido: pt.apellido || '', particular: true };
         actualizarBadge();
@@ -7003,16 +7008,12 @@ function toggleRepSong(headerEl, key) {
 // ── Práctica logging ───────────────────────────────────────────────────────
 function iniciarPractica() {
     if (!alumnoActual || practicaLogId) return;
-    const ahora = new Date();
-    sbPost('/rest/v1/practica_log', {
-        alumno_id:    alumnoActual.id,
-        storage_path: currentStoragePath || currentFileName || null,
-        fecha:        ahora.toISOString().slice(0, 10),
-        inicio:       ahora.toISOString(),
-        duracion_seg: 0
-    }).then(rows => {
-        if (rows?.[0]?.id) {
-            practicaLogId    = rows[0].id;
+    if (!puedeEscribir()) return;
+    const quien = alumnoActual.id;
+    sbPedir('lector_practica_iniciar', { p_alumno: quien, p_ruta: currentStoragePath || currentFileName || null }).then(id => {
+        if (id) {
+            practicaLogId    = id;
+            practicaAlumnoId = quien;
             practicaStartTime = Date.now();
         }
     }).catch(() => {});
@@ -7024,7 +7025,7 @@ function detenerPractica() {
     const id  = practicaLogId;
     practicaLogId    = null;
     practicaStartTime = null;
-    sbPatch(`/rest/v1/practica_log?id=eq.${id}`, { duracion_seg: dur });
+    sbPedir('lector_practica_terminar', { p_id: id, p_alumno: practicaAlumnoId, p_seg: dur }).catch(() => {});
 }
 
 // ─── CHORD DB ─────────────────────────────────────────────────────────────
@@ -8144,7 +8145,7 @@ async function guardarCifrado() {
         const path    = `cifrado/${assetId}.mxl`;
         const up = await fetch(`${SB_URL}/storage/v1/object/repertorio-assets/${path}`, {
             method: 'POST',
-            headers: { Authorization: 'Bearer ' + SB_KEY, apikey: SB_KEY,
+            headers: { ...await sbCab(),
                        'x-upsert': 'true', 'Content-Type': 'application/octet-stream' },
             body: blob
         });

@@ -15,7 +15,7 @@
   Con la clave del profe abierta en este navegador se ve cualquier día (vista previa).
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="../supabase/config.js"></script>
+<script src="../supabase/config.js?v=nt"></script>
 <script src="../supabase/contextos.js"></script>
 <script src="../comun/asistencia.js"></script>
 <script src="../comun/pedidos-cancion.js?v=kh"></script>
@@ -161,7 +161,6 @@
 <script>
 'use strict';
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-Asistencia.iniciar(sb);
 const $app = document.getElementById('app');
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const norm = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -174,7 +173,7 @@ const PRES_SEP = '\n---\n';
 const REEMPLAZO_TIT = '@reemplazo', REEMPLAZO_OFF = '@reemplazo-off', INICIO_TIT = '@inicio';
 
 let diapos = [];   // todas las diapositivas de la clase, en orden: { raw, act }
-let curso = { id: null, nombre: '' };   // curso de la clase (pedidos de canciones de los grupos, KH)
+let claseId = null;   // la clase de este link (pedidos de canciones de los grupos, KH)
 let idx = 0;
 let datosClase = null;   // canciones y repertorio del curso (KK)
 let desdeLista = false;  // la canción abierta viene de la lista del repertorio (volver = a la lista)
@@ -182,28 +181,24 @@ let desdeLista = false;  // la canción abierta viene de la lista del repertorio
 async function iniciar() {
     const sid = new URLSearchParams(location.search).get('s');
     if (!sid) { aviso('Link incompleto', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
-    const [rs, rc, rp] = await Promise.all([
-        sb.from('sesiones').select('id, fecha, contexto_id, contextos(nombre)').eq('id', sid).maybeSingle(),
-        sb.from('plan_cards').select('*').eq('sesion_id', sid).order('orden').order('created_at'),
-        sb.from('presentaciones').select('contenido').eq('sesion_id', sid).maybeSingle(),
-    ]);
-    if (rs.error || rc.error) { aviso('No se pudo cargar la clase', 'Revisa la conexión a internet y recarga la página.'); return; }
-    const ses = rs.data, cards = rc.data || [];
-    const previa = sessionStorage.getItem('profe_auth') === '1';   // el profe, para revisar cómo lo verá el colega
-    // con el link desactivado, el profe igual ve la vista previa con la nota guardada (KQ)
-    const rem = cards.find(c => c.titulo === REEMPLAZO_TIT) || (previa ? cards.find(c => c.titulo === REEMPLAZO_OFF) : null);
-    if (!ses || !rem) { aviso('Este link no está activo', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
-    if (ses.fecha !== hoyISO() && !previa) { aviso('Este link es para otro día', `Funciona solo el ${fechaLarga(ses.fecha).toLowerCase()}.`); return; }
+    // El servidor entrega solo esta clase, solo ese día y mientras exista la nota para el colega (NT); el profe, con su
+    // cuenta abierta en este navegador, la ve cualquier día y también con el link desactivado (KQ).
+    const { data: R, error } = await sb.rpc('reemplazo_clase', { p_sesion: sid });
+    if (error && /uuid/i.test(error.message || '')) { aviso('Link incompleto', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
+    if (error || !R) { aviso('No se pudo cargar la clase', 'Revisa la conexión a internet y recarga la página.'); return; }
+    if (R.estado === 'otro_dia') { aviso('Este link es para otro día', `Funciona solo el ${fechaLarga(R.fecha).toLowerCase()}.`); return; }
+    if (R.estado !== 'ok') { aviso('Este link no está activo', 'Pídele al profesor que te lo envíe de nuevo.'); return; }
+    const ses = R.sesion, cards = R.cards || [], previa = !!R.profe, rem = { contenido: R.nota };
+    claseId = sid;
 
-    const ctxNombre = ses.contextos?.nombre || '';
-    curso = { id: ses.contexto_id, nombre: ctxNombre };
+    const ctxNombre = ses.contexto || '';
     document.title = `Clase de ${ctxNombreVisible(ctxNombre)} · ${fechaLarga(ses.fecha)}`;
     Diapo.aplicarTema(document.documentElement, Diapo.temaParaSesion(sid));
 
     // Diapositivas por actividad: lo anterior a la primera marca "@actividad:<id>" es del Inicio
     const porAct = new Map();
     let act = null;
-    (rp.data?.contenido || '').split(PRES_SEP).forEach(p => {
+    (R.presentacion || '').split(PRES_SEP).forEach(p => {
         const s = p.trim();
         const m = s.match(/^@actividad:(\S*)$/);
         if (m) { act = m[1] || null; return; }
@@ -219,7 +214,7 @@ async function iniciar() {
     diapos = [];
     acts.forEach(a => (porAct.get(a.id) || []).forEach(raw => diapos.push({ raw, act: a.titulo })));
 
-    const datos = await cargarExtras(ses, ctxNombre, acts);
+    const datos = await cargarExtras(R, acts);
     datosClase = datos;
 
     let n = 0;
@@ -243,50 +238,27 @@ async function iniciar() {
     $app.querySelectorAll('.mini').forEach(el => Diapo.miniatura(el, diapos[+el.dataset.i].raw));
 }
 
-// Canciones (nombre y tipo de recurso) y grupos con sus integrantes
-async function cargarExtras(ses, ctxNombre, acts) {
+// Canciones (nombre y tipo de recurso) y grupos con sus integrantes (los nombres vienen listos en R)
+async function cargarExtras(R, acts) {
     const cards = acts.map(a => a.card).filter(Boolean);
     const vinc = cards.flatMap(c => [...(c.canciones || []), ...(Array.isArray(c.grupos) ? c.grupos.flatMap(g => g.canciones || []) : [])]);
     const cids = [...new Set(vinc.map(x => x.cancion_id).filter(Boolean))];
     const aids = [...new Set(vinc.map(x => x.asset_id).filter(Boolean))];
-    const evals = [...new Set(cards.filter(c => !Array.isArray(c.grupos) && c.evaluacion_id).map(c => c.evaluacion_id))];
-    const conPropios = cards.some(c => Array.isArray(c.grupos) && c.grupos.length);
-    const d = { canciones: new Map(), recursos: new Map(), evals: new Map(), nombres: new Map(), pedidas: [], repertorio: [] };
+    const d = { canciones: new Map(), recursos: new Map(), evals: new Map(), pedidas: R.pedidas || [], repertorio: [],
+        nombres: new Map(Object.entries(R.nombres || {})) };
+    Object.entries(R.evals || {}).forEach(([id, gs]) => d.evals.set(id, gs));
     const tareas = [];
-    if (vinc.some(x => x.repertorio)) tareas.push(sb.from('repertorio_sesiones_entrenamiento').select('canciones').eq('contexto_id', ses.contexto_id).maybeSingle()
-        .then(async r => {   // 📚 Todo el repertorio del curso (KK): sus canciones, en su orden
-            d.repertorio = (Array.isArray(r.data?.canciones) ? r.data.canciones : []).map(x => x.cancion_id).filter(Boolean);
-            if (!d.repertorio.length) return;
-            const rc = await sb.from('repertorio_canciones').select('id, nombre, artista').in('id', d.repertorio);
-            (rc.data || []).forEach(c => d.canciones.set(c.id, c));
-            d.repertorio = d.repertorio.filter(id => d.canciones.has(id));
-        }).catch(() => {}));
+    if (vinc.some(x => x.repertorio)) tareas.push((async () => {   // 📚 Todo el repertorio del curso (KK): sus canciones, en su orden
+        const ids = (Array.isArray(R.repertorio) ? R.repertorio : []).map(x => x.cancion_id).filter(Boolean);
+        if (!ids.length) return;
+        const rc = await sb.from('repertorio_canciones').select('id, nombre, artista').in('id', ids);
+        (rc.data || []).forEach(c => d.canciones.set(c.id, c));
+        d.repertorio = ids.filter(id => d.canciones.has(id));
+    })().catch(() => {}));
     if (cids.length) tareas.push(sb.from('repertorio_canciones').select('id, nombre, artista').in('id', cids)
         .then(r => (r.data || []).forEach(c => d.canciones.set(c.id, c))));
     if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo, etiqueta').in('id', aids)
         .then(r => (r.data || []).forEach(a => d.recursos.set(a.id, a))));
-    if (conPropios) tareas.push(Asistencia.poblacion({ sesionId: ses.id, ctxNombre, anio: String(ses.fecha).slice(0, 4), fecha: ses.fecha })
-        .then(lista => {
-            const cuenta = {};
-            (lista || []).forEach(e => { const k = norm(e.nombre); cuenta[k] = (cuenta[k] || 0) + 1; });
-            (lista || []).forEach(e => { const n = (e.nombre || '').trim(), ap = (e.apellido || '').trim();
-                d.nombres.set(e.id, ((e.mostrar_apellido || cuenta[norm(n)] > 1) && ap) ? n + ' ' + ap : (n || ap)); });
-        }).catch(() => {}));
-    evals.forEach(id => tareas.push(Promise.all([
-        sb.from('libro_evaluacion_grupos').select('*').eq('evaluacion_id', id).order('created_at'),
-        sb.from('libro_evaluacion_notas').select('grupo_id, estudiante:libro_estudiantes(nombre, apellido, nombre_social, mostrar_apellido)').eq('evaluacion_id', id),
-    ]).then(([gr, no]) => {
-        const pila = e => (e?.nombre_social || '').trim() || (e?.nombre || '').trim();
-        const cuenta = {};
-        (no.data || []).forEach(r => { const k = norm(pila(r.estudiante)); cuenta[k] = (cuenta[k] || 0) + 1; });
-        const corto = e => { const n = pila(e), ap = (e?.apellido || '').trim();
-            return ((e?.mostrar_apellido || cuenta[norm(n)] > 1) && ap) ? n + ' ' + ap : (n || ap); };
-        d.evals.set(id, (gr.data || []).map(g => ({ id: g.id, nombre: (g.nombre || '').trim() || 'Grupo',
-            tipicos: Array.isArray(g.tipicos) ? g.tipicos : g.cancion_id ? [{ cancion_id: g.cancion_id }] : [],
-            miembros: (no.data || []).filter(r => r.grupo_id === g.id).map(r => corto(r.estudiante)).sort((a, b) => a.localeCompare(b, 'es')) })));
-    })));
-    if (cards.some(c => (Array.isArray(c.grupos) && c.grupos.length) || c.evaluacion_id))
-        tareas.push(PedidosCancion.pendientesDeGrupos(sb, ses.contexto_id).then(ps => { d.pedidas = ps; }).catch(() => {}));
     await Promise.all(tareas);
     // 🧩 Partes de las melodías del Editor vinculadas (KM): del mismo archivo público que lee el Metalófono
     const mels = [...d.recursos.values()].filter(r => r.tipo === 'melodia');
@@ -454,9 +426,10 @@ $app.addEventListener('click', e => {
     if (c) { if (c.dataset.rep) abrirLista(); else abrirCancion(c.dataset.cid, c.dataset.asset); return; }
     const pb = e.target.closest('.pedir');
     if (pb) PedidosCancion.ventana({ titulo: pb.dataset.quien, alGuardar: async ({ nombre, artista }) => {
-        const x = await PedidosCancion.pedirDeGrupo(sb, { contextoId: curso.id, ctxNombre: ctxNombreVisible(curso.nombre),
-            nombre, artista, pidio: pb.dataset.quien, cardId: pb.dataset.card, grupoId: pb.dataset.g });
-        pb.previousElementSibling.insertAdjacentHTML('beforeend', pedidaHTML(x?.nombre !== undefined ? x : { nombre, artista }));
+        const { data: x, error } = await sb.rpc('reemplazo_pedir', { p_sesion: claseId, p_card: pb.dataset.card, p_grupo: pb.dataset.g,
+            p_nombre: nombre, p_artista: artista, p_pidio: pb.dataset.quien });
+        if (error) throw error;
+        pb.previousElementSibling.insertAdjacentHTML('beforeend', pedidaHTML(x || { nombre, artista }));
     } });
 });
 $escena.addEventListener('click', e => { if (!e.target.closest('iframe')) verDiapo(idx + 1); });

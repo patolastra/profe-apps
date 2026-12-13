@@ -1,24 +1,20 @@
 // Cuenta del profe (deuda NR): pantalla de entrada "silenciosa" y la sesión de este equipo.
-// Se entra una vez por equipo y queda abierta. La sesión vive aparte (clave `profe-cuenta`): por ahora las apps
-// no la usan para leer ni guardar. Las páginas de estudiantes y la de reemplazo no incluyen esta pieza.
+// Se entra una vez por equipo y queda abierta (clave `profe-cuenta`). Las apps leen y guardan con esa sesión
+// (`Sesion`, en supabase/config.js). Las páginas de estudiantes y la de reemplazo no incluyen esta pieza.
 // Uso: Cuenta.pedir() muestra la pantalla solo si hace falta · Cuenta.correo() · Cuenta.salir()
 const Cuenta = (() => {
-    const LLAVE = 'profe-cuenta', LUEGO = 'profe_cuenta_luego';
+    const LLAVE = Sesion.LLAVE;
     const base = new URL('../', document.currentScript.src).href;
-    const hoy = () => new Date().toLocaleDateString('sv');
-    const leer = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
-    const poner = (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (_) {} };
-    const guardada = () => { try { return JSON.parse(leer(LLAVE)); } catch (_) { return null; } };
+    const guardada = Sesion.guardada;
     let cli = null, capa = null;
     const avisos = [];
 
     function cliente(opciones) {
-        if (!cli && window.supabase) {
-            cli = supabase.createClient(SUPABASE_URL, SUPABASE_ANON, {
-                auth: { storageKey: LLAVE, persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, ...opciones },
-            });
+        if (!cli) {
+            cli = Sesion.cliente(opciones);
             // Otra pestaña (o el servidor) cerró la sesión: se vuelve a pedir. Sin señal no pasa: la sesión se conserva.
-            cli.auth.onAuthStateChange(ev => {
+            cli?.auth.onAuthStateChange(ev => {
+                if (ev === 'SIGNED_IN' && recargar) { location.reload(); return; }
                 if (ev === 'SIGNED_IN') cerrarCapa();
                 if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') avisos.forEach(f => { try { f(ev === 'SIGNED_IN'); } catch (_) {} });
             });
@@ -80,8 +76,7 @@ const Cuenta = (() => {
                 <button type="button" class="cc-ver" aria-label="Mostrar contraseña" title="Mostrar contraseña">${OJO}</button></div>
             <button type="submit" class="cc-entrar">Entrar</button>
             <div class="cc-dice" role="status"></div>
-            <button type="button" class="cc-texto cc-olvide">Olvidé mi contraseña</button>
-            <button type="button" class="cc-texto cc-luego">Ahora no</button></form>`;
+            <button type="button" class="cc-texto cc-olvide">Olvidé mi contraseña</button></form>`;
         document.body.appendChild(capa);
         const f = capa.querySelector('form'), cor = f.correo, cla = f.clave, ent = capa.querySelector('.cc-entrar');
         const dice = (t, bien) => { const d = capa?.querySelector('.cc-dice'); if (d) { d.textContent = t; d.classList.toggle('bien', !!bien); } };
@@ -94,7 +89,6 @@ const Cuenta = (() => {
             e.currentTarget.classList.toggle('on', ver); e.currentTarget.title = t; e.currentTarget.setAttribute('aria-label', t);
             cla.focus();
         };
-        capa.querySelector('.cc-luego').onclick = () => { poner(LUEGO, hoy()); cerrarCapa(); };
         capa.querySelector('.cc-olvide').onclick = async e => {
             const c = cor.value.trim(), b = e.currentTarget;
             if (!/^\S+@\S+\.\S+$/.test(c)) { dice('Escribe tu correo.'); cor.focus(); return; }
@@ -115,8 +109,7 @@ const Cuenta = (() => {
             try {
                 const { error } = await cliente().auth.signInWithPassword({ email: c, password: cla.value });
                 if (error) throw error;
-                poner(LUEGO, null);
-                cerrarCapa();
+                if (!recargar) cerrarCapa();
             } catch (x) {
                 const t = motivo(x); dice(t);
                 if (/no coinciden/.test(t)) { capa?.querySelector('.cc-olvide').classList.add('on'); cla.select(); }
@@ -126,20 +119,23 @@ const Cuenta = (() => {
         cor.focus();
     }
 
-    // Muestra la entrada si este equipo no tiene la sesión abierta. Sin señal, o si hoy se tocó "Ahora no", deja pasar.
-    function pedir(alCerrar) {
+    // Página que partió sin sesión y sin datos: al entrar se recarga, y ahí lee todo.
+    let recargar = false;
+    // Muestra la entrada si este equipo no tiene la sesión abierta. Sin señal deja pasar (lo anotado espera).
+    function pedir(alCerrar, op) {
+        if (op?.recargar && !abierta()) recargar = true;
         const sigue = () => { try { alCerrar?.(); } catch (_) {} return false; };
         if (!cliente()) return sigue();
-        if (abierta() || !navigator.onLine || leer(LUEGO) === hoy()) return sigue();
+        if (!abierta() && !navigator.onLine) window.addEventListener('online', () => pedir(null, op), { once: true });
+        if (abierta() || !navigator.onLine) return sigue();
         mostrar(alCerrar);
         return true;
     }
     // Cierra la sesión solo en este equipo.
     async function salir() {
         const c = cliente();
-        poner(LUEGO, null);
         try { await c?.auth.signOut({ scope: 'local' }); } catch (_) {}
-        poner(LLAVE, null);   // sin señal también queda cerrada aquí
+        try { localStorage.removeItem(LLAVE); } catch (_) {}   // sin señal también queda cerrada aquí
     }
     return { cliente, pedir, mostrar, salir, abierta, correo, base, motivo,
         visible: () => !!capa, alCambiar: f => { avisos.push(f); cliente(); } };

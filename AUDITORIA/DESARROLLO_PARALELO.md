@@ -12564,3 +12564,18 @@ a HV/HW.*
   sin que la pida, cerrar sesión desde ⚙️ Configuración y que el Workspace la vuelva a pedir, "Ahora no", abrir sin señal, sesión vencida sin señal
   (se conserva) y rechazada por el servidor (se pide de nuevo), cambio de contraseña, tamaño de celular.
 - **Validado por el PO (2026-12-13):** entró con su cuenta en el computador y en el celular. **Sin probar:** el correo de "Olvidé mi contraseña".
+
+### NT. La cuenta del profe en todas las apps — EN CURSO (2026-12-13)
+- **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
+- **Decisiones del PO:** los datos se ven y se cambian solo con su cuenta (ya no hay "Ahora no"). Los links de estudiantes, los particulares y la clase
+  de reemplazo siguen sin pedir cuenta. La Biblioteca se puede mirar sin cuenta, sin cambiarla. La entrada del Taller de Cuerdas en el Lector
+  sigue igual, sin apellidos (la inicial, solo si el nombre se repite). Las fotos y audios de los cursos, al final.
+- **Dónde:** `supabase/config.js` (`Sesion`: pone la sesión en cada pedido; sin ella, el pedido falla como sin internet y lo anotado sin señal espera
+  en su cola), `comun/cuenta.js`, `PC/workspace.html`, `MOVIL/`, `MEMORIA/`, `REPERTORIO/`, `tabs/` y `REEMPLAZO/`. El Lector y la página de reemplazo
+  piden lo suyo con funciones acotadas (`lector_*`, `reemplazo_*`).
+- **Tabla nueva:** nace cerrada; su `.sql` debe incluir
+  `create policy profe on public.<tabla> for all to authenticated using ((select public.es_profe())) with check ((select public.es_profe()));`
+
+### NU. Taller de Cuerdas en el Lector: estudiantes reales y clave — PENDIENTE (anotada 2026-12-13)
+- **Pedido del PO:** en el futuro, los estudiantes del taller se escogen desde los cursos del Libro (los reales), no de una lista aparte. Cuando eso exista,
+  la entrada del Lector pide una clave del taller la primera vez en cada celular.
