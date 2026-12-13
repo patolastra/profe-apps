@@ -143,7 +143,7 @@ Resumen para lectura rápida (una ventana/contexto nueva puede entenderlo de inm
 - **REINTEGRACIÓN F6B:** PENDIENTE al final del período general de desarrollos paralelos.
 
 **Publicación online (2026-09-21):** la implementación se **publicó mediante `git push` a
-`origin/master`** (fast-forward `cf14b98..f883fd5`); **GitHub Pages** reconstruyó y **sirve
+`origin/master`** (fast-forward `21e0329..9af3c17`); **GitHub Pages** reconstruyó y **sirve
 la implementación completa** en https://patolastra.github.io/profe-apps/ (LIBRO online
 byte-idéntico al blob commiteado). El **backend Supabase** requerido (tablas/columnas/
 triggers de las Etapas 1 y 5) está **operativo**. La evaluación tradicional sigue sin
@@ -176,8 +176,8 @@ de desarrollo paralelo **ni** como reapertura automática de las Etapas 1–7.
     la evaluación como copia independiente**; y **regresión** del flujo existente (0
     errores). Datos de prueba creados y **eliminados** (estado global restaurado a 0
     plantillas).
-  - **Estado:** **corrección verificada y publicada online** (push `eb00137..b264d85`, 2026-09-21).
-  - **Checkpoint:** `4100a2d`.
+  - **Estado:** **corrección verificada y publicada online** (push `330cc69..65c06cb`, 2026-09-21).
+  - **Checkpoint:** `ba51f3c`.
 - **#2 — Creación directa de instrumentos (2026-09-21).**
   - **Incidencia:** el flujo permitía **cargar plantillas**, pero **no** crear directamente
     una **Rúbrica** o **Lista de cotejo** para una evaluación cuando ya existían plantillas;
@@ -201,18 +201,18 @@ de desarrollo paralelo **ni** como reapertura automática de las Etapas 1–7.
     de evaluación tradicional; consola sin errores relevantes.
   - **Datos:** datos de prueba **eliminados**; **datos reales del profesor intactos**
     (incl. su plantilla y su evaluación real con instrumentos).
-  - **Estado:** **corrección verificada y publicada online** (push `eb00137..b264d85`, 2026-09-21).
-  - **Checkpoint de implementación:** `9a5da65`.
+  - **Estado:** **corrección verificada y publicada online** (push `330cc69..65c06cb`, 2026-09-21).
+  - **Checkpoint de implementación:** `0b5c3c2`.
   - **Deuda futura (identificada, NO implementada):** (1) "Guardar instrumento como
     plantilla"; (2) promover instrumento directo a plantilla; (3) reutilizar instrumentos
     sin convertirlos en plantilla; (4) gestión definitiva de instrumentos reutilizables;
     (5) diferenciación UX definitiva Instrumento vs. Plantilla; (6) acceso desde Talleres;
     (7) política definitiva de edición/versionado de instrumentos con resultados.
 
-**Checkpoints Git (uno por etapa):** E1 `253982b` (precursor de esquema `2af798e`) · E2
-`6471ded` · E3 `5659da0` · E4 `6f6c0b7` · E5 `3ba322f` · E6 `e05219c` · **E7 `7470a35`
-(checkpoint final de implementación)**. Etapa documental previa: `44a0052`. **Cierre
-documental de la línea: `f883fd5`.** Publicación online: push `cf14b98..f883fd5` a
+**Checkpoints Git (uno por etapa):** E1 `dc67b69` (precursor de esquema `e1cf528`) · E2
+`775fd9a` · E3 `54ec433` · E4 `a449d5c` · E5 `e7dbf5d` · E6 `d1a5420` · **E7 `29422b7`
+(checkpoint final de implementación)**. Etapa documental previa: `3764ae8`. **Cierre
+documental de la línea: `9af3c17`.** Publicación online: push `21e0329..9af3c17` a
 `origin/master`.
 Detalle por etapa:
 **Etapa 1 (esquema base) implementada en código**
@@ -356,7 +356,7 @@ deliberadamente sin definir** y queda **pendiente de observación mediante uso r
 microiteración **NO** constituye una especificación general de la política de pestañas.
 **Estado:** **publicada online y verificada** (byte-idéntica al blob commiteado; 5 pruebas
 en navegador OK; consola sin errores).
-**Checkpoint:** `b81d5e6`.
+**Checkpoint:** `3e8a547`.
 **Nota de gobernanza:** cambio acotado a `PC/workspace.html`; sin cambios de Supabase, de
 arquitectura de pestañas ni de `CLAUDE.md` (no es regla permanente; es UX provisional).
 
@@ -437,9 +437,9 @@ de uso real, a considerar en la reintegración (F6G Libro/alumnos).
 participación en una ventana nueva **no** herede el estado temporal de otra ventana abierta
 (hoy lo hereda para mantener coherente el sorteo del Proyector). Ver "Deudas pendientes", D.
 **Estado [ACTUALIZADO 2026-09-23]:** **implementada, verificada y publicada.** Checkpoint
-`1dbb227`; publicado con `git push` a `origin/master` (fast-forward `74b0fe6..1dbb227`,
-junto con el commit documental `b581c6b`, que es independiente); verificado a nivel Git:
-`origin/master` = `1dbb227` y local/remoto sincronizados (0/0). No se registró una
+`05838ec`; publicado con `git push` a `origin/master` (fast-forward `3049153..05838ec`,
+junto con el commit documental `080bde0`, que es independiente); verificado a nivel Git:
+`origin/master` = `05838ec` y local/remoto sincronizados (0/0). No se registró una
 verificación de la página servida por GitHub Pages.
 
 ---
@@ -460,8 +460,8 @@ la identidad común `supabase/contextos.js`); el nombre técnico del contexto en
 siendo `ENLACE` (clave `?ctx`, no se cambia). En esta ficha, "ENLACE" en contexto técnico =
 ENLACES. Ver "Deudas pendientes", C.
 **Estado [ACTUALIZADO 2026-09-23]:** **implementado, verificado contra Supabase real y
-publicado.** Checkpoint **`b81c4bf`**; publicado con `git push` a `origin/master`
-(fast-forward `1dbb227..b81c4bf`); verificado a nivel Git: `origin/master` = `b81c4bf`,
+publicado.** Checkpoint **`c8f4768`**; publicado con `git push` a `origin/master`
+(fast-forward `05838ec..c8f4768`); verificado a nivel Git: `origin/master` = `c8f4768`,
 local/remoto sincronizados (0/0), commit propio sin squash. El SQL de Supabase ya estaba
 ejecutado por el PO antes de la publicación. No se registró una verificación de la página
 servida por GitHub Pages. El trabajo del Loop (`tabs/index.html`, `LOOP-LAB/`,
@@ -632,10 +632,10 @@ decisión del PO.
   cursos y talleres → "Música". Sigue siendo provisional (deuda F); no se implementa
   ninguna configuración ahora.
 - **Deudas vigentes:** E — Docente configurable; F — Asignatura configurable.
-- **Checkpoint de implementación:** `a723b8a` (implementación + ficha); `af91c67` anota el
+- **Checkpoint de implementación:** `3d6b058` (implementación + ficha); `14de16b` anota el
   checkpoint en la ficha.
-- **Publicación:** `git push` fast-forward `5d8cb14..af91c67` a `origin/master`; verificado a
-  nivel Git: `origin/master` = `af91c67` y local/remoto sincronizados (0/0). El cierre
+- **Publicación:** `git push` fast-forward `bfab56e..14de16b` a `origin/master`; verificado a
+  nivel Git: `origin/master` = `14de16b` y local/remoto sincronizados (0/0). El cierre
   documental (esta actualización) se publica en un commit posterior. No se registró una
   verificación de la página servida por GitHub Pages.
 - El trabajo del Loop (`tabs/index.html`, `LOOP-LAB/`, `.claude/launch.json`) quedó
@@ -649,7 +649,7 @@ decisión del PO.
 
 > Entrada **breve** y **separada**: segunda capa de ajuste visual fino de los dos informes
 > UTP del Libro, **independiente** de la microiteración anterior (cabecera, introducción y
-> tipografía, `a723b8a`, ya cerrada). **No** reabre la Etapa 7.
+> tipografía, `3d6b058`, ya cerrada). **No** reabre la Etapa 7.
 
 **Fecha:** 2026-09-23
 **Módulo / archivo:** Libro de Clases → Evaluación → informes PDF — `LIBRO/index.html`.
@@ -722,9 +722,9 @@ es algo mayor ("MEDIANAMENTE LO…", "LOGRADO CON DIST…"). Queda pendiente par
 iteración, con decisión del PO. Tampoco se tocaron las deudas E (docente) y F (asignatura).
 **Aprobación del PO:** implementación revisada y **aprobada** (2026-09-23).
 **Estado [ACTUALIZADO 2026-09-23]:** **CERRADA / PUBLICADA.**
-- **Checkpoint:** `af081eb` (implementación + ficha).
-- **Publicación:** `git push` fast-forward `374fd38..af081eb` a `origin/master`; verificado a
-  nivel Git: `origin/master` = `af081eb` y local/remoto sincronizados (0/0). Este cierre
+- **Checkpoint:** `1e1e934` (implementación + ficha).
+- **Publicación:** `git push` fast-forward `b08134e..1e1e934` a `origin/master`; verificado a
+  nivel Git: `origin/master` = `1e1e934` y local/remoto sincronizados (0/0). Este cierre
   documental se publica en un commit posterior. No se registró una verificación de la
   página servida por GitHub Pages.
 - El trabajo del Loop (`tabs/index.html`, `LOOP-LAB/`, `.claude/launch.json`) quedó
@@ -899,11 +899,11 @@ El texto de ese informe no cambia; su bloque de datos solo se ve más compacto.
 orden de consolidar, documentar, publicar y cerrar.
 **Estado [ACTUALIZADO 2026-09-23]:** las cuatro microiteraciones quedan **IMPLEMENTADAS /
 PUBLICADAS / CERRADAS**.
-- **Checkpoint de consolidación:** `01cd292` ("Libro: informe UTP previo — cierre del
+- **Checkpoint de consolidación:** `c676ea5` ("Libro: informe UTP previo — cierre del
   desarrollo hasta este punto"), único checkpoint de las cuatro; no hay checkpoints
   individuales.
-- **Publicación:** `git push` fast-forward `21c4527..01cd292` a `origin/master`; verificado
-  a nivel Git: `origin/master` = `01cd292` y local/remoto sincronizados (0/0). Este cierre
+- **Publicación:** `git push` fast-forward `c76989b..c676ea5` a `origin/master`; verificado
+  a nivel Git: `origin/master` = `c676ea5` y local/remoto sincronizados (0/0). Este cierre
   documental se publica en un commit posterior. No se registró una verificación de la
   página servida por GitHub Pages.
 **Pendientes derivados (NO resueltos):** deudas G (rúbricas de adecuaciones), H (listas de
@@ -1013,9 +1013,9 @@ base de datos → editable conservando el texto.
 
 **Estado [ACTUALIZADO 2026-09-23]:** **CERRADO Y PUBLICADO.** Implementado y verificado
 contra Supabase real.
-- **Checkpoint:** `8fb5b90` (implementación + SQL + esta ficha).
-- **Publicación:** `git push` fast-forward `29f5f09..8fb5b90` a `origin/master`; verificado a
-  nivel Git: `origin/master` = `8fb5b90` y local/remoto sincronizados (0/0). Esta
+- **Checkpoint:** `e11dccf` (implementación + SQL + esta ficha).
+- **Publicación:** `git push` fast-forward `2391641..e11dccf` a `origin/master`; verificado a
+  nivel Git: `origin/master` = `e11dccf` y local/remoto sincronizados (0/0). Esta
   actualización documental se publica en un commit posterior. No se registró una
   verificación de la página servida por GitHub Pages.
 **Deudas / pendientes:**
@@ -1121,9 +1121,9 @@ física pendiente** y autorizó la publicación. No se registraron más detalles
 **Título del navegador:** "Workspace (demo) — PROFE" **no se modificó**; no formaba parte
 de esta microiteración.
 **Estado [ACTUALIZADO 2026-09-23]:** **CERRADA Y PUBLICADA.**
-- **Checkpoint:** `78f04d5` (implementación + ficha).
-- **Publicación:** `git push` fast-forward `35de1fd..78f04d5` a `origin/master`; verificado a
-  nivel Git: `origin/master` = `78f04d5` y local/remoto sincronizados (0/0). Esta
+- **Checkpoint:** `f2ecf37` (implementación + ficha).
+- **Publicación:** `git push` fast-forward `18ceeb8..f2ecf37` a `origin/master`; verificado a
+  nivel Git: `origin/master` = `f2ecf37` y local/remoto sincronizados (0/0). Esta
   actualización documental se publica en un commit posterior. No se registró una
   verificación de la página servida por GitHub Pages.
 **Nota de gobernanza:** solo `PC/workspace.html` y esta ficha. Sin cambios de Supabase ni
@@ -1234,9 +1234,9 @@ repetidos, sin mover completados y con los datos reales intactos.
 **Estado [ACTUALIZADO 2026-09-24]:** **CERRADO Y PUBLICADO.** Implementado y verificado
 contra Supabase real; SQL (dos scripts: estructura/función y reloj `pg_cron`) ejecutado
 por el PO.
-- **Checkpoint:** `3127ca0` (implementación + SQL + esta ficha).
-- **Publicación:** `git push` fast-forward `e4d7ea1..3127ca0` a `origin/master`
-  (2026-09-23); verificado a nivel Git (`origin/master` = `3127ca0`, local/remoto
+- **Checkpoint:** `d16f7c2` (implementación + SQL + esta ficha).
+- **Publicación:** `git push` fast-forward `6de2345..d16f7c2` a `origin/master`
+  (2026-09-23); verificado a nivel Git (`origin/master` = `d16f7c2`, local/remoto
   sincronizados 0/0). **GitHub Pages** reconstruyó ese commit (build `built`);
   `PORTAL/index.html` y `supabase/schema.sql` servidos online son **idénticos** a los del
   commit. No se abrió la página en un navegador.
@@ -1343,9 +1343,9 @@ borrado en la interfaz y en la BD. Sin regresiones en las funcionalidades existe
 sin datos huérfanos.
 **Estado [ACTUALIZADO 2026-09-24]:** **CERRADO Y PUBLICADO.** Implementado y verificado
 contra Supabase real; SQL de protección ejecutado por el PO.
-- **Checkpoint:** `088d5c9` (implementación + SQL + esta ficha).
-- **Publicación:** `git push` fast-forward `c4bc6bb..088d5c9` a `origin/master`; verificado
-  a nivel Git (`origin/master` = `088d5c9`, local/remoto sincronizados 0/0). **GitHub
+- **Checkpoint:** `38b6618` (implementación + SQL + esta ficha).
+- **Publicación:** `git push` fast-forward `10f2010..38b6618` a `origin/master`; verificado
+  a nivel Git (`origin/master` = `38b6618`, local/remoto sincronizados 0/0). **GitHub
   Pages** reconstruyó ese commit (build `built`); `LIBRO/index.html`,
   `supabase/libro_schema.sql` y esta ficha servidos online son **idénticos** a los del
   commit. No se abrió la página en un navegador. El cierre documental se publica en un
@@ -1804,11 +1804,11 @@ quedó **fuera** del checkpoint.
 **Fecha:** 2026-09-30
 **Estado:** **CERRADA — implementada, probada técnicamente, probada físicamente en celular Android
 y aprobada por el PO (2026-09-30).** La prueba física incluyó abrir una melodía cuyo
-archivo está guardado como `.MID`. Checkpoint de implementación: `093af2a`; cierre
+archivo está guardado como `.MID`. Checkpoint de implementación: `ec975a1`; cierre
 documental en su propio commit.
 **Objetivo / necesidad:** que el profesor mande a sus alumnos, con un link corto, una
 melodía del Metalófono para practicar en el celular (modo alumno de la Etapa 1).
-**Punto de partida:** checkpoint de la Etapa 1 (`bba8f96`), verificado antes de empezar:
+**Punto de partida:** checkpoint de la Etapa 1 (`ddc515c`), verificado antes de empezar:
 local = remoto y GitHub Pages sirve exactamente ese commit.
 
 **Qué se implementó:**
@@ -2003,7 +2003,7 @@ pendiente.
 
 ### Microiteración: Repertorio — subir y borrar assets sin perder tabs ni sincronización
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `fb3c9b7` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `4e24e3a` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** la tab de bajo y una de ukelele de Baby Shark "desaparecieron". Auditoría con el
 registro de Supabase (DELETE del 2026-10-04, 19:49–19:58): el bajo se había subido **3 veces en
 3 segundos** (Guardar aceptaba varios clics mientras subía) y al limpiar las copias se borraron
@@ -2020,7 +2020,7 @@ y mover; borrado con nombre visible. Canción, tab y archivo de prueba borrados.
 
 ### Microiteración: Nombre de cortesía de los assets
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `0765f63` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `52759ff` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** el sistema mostraba el nombre del archivo original (p. ej. en la confirmación
 del 🗑) y en "asignar tabs a estudiantes" no se distinguía melodía de armonía.
 **Decisión del PO:** regla **Canción · Instrumento · Descripción · Dificultad**, para los **7
@@ -2035,7 +2035,7 @@ del Loop (en pausa) en `tabs/index.html` se apartaron (stash) y quedaron **fuera
 
 ### Microiteración: Lector — tab sin sincronización real y "Abrir archivo"
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `cb6db9c` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `623ccdd` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** el bajo de Doma se quedaba pegado en la primera nota (el audio sonaba). Causa:
 las secciones que el Lector guarda en `tab_sync` al abrir cualquier tab se tomaban como
 "sincronizada" (falso "✓ Tempo map (0 pts)"). Además, "Abrir archivo" desde el computador
@@ -2049,7 +2049,7 @@ abrir archivo local limpia audio, sincronización, asset y sección. Loop aparta
 
 ### Microiteración: Entrenador — versos borrosos, Alt+clic y botón Letra
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `8c456be` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `558a9aa` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** al esconder versos (doble clic) no gustaba el aspecto (bloques en caja gris);
 el doble clic además movía el audio y la vista.
 **Decisión del PO:** texto muy borroso; **Alt+clic** = verso, **Alt+doble clic** = estrofa,
@@ -2062,7 +2062,7 @@ mostrar por clase sin re-render; atajos y ayuda actualizados.
 
 ### Microiteración: Libro — notas de grupos terminados y "Evaluar individualmente"
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `299dede` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `299810f` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** (1) la nota "congelada" no se recalculaba al cambiar el piso ni al reevaluar
 (caso Zoraida Arrieta); (2) "Evaluar individualmente" no permitía usar la rúbrica.
 **Causa (1):** el trigger `libro_nota_grupo_terminado_congela` protegía también la columna
@@ -2079,7 +2079,7 @@ rúbrica abierta para Odalis Bustillos sin evaluar. Cambio de piso no probado co
 
 ### Microiteración: Entrenador — loops, edición protegida y Escape
 
-**Fecha:** 2026-10-05 · **Checkpoint:** `38cafcb` · **Estado:** CERRADA (falta uso real).
+**Fecha:** 2026-10-05 · **Checkpoint:** `7545b86` · **Estado:** CERRADA (falta uso real).
 **Necesidad:** "los loops no se guardan como corresponde"; al editar la letra, Diapositiva/
 Scroll borraba lo escrito; Escape cerraba el Entrenador (al editar y al reproducir).
 **Causas (loops):** loops de canción suelta solo en `localStorage` del navegador; en sesión,
@@ -2137,7 +2137,7 @@ abrió el Libro).
 **Pruebas Paso 1 (Claude):** Tercero (26), Cuerdas (15), Orientación → población de Octavo
 (14); marcar ausente se guarda; sin conexión simulada queda en cola y sube al volver;
 reabrir recuerda los ausentes; "Ahora no" no crea fila. Listas de prueba borradas.
-Checkpoint Paso 1: `c80ca18`.
+Checkpoint Paso 1: `5ef8f71`.
 **Paso 2 — IMPLEMENTADO (2026-10-05):** Libro carga la lista de la clase (`ausentesHoy`, de
 `ref.sesion`) al abrir y la actualiza al cerrar "Asistencia" o si otra ventana (Planificador)
 la cambia (evento `storage`). Participación: al abrir una instancia, los ausentes entran a
@@ -2561,7 +2561,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 > "Deudas futuras" ya listadas dentro de la ficha de Instrumentos de Evaluación.
 
 ### A. Configuración futura de Jefatura
-*Origen: Libro de Clases para contextos de Jefatura (`b81c4bf`).*
+*Origen: Libro de Clases para contextos de Jefatura (`c8f4768`).*
 - **Hoy:** las relaciones de población (2026: ORIENTACIÓN → OCTAVO, ENLACES → OCTAVO) se
   cargan como **datos** en Supabase (`libro_contexto_poblacion`).
 - **No es un hardcode en el código:** la relación ya está expresada como dato por año; el
@@ -2594,7 +2594,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
   se modifica ahora** el archivo compartido.
 
 ### D. Participación — herencia de estado temporal entre ventanas
-*Origen: microiteración de Participación (`1dbb227`).*
+*Origen: microiteración de Participación (`05838ec`).*
 - **Hoy:** si una segunda ventana abre la misma participación mientras otra la tiene
   abierta, **hereda** su estado temporal (inhabilitados y preselección), para que el sorteo
   del Proyector sea coherente con lo marcado en la otra ventana.
@@ -2681,7 +2681,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 - **No resuelto.**
 
 ### L. Repertorio / Biblioteca — densidad del menú de acciones de los assets
-*Origen: Metalófono Web — Etapa 2 (`093af2a`), observación del PO al aprobarla (2026-09-30).*
+*Origen: Metalófono Web — Etapa 2 (`ec975a1`), observación del PO al aprobarla (2026-09-30).*
 - Cada asset concentra varias acciones y el botón **"🔗 Compartir"** ocupa demasiado
   espacio visual.
 - A futuro, revisar la organización y presentación de esas acciones para:
@@ -2812,11 +2812,11 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
   agrupa (Cuarto / sesión sin curso, fecha "07 OCT"); "Cargar" abre "Cargar canción pedida" con los datos y la búsqueda
   de carátula; cerrar la ficha suelta el pedido. **Falta:** que el PO corra `supabase/repertorio_pedidos.sql` y probar
   anotar → cargar → canción en la sesión con datos reales.
-- **Implementación:** commit `fb2a8eb` (2026-10-07). Pendiente: SQL del PO + prueba con datos reales.
+- **Implementación:** commit `dc55c21` (2026-10-07). Pendiente: SQL del PO + prueba con datos reales.
 - **SQL corrido por el PO (2026-10-07).** Prueba con datos reales en la sesión "Mine" (sin curso): anotar 2 pedidos → guardados en `pedidos` y visibles en el cancionero; descartar uno → `descartada` y sale de la lista; "+ Canción" lo agrupa; Cargar + Guardar → canción creada, agregada al final de la sesión y pedido `cargada` con `cancion_id`; el Entrenador abierto en otra pestaña con la misma sesión mostró la canción nueva al instante y quitó el pedido. Datos de prueba borrados (sesión vuelta a sus 2 canciones, pedidos vacíos, canción eliminada). Probar en clase.
 - **Ajustes del PO (2026-10-07):** (1) el cuadro "Pedir canción", el botón y los pedidos del cancionero siguen el tema claro/oscuro del Entrenador; (2) campo **Enlace (opcional)** en el pedido (`url`; sin "https://" se agrega; solo http/https), visible como "🔗 Enlace" en el cancionero y en la página de pedidos; (3) botón **"✕ Volver a la biblioteca"** junto a "+ Nueva". Probado en el servidor local (ambos temas, enlace, botones).
 - **Ajuste 2 del PO (2026-10-07):** el enlace debe **pasar a la canción** al cargarla ("necesito el link para verla en YouTube"). Columna nueva `repertorio_canciones.url` (`supabase/repertorio_canciones_url.sql`, la corre el PO). Campo "Enlace" en la ficha de canción (nueva/editar; al cargar un pedido viene escrito); se muestra como "▶ Ver en YouTube" / "🔗 Abrir enlace" en el panel de la canción y junto al nombre en el Entrenador. Sin enlace, la canción se guarda como antes (no se envía el campo).
-- **SQL corrido por el PO (2026-10-07).** Prueba con datos reales (sesión "Mine"): pedido con enlace sin "https://" → guardado completo y visible en el cancionero; Cargar trae el enlace a la ficha; la canción se guarda con `url` y el panel muestra "▶ Ver en YouTube"; editar cambia el enlace y dejarlo vacío lo quita (el botón desaparece). Commit `7093505`. Datos de prueba borrados. Probar en clase.
+- **SQL corrido por el PO (2026-10-07).** Prueba con datos reales (sesión "Mine"): pedido con enlace sin "https://" → guardado completo y visible en el cancionero; Cargar trae el enlace a la ficha; la canción se guarda con `url` y el panel muestra "▶ Ver en YouTube"; editar cambia el enlace y dejarlo vacío lo quita (el botón desaparece). Commit `7e26a1f`. Datos de prueba borrados. Probar en clase.
 - **Ajuste 3 del PO (2026-10-07):** **todos los campos del pedido son opcionales** (basta con uno). Sin nombre, el pedido se muestra como "Canción de <artista>" / "Canción del enlace" / "Canción sin nombre"; al cargarlo, el nombre se completa en la ficha (la canción sí necesita nombre) y la búsqueda de carátula solo se lanza si hay nombre o artista.
 
 ### Y. Libro — todo por nombre de pila (sin apellido) y A–Z, salvo los informes
@@ -2881,7 +2881,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
   que despliega a los demás con un botón "Aplicar" (y "No aplica" en los que sí aplican), igual que en
   Evaluaciones. Sin cambios en la base de datos (el estado ya existe).
 - **Decisión del PO (2026-10-07):** propuesta aprobada ("ok").
-- **Cierre:** commit `74ed738` (2026-10-07). Hecho; falta probar en clase. *(Cierre anotado el 2026-10-07 al ordenar el Backlog.)*
+- **Cierre:** commit `42e931e` (2026-10-07). Hecho; falta probar en clase. *(Cierre anotado el 2026-10-07 al ordenar el Backlog.)*
 
 ### AA. Pasar lista — resumen de ausentes en vertical
 *Origen: PO (2026-10-07). Aprobada e implementada (ver cierre).*
@@ -2895,7 +2895,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 - **Propuesta (Claude, no decidida):** botón "Resumen (N)" en el pie del tablero → pantalla aparte con la
   lista vertical `N° - APELLIDO` (talleres sin n° de lista: `APELLIDO NOMBRE`), letra grande, y un botón para
   volver.
-- **Cierre:** commits `73cb0aa` + `fdd3c69` (2026-10-07): botón "Resumen (N)" en la barra, lista vertical en columnas sin
+- **Cierre:** commits `4b68ac6` + `263e97c` (2026-10-07): botón "Resumen (N)" en la barra, lista vertical en columnas sin
   scroll. Hecho; falta probar en clase. *(Cierre anotado el 2026-10-07 al ordenar el Backlog.)*
 
 ### AB. Workspace — las pestañas siguen con la versión anterior tras una actualización
@@ -2922,7 +2922,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
   - Fuera de alcance: la ventana de la Pizarra ya abierta en el proyector (se recarga a mano).
 - **Prueba (2026-10-07, servidor local):** versión nueva simulada → aparece el aviso; "Recargar" recarga Dashboard y
   Repertorio sin cerrarlos, el aviso se oculta y la versión queda recordada. Sin errores.
-- **Cierre:** commits `1fb920a` + `1ed9e2b` (2026-10-07).
+- **Cierre:** commits `8573537` + `ec0989d` (2026-10-07).
 
 ### AC. Libro — varios (hoja Notion "varios del libro de clases")
 *Origen: PO (2026-10-07). Plan revisado por el PO ("todo ok"). **Aprobado para implementar (PO, 2026-10-07).** En implementación.*
@@ -2973,7 +2973,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 - **Prueba (2026-10-07, servidor local):** pestañas en una evaluación real de Tercero; duplicados y cola sin conexión
   con base simulada (reintento sin duplicar, 3 clics = 1 acción, marcas subidas al volver). Sin errores. Falta probar
   en clase marcas reales y el Proyector.
-- **Cierre:** commit `9110394` (2026-10-07). Queda en marcha blanca hasta probarlo en clase.
+- **Cierre:** commit `acd95d6` (2026-10-07). Queda en marcha blanca hasta probarlo en clase.
 
 ### AD. Libro / Evaluaciones — reevaluar a un estudiante ya evaluado
 *Origen: PO (2026-10-07). Plan **aprobado por el PO (2026-10-07)** e implementado.*
@@ -3010,7 +3010,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 - **Prueba (2026-10-07, servidor local, base simulada para las escrituras):** sin la columna no aparece el botón;
   simulada: 14 botones para 14 evaluados; reevaluar (integrante de grupo, 4 respuestas) → Pendiente con "1ª nota: 6,0";
   deshacer → vuelven nota y 4 respuestas. Falta probar con la columna real.
-- **Cierre:** commit `93fb3cc` (2026-10-07).
+- **Cierre:** commit `89d441a` (2026-10-07).
 - **Estado (PO, 2026-10-07):** **pendiente de validación en uso real.** Se cierra cuando el PO lo use con estudiantes
   reales.
 
@@ -3049,7 +3049,7 @@ envía "CASILDA GRISELDA"/"PEÑARANDA", muestra "CASILDA GRISELDA" y legal "PEÑ
 - **Prueba (2026-10-07, servidor local, solo lectura):** Tercero, evaluación "Repertorio (Chicos y chicas)":
   "Pendientes (12)" y copia de 12 nombres; entrega con "Pendientes (8)" y copia de 8; un "No aplica" simulado baja el
   contador a 11 y sale del filtro.
-- **Cierre:** commit `db68735` (2026-10-07).
+- **Cierre:** commit `b180809` (2026-10-07).
 
 ### AF. Metalófono — se pierde el 1er tick de la precuenta (n°4) y loop que acelera (n°1)
 *Origen: PO (2026-10-07), tarjeta Notion "cuatro deudas en metalófono" (n°4 y n°1, las urgentes). n°2 y n°3 quedan
@@ -3086,7 +3086,7 @@ para después.*
 - **Prueba (2026-10-07, servidor local):** Zapatero desde 240 con tope 250: vueltas a 240 → 245 → 250 → 250, cada una
   con 4 ticks de precuenta a su velocidad; al detener vuelve a 240; apagado: toca una vez y termina solo; Play→Detener→
   Play sin cortes; modo alumno sin el botón. Falta probar en clase.
-- **Cierre AF (n°4 + n°1):** commits `12bfef9` + `48c4338` (2026-10-07). Probar en clase.
+- **Cierre AF (n°4 + n°1):** commits `80d3799` + `349d62e` (2026-10-07). Probar en clase.
 
 ### AF (cont.). Metalófono — n°2 listado de notas y n°3 práctica del alumno en el modo profesor
 *Origen: PO (2026-10-07), misma tarjeta Notion; n°2 también es la tarjeta "renderizar melodía completa como listado
@@ -3114,7 +3114,7 @@ de notas (diferenciando octavas), PARA ESCRIBIR EN EL CUADERNO" (agrupada). Apro
 - **Prueba (2026-10-07, servidor local):** profesor: cada toque avanza a la nota siguiente (0→1→2→3→4); Zapatero en
   líneas por compás (`Do♯'` agudo); rango 81→`La,` · 83→`Si,` · 84→`Do` · 96→`Do'` · 105→`La'`; Copiar y Esc OK;
   alumno sin cambios y sin el botón. Falta probar en clase.
-- **Cierre n°2 + n°3:** commit `b86a70d` (2026-10-07). Probar en clase.
+- **Cierre n°2 + n°3:** commit `c4e34c7` (2026-10-07). Probar en clase.
 
 ### AG. Lector de Tabs — también se pierde el comienzo del audio (como AF n°4)
 *Origen: PO (2026-10-07). Registrada para después; el PO pidió hacerla el mismo día ("sigue con la deuda AG").*
@@ -3134,7 +3134,7 @@ de notas (diferenciando octavas), PARA ESCRIBIR EN EL CUADERNO" (agrupada). Apro
   siguen sin commitear en la copia de trabajo, idénticos (verificado contra un respaldo).
 - **Prueba (2026-10-07, servidor local, "ESCALA DE DO"):** Play → parte a los 0,5 s; Play+Pausa a los 0,2 s → no
   parte; Espacio parte y pausa; Espacio-Espacio rápido → no parte. Falta probar en clase con el proyector.
-- **Cierre:** commit `df9bb48` (2026-10-07). Probar en clase.
+- **Cierre:** commit `d9150aa` (2026-10-07). Probar en clase.
 - **Complemento del PO (2026-10-07):** no pasa solo con Bluetooth: también en los parlantes de los computadores. Los
   primeros sonidos (metrónomo y primeras notas) suenan "arcaicos" y muy fuertes, luego se normaliza; cuando pasa, el
   audio se atrasa.
@@ -3151,7 +3151,7 @@ de notas (diferenciando octavas), PARA ESCRIBIR EN EL CUADERNO" (agrupada). Apro
 - **Prueba 2 (2026-10-07, servidor local):** sin tocar nada, sonidos listos al abrir; abrir partitura no recarga; Play
   parte a ~0,58 s; carga lenta simulada (2 s): aviso y parte a los ~2 s con la guitarra; reemplazo 0,26 vs guitarra
   0,27; bajo ↔ guitarra: la vuelta a guitarra es inmediata. Loop sin commitear intacto.
-- **Cierre parte 2:** commit `7e7a09d` (2026-10-07). Probar en clase (parlantes del computador y del proyector).
+- **Cierre parte 2:** commit `962ee42` (2026-10-07). Probar en clase (parlantes del computador y del proyector).
 - **Estado (PO, 2026-10-07):** **pendiente de revisión en uso real** (partes 1 y 2). Se cierra cuando el PO lo
   compruebe en clase.
 
@@ -3166,7 +3166,7 @@ Alcance ajustado por el PO (2026-10-07).*
 - **Fuera de alcance:** los **informes de UTP** (documento oficial, mantienen DD/MM/AAAA y su nombre de archivo) y los
   campos para elegir fecha (los dibuja el navegador). El dato guardado no cambia.
 - **Prueba (2026-10-07):** fechaCorta('2026-10-07') = '07 OCT', '2026-01-21' = '21 ENE', vacía = '—'; página sin errores.
-- **Cierre:** commit `ac89e8f` (2026-10-07). Probar en clase.
+- **Cierre:** commit `430c19f` (2026-10-07). Probar en clase.
 
 ### AI. Libro — proyectar evaluaciones, participaciones y entregas (Pizarra o pantalla completa)
 *Origen: Backlog Notion "Proyectar desde el Libro: grupos de trabajo (evaluaciones) y entregas" (prioridad Aprobada).
@@ -3209,7 +3209,7 @@ Plan aprobado por el PO (2026-10-07) en dos etapas; esta ficha cubre la **Etapa 
   **solo los pendientes de la prueba** (ausentes de hoy aparte). **Entregas:** tablero completo **con énfasis en quienes
   no han entregado**. **Participación:** con la clase en curso, el Proyector actual además se ve en la Pizarra (nombres,
   quién participó, contador, 🎲 elegido en grande; la preselección secreta nunca se proyecta).
-- **Cierre Etapa 1:** commit `08440d6` (2026-10-07). Probar en clase. Etapa 2 pendiente (decisión del PO sobre notas).
+- **Cierre Etapa 1:** commit `9ee4ed1` (2026-10-07). Probar en clase. Etapa 2 pendiente (decisión del PO sobre notas).
 - **Implementado (Etapa 2, 2026-10-07):** `LIBRO/index.html`: pestaña **Resultados** (`resPaneHTML`/`resBuscar`:
   contador evaluados/pendientes, buscador grande, tarjeta con nota —roja bajo 4,0— o Pendiente / No aplica, grupo,
   ausente hoy y notas anteriores; la búsqueda se conserva al redibujar); `proyFoto` suma `pend` (solo pendientes
@@ -3224,7 +3224,7 @@ Plan aprobado por el PO (2026-10-07) en dos etapas; esta ficha cubre la **Etapa 
   instante y vuelta. Participación "EL MUSEO" con clase simulada: el Proyector abre en la pantalla del profe y la
   Pizarra muestra el tablero (5 participaron · 21 esperando) y el nombre elegido en grande; al cerrar el Proyector la
   Pizarra se libera. Sin errores. **Falta:** probar en clase con el proyector y el Modo Clase real.
-- **Cierre Etapa 2:** commit `9bfad74` (2026-10-07). Probar en clase.
+- **Cierre Etapa 2:** commit `125525f` (2026-10-07). Probar en clase.
 - **Ajuste: cualquier resolución del proyector (PO, 2026-10-07).** La escala ya no tiene tope fijo: crece con el alto de la pantalla y se busca por bisección el mayor tamaño que entra (también al cambiar el tamaño de la ventana o pasar a pantalla completa). Medido con las 6 vistas + cursos simulados de 40 nombres en 800×600, 1024×768, 1280×800, 1366×768, 1920×1080 y 3840×2160: todo cabe sin scroll, usa el 100 % del alto y la letra queda en la misma proporción de la pantalla en todas (p. ej. nombres de Entregas ≈ 6 % del alto; rúbrica ≈ 3 %).
 - **Ajuste: el resto de lo que se proyecta en la Pizarra (PO, 2026-10-07).** Auditoría con la misma medición (800×600,
   1024×768, 1366×768, 1920×1080, 3840×2160): todo cabía, pero había **topes fijos de letra** pensados para pantallas
@@ -3290,7 +3290,7 @@ presenta en la pantalla del profe". Corrige la Etapa 2 de AI, que dibujaba en la
 ### AL. Versión nueva — "Recargar" también renueva la ventana de la Pizarra
 *Origen: PO (2026-10-07): tras AK, "no veo los cambios, se ve la pantalla simplificada antigua, y eso que le di a lo
 de hay una nueva versión". Complementa AB.*
-- **Auditoría:** la versión estaba publicada (Pages construyó `043026c`; el sitio entregaba el archivo nuevo). El
+- **Auditoría:** la versión estaba publicada (Pages construyó `ba2b706`; el sitio entregaba el archivo nuevo). El
   "Recargar" del Workspace (AB) renueva solo sus pestañas; la **Pizarra es una ventana aparte** (proyector) y seguía con
   el código anterior en memoria: recibía el tablero nuevo, no sabía dibujarlo y dejaba en pantalla la versión
   simplificada. Además el navegador guarda cada archivo hasta 10 min (`Cache-Control: max-age=600` de GitHub Pages).
@@ -3339,7 +3339,7 @@ clases o no, eso incluye al cel". **DECISIÓN del PO** (registrada en `CLAUDE.md
   Sin internet → queda pendiente y sale al volver. Planificador con clase de otro equipo: barra "Sexto 25:06", botón
   activo y aviso con clave. Sin la tabla creada, todo sigue como antes.
 - **Prueba con la tabla real (PO corrió el SQL):** comenzar → fila en `clase_en_curso`; otro equipo (simulado) comienza
-  otra → el aviso llega al instante y la clase local se termina sola. Datos de prueba borrados. Commit `c40dae0`.
+  otra → el aviso llega al instante y la clase local se termina sola. Datos de prueba borrados. Commit `08fd441`.
 
 ### AN. Celular — evaluar por toques (primer paso de la PWA móvil)
 *Origen: PO (2026-10-08). Depende de AM.*
@@ -3383,7 +3383,7 @@ clases o no, eso incluye al cel". **DECISIÓN del PO** (registrada en `CLAUDE.md
   7,0, 1 toque 6,5, 2 toques 6,0; los 6 ausentes siguen pendientes. Libro/Resultados: lista correcta; nota a mano 5,5
   → "(a mano)"; Reevaluar → toques 0 y nota vacía; Deshacer → vuelven 2 toques y 5,5. App: el celular registró la
   pieza sin señal y guardó sus 12 archivos. Todo lo de prueba borrado (evaluación, clase en curso; sin tiempos).
-- **Pendiente:** probar en el celular real (instalar, tamaño de nombres/columnas, sin señal en la sala). Commit `017ad1b`.
+- **Pendiente:** probar en el celular real (instalar, tamaño de nombres/columnas, sin señal en la sala). Commit `4350c11`.
 - **Prueba del PO en su celular (2026-10-08):** los toques sin señal quedan "⏳ N sin subir" y suben al volver internet
   (bien). **Error:** al abrir Evaluar en modo avión quedaba "Cargando…" sin fin (la consulta a internet no respondía y
   no había límite). **Arreglo:** sin conexión no se consulta internet y se usa la copia del celular al instante; con
@@ -3519,7 +3519,7 @@ como respaldo).*
   diapositiva de canción de la Pizarra (letra, audio, modos, coloreado). Las `@rep:` guardadas se muestran como una
   diapositiva de texto simple con "🎵 Nombre" (Pizarra y vista previa del Planificador). **No se tocan los datos.** La
   tecla T de la Pizarra (abrir el Entrenador) se conserva.
-- **Implementación (2026-10-13, `d416d43`):** ~1.800 líneas fuera (Pizarra, Planificador, Biblioteca). Probado en local:
+- **Implementación (2026-10-13, `96d2eae`):** ~1.800 líneas fuera (Pizarra, Planificador, Biblioteca). Probado en local:
   la clase del 24-08 de Tercero muestra sus 7 canciones como "🎵 Nombre" en la Pizarra y en la vista previa; el menú
   Insertar queda en Metalófono / YouTube / Imagen; el Entrenador abre y cierra igual. **Cerrada.**
 
@@ -4013,7 +4013,7 @@ específicamente en el celular".*
   "Guardado ✓" y quedó en la base; sin señal (simulada) en Cuarto → "⏳ sin señal · guardado en el celular" y al volver
   la señal se subió solo. Las dos bitácoras de prueba (Tercero y Cuarto de hoy, que estaban vacías) se borraron.
 - **BUG causado por BD y corregido (2026-10-12, reportado por el PO):** la función nueva `ctxCorto` de
-  `supabase/contextos.js` (71b484c) tenía el mismo nombre que una constante propia de la Biblioteca
+  `supabase/contextos.js` (c70abf2) tenía el mismo nombre que una constante propia de la Biblioteca
   (`REPERTORIO/index.html`), y el choque detenía toda la Biblioteca/Entrenador (p. ej. "Sesión" desde el Plan se
   quedaba a medio camino). Renombrada a **`ctxMinimo`**. Verificado: `?practicar=<sesión de Tercero>` abre la sesión
   con sus canciones. **Lección:** antes de agregar un nombre global a una pieza compartida, buscarlo en todo el repo.
@@ -4591,7 +4591,7 @@ de metalófono y ritmos.*
   ritmo "Figuras rítmicas en 6/8 · Negra con punto" agregado. Desde la Presentación: el ritmo abre el Entrenador
   mínimo con su partitura; el metalófono abre el Metalófono con esa melodía. Vista de clase: tarjetas 🎹 y 🥁 con su
   descripción. Actividad de prueba borrada. Falta: prueba en clase real (Pizarra) y dentro del Workspace.
-- **Commit:** `7d3a51e` (subido).
+- **Commit:** `2ad009b` (subido).
 
 ### BY. Entrenador — ritmos a dos voces (y silencios)
 *Origen: pedido del PO (2026-10-19): poder armar ritmos a dos voces en el Entrenador.*
@@ -4617,7 +4617,7 @@ de metalófono y ritmos.*
   2 compases ("nNnN / bb" + "ccNnN / N.cn.c") → Partitura alineada con 👏 y 🥁 y Infantil con 10 golpes y 5 silencios;
   Play / Stop sin errores. Entrenador con ese ritmo (sin guardarlo): dos líneas, Play, Partitura ↔ Infantil sin
   errores. No se guardó nada. Falta: escucharlo (el sonido del golpe grave) y la Pizarra en clase.
-- **Commit:** `8eee199` (subido).
+- **Commit:** `9bd6ae3` (subido).
 - **Corrección (2026-10-19, informada por el PO):** un ritmo nuevo de la Biblioteca no aparecía en el selector del Plan:
   el Planificador leía la Biblioteca una sola vez. Ahora `PORTAL/index.html` escucha `repertorio_canciones` y
   `repertorio_assets` al instante (`TiempoReal`, ya activos por `fase3_realtime.sql`), vuelve a leerla al abrir el
@@ -4650,7 +4650,7 @@ de metalófono y ritmos.*
   se quita al proyectar; vencimiento natural (1,5 s) → Silencio. Sin la columna `minutos` avisa "¿Falta correr
   supabase/plan_cards_minutos.sql?" y el Tiempo libre igual funciona con los minutos confirmados. Datos borrados.
   Nota: si la Pizarra se abre recién, la vista de clase sigue a su diapositiva (comportamiento de BW).
-- **Commit:** `da80e76` (subido). El PO corrió `supabase/plan_cards_minutos.sql` (2026-10-19; verificado: los minutos se guardan y se leen). Falta: prueba en clase real.
+- **Commit:** `586f20e` (subido). El PO corrió `supabase/plan_cards_minutos.sql` (2026-10-19; verificado: los minutos se guardan y se leen). Falta: prueba en clase real.
 - **Ajustes del PO (2026-10-19):** (1) la actividad Tiempo libre **no muestra cuadro de texto** por defecto; ⋯ →
   "✏️ Agregar texto" lo muestra (si ya tiene texto, se ve siempre); (2) en la columna Presentación su título se ve
   **activo** y muestra los minutos ("⏱ 5 min"); (3) **5 minutos** por defecto; (4) la **Vista previa** muestra una
@@ -4681,7 +4681,7 @@ de metalófono y ritmos.*
 - **Prueba (local, sin guardar):** diapositiva de prueba con título, línea `1L` larga, párrafo largo, 3 numerados y
   una viñeta. Vista previa: la línea `1L` en una línea a 19 px mientras el párrafo queda a 22 px (dos líneas); lista
   1-2-3 y la viñeta aparte. Pizarra (1280×720): igual, la línea `1L` en una sola línea y más chica que el resto.
-- **Commit:** `b391460` (subido). Falta: uso en clase.
+- **Commit:** `d22d377` (subido). Falta: uso en clase.
 
 ### CB. Diapositivas — línea horizontal `'---`
 *Origen: pedido del PO (2026-10-19).* **DECISIÓN del PO:** una línea con `'---` (con la comilla, para no confundirla con
@@ -4722,7 +4722,7 @@ secciones: `alumno_tabs` / `alumno_tab_secciones`) sin buscarlo en la lista.
 - **Prueba (local, sin guardar):** `?admin=1` sin estudiante → lista normal (16 filas); sesión iniciada de un estudiante
   y Ctrl+Shift+A → abre su sub-vista de asignación (su nombre, buscador y catálogo); "← Lista" → barra "Alumno activo"
   con "📋 Asignaciones" y "Cerrar sesión"; el botón vuelve a sus asignaciones. Sin asignaciones modificadas.
-- **Commit:** `0948a82` (subido). Falta: uso real con un estudiante.
+- **Commit:** `beebc50` (subido). Falta: uso real con un estudiante.
 
 ### CE. Lector — afinador sencillo
 *Origen: pedido del PO (2026-10-19): "agrega un afinador sencillo para lector tabs; dependiendo del instrumento en que
@@ -4747,7 +4747,7 @@ indefinidamente hasta que cambio de cuerda o salgo del afinador".*
 - **Prueba (local):** partitura de guitarra con capo 2 → "Con capo en el traste 2", notas Fa♯ Do♯ La Mi Si Fa♯; la
   cuerda 6 suena repetida; tecla 2 cambia a la cuerda 2, otra vez 2 la calla; Esc cierra y corta el sonido. Sin capo:
   Mi Si Sol Re La Mi.
-- **Commit:** `d09a53d` (subido). Falta: uso en clase.
+- **Commit:** `7bbb20c` (subido). Falta: uso en clase.
 
 ### CF. Entrenador — una tablatura abre el Lector
 *Origen: pedido del PO (2026-10-19): el Taller de Cuerdas es una instancia como todas, pero su repertorio debería abrir
@@ -4772,7 +4772,7 @@ el Lector de tablaturas; "algo raro pasa".*
 - **Prueba (local, Workspace):** Entrenador en "Cuerdas 2026" → cuadro de la tablatura (ya no descarga el `.mxl`);
   "Abrir en el Lector" abre la pestaña 🎸 con la partitura de ukelele cargada; elegir otra en el desplegable abre su
   pestaña sola; botón de una parte abre el Lector con `&seccion=`. Sin errores en la consola.
-- **Commit:** `88b54f3` (subido). Falta: uso en el taller.
+- **Commit:** `9e29b2c` (subido). Falta: uso en el taller.
 
 ### CG. Modo Clase — "Traer la clase aquí" (misma clase en curso en otro equipo)
 *Origen: bug reportado por el PO (2026-10-19): con la clase de Tercero en curso (comenzada en otro equipo), el
@@ -4799,7 +4799,7 @@ Planificador de este equipo mostraba "▶ Comenzar clase" en esa misma clase.*
   y cierra su Pizarra sin registro, B sigue con ella y al terminar deja **un** registro con el inicio original y la
   fila de internet vacía. Planificador local con la clase real de Tercero en otro equipo: muestra "En curso en otro
   equipo" y el botón (sin apretarlo, para no mover la clase real). Sin errores nuevos en la consola.
-- **Commit:** `6fede0a` (subido). Falta: probarlo con dos equipos reales.
+- **Commit:** `56335ba` (subido). Falta: probarlo con dos equipos reales.
 
 ### CH. Cajón peruano — animación que toca un MIDI (grave y agudo)
 *Origen: pedido del PO (2026-10-19): "una animación de alguien tocando cajón peruano, y que yo pueda pasarle MIDIs y
@@ -4855,7 +4855,7 @@ roadmap (§9, evolución del Entrenador de ritmos).*
   regla" deja 9. Ejemplo (batería): bombo grave, caja aguda, 100 BPM. Archivo que no es MIDI: aviso "Ese archivo no es
   un MIDI.". Dentro del Workspace abre como pestaña 🪘 Cajón. Sin errores en la consola. Falta: escucharlo y verlo en el
   proyector (en el panel de pruebas la animación iba a pocos cuadros por segundo, el sonido no).
-- **Commit:** `6f044da` (subido). Tarjeta en Notion: "Cajón peruano: animación que toca un MIDI" (Probar en clase).
+- **Commit:** `8192014` (subido). Tarjeta en Notion: "Cajón peruano: animación que toca un MIDI" (Probar en clase).
   - **Alcance:** solo el archivo nuevo + la pestaña en `PC/workspace.html`. Sin cambios en Supabase, ni en el motor de
     ritmo, ni en los MIDI reales.
 
@@ -4961,7 +4961,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   abre la pestaña en Quinto; con la pestaña abierta, desde Octavo la cambia a Octavo sin abrir otra; en General el
   botón no se ve; el menú ＋ muestra 📄 Planificación. Sin errores en la consola. No se probó la descarga del `.docx`
   (código sin cambios).
-- **Commit:** `7d46110` (subido). Tarjeta en Notion: "Planificación del mes para la UTP — deuda CI" (Probar en clase).
+- **Commit:** `4c15e3e` (subido). Tarjeta en Notion: "Planificación del mes para la UTP — deuda CI" (Probar en clase).
   - **Alcance:** solo lectura de Supabase; sin tablas nuevas. Paso 2 (✨ Generar con IA) espera los documentos del
     currículum del PO.
 - **Currículum para el paso 2 (2026-10-20, pedido del PO):** en vez de esperar sus documentos, el PO pidió buscar los
@@ -4994,7 +4994,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   dijo cuántos nombres se ocultaron. Llave mala, sin cuota y sin relato dan su aviso. Botones en una fila, sin
   desplazamiento lateral. **Falta: probarlo con la llave real del PO.** Ojo: como se tapa todo apellido del Libro,
   palabras comunes que también son apellidos (Paz, Reyes, Campos, Ríos, Victoria…) pueden salir como `[estudiante]`.
-- **Commit paso 2:** `0078958` (subido). Currículum: `0cc4b41`.
+- **Commit paso 2:** `26e2577` (subido). Currículum: `d214f49`.
 - **Validación del PO (2026-10-20):** probó ✨ Generar con su llave real: funciona.
 - **DECISIÓN del PO (2026-10-20) — ajuste del paso 2:** (1) **vista previa de lo que se envía**: al apretar ✨ Generar
   se muestra el relato con lo tapado resaltado; un clic destapa lo que no era nombre o tapa lo que se escapó; las
@@ -5011,7 +5011,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   "Quintina"); la vista previa tapó 5; destapar "Rosaura" y tapar "Anacleto" cambió todas sus apariciones, lo enviado
   llevó Rosaura y no llevó Anacleto ni Quintina, y ambas correcciones quedaron guardadas. Con "Santelices" en el relato ya no
   se tapa (nadie de Cuarto se llama así). Cancelar: Gemini no se llama y el aviso dice "No se envió nada".
-- **Commit del ajuste:** `04c2866` (subido).
+- **Commit del ajuste:** `63a7839` (subido).
 - **DECISIÓN del PO (2026-10-20) — paso 3:** aprueba la tabla nueva **`planificaciones`** (una por curso + año + meses,
   con el relato y los campos del `.docx`; `supabase/planificaciones.sql`) **guardando también el relato**. Se guarda
   sola (al generar, al pegar y al corregir), se abre sola al elegir curso y mes ("Guardada el …" + "Empezar de nuevo")
@@ -5029,7 +5029,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   relato y eje → "✓ Guardada 20/10" y la fila en Supabase; 📂 Guardadas (1) "Octubre 2099"; noviembre abre en blanco;
   elegir "Octubre 2099" en el menú vuelve a abrirla; al recargar la página se abre sola; Empezar de nuevo la borra
   (0 filas en 2099) y deja la página en blanco. Datos de prueba borrados.
-- **Commit paso 3:** `a84021e` (subido). Falta: uso real. Sigue (cuando el PO decida): paso 4, plantilla por escuela.
+- **Commit paso 3:** `6e7262c` (subido). Falta: uso real. Sigue (cuando el PO decida): paso 4, plantilla por escuela.
 - **DECISIÓN del PO (2026-10-20) — elegir qué va al Word:** (1) todos los cuadros de texto crecen hasta mostrar todo su
   contenido (ni más chicos ni más grandes); (2) cada OAT, OA basal, OA complementario y actitud lleva una **casilla**:
   Gemini propone más opciones (3 basales, 3 complementarios, 2 OAT por dimensión, 2 actitudes) y **todas parten
@@ -5054,7 +5054,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   "OAT Dimensión Sociocultural: —", "OA Basal 4: …", "OA Basal 6: …", complementarios "—", la actitud elegida,
   desempeños "1. Revisan…", "2. Montaje grupal" y Recursos "—". Al recargar, las casillas siguen como quedaron.
   Datos de prueba borrados.
-- **Commit:** `431f407` (subido). Falta: uso real.
+- **Commit:** `fc00eac` (subido). Falta: uso real.
 - **Validación del PO (2026-10-20):** generó la primera planificación real: "está bien".
 - **DECISIÓN del PO (2026-10-20) — viñetas y apartado Planificaciones:** (1) la tabla de planificación usa **viñetas**
   en vez de números (en pantalla y en el Word), salvo **Tiempo**, que va con el texto solo; (2) apartado
@@ -5080,7 +5080,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   Recursos "• PowerPoint"…; una fila simulada de abril–mayo (sin guardar) se vio en las dos celdas con "Abr–May";
   "＋" de Quinto noviembre abrió el editor en Quinto, Noviembre 2026 sin guardar nada. Corrección: escribir y
   cambiar de mes al tiro dejó lo escrito guardado en el mes anterior (año 2099, borrado).
-- **Commit:** `ffb024e` (subido). Falta: uso real. Deudas: archivo de años anteriores; plantilla por escuela.
+- **Commit:** `92353be` (subido). Falta: uso real. Deudas: archivo de años anteriores; plantilla por escuela.
 - **Corrección (PO, 2026-10-20):** al pasar de 📚 Planificaciones a ✏️ Editar aparecía la barra de desplazamiento y
   todo se corría (regla 8b). `html { scrollbar-gutter: stable; }` reserva siempre su espacio; verificado: el
   selector queda en el mismo lugar en ambas vistas.
@@ -5092,13 +5092,13 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   queda solo el informe (✓ Formato correcto…). El cuadro para pegar desde NotebookLM sigue como respaldo, plegado en
   "📋 Pegar desde NotebookLM (respaldo)" (`<details id="pasteWrap">`; al abrirlo toma el alto de su texto). Probado
   (local, Cuarto): plegado al abrir la página, el cuadro no se ve y el informe aparece igual al procesar una respuesta.
-  Commit `138e47f` (subido).
+  Commit `1b17d55` (subido).
 - **Ajuste (PO, 2026-10-21):** al guardar con "💾 Guardar planificación", la página **vuelve a 📚 Planificaciones** y la
   recién guardada se destaca unos segundos (brillo verde y "✓ Nueva" encima de su celda, sin correr la tabla; se
   desvanece solo). `recienGuardada` = { curso, año, meses } se marca en `pintarPlanis` una sola vez y la tabla se
   desplaza hasta ella. Probado (local): guardar una de prueba en 8° diciembre volvió a la tabla con "✓ Nueva" en esa
   celda; la prueba se borró.
-  Commit `b85475e` (subido).
+  Commit `2c46422` (subido).
 - **Ajuste (PO, 2026-10-21): ejes solo con su nombre y a elección.** Los ejes de Música son 3 e iguales de 1° a 8°
   (Escuchar y apreciar · Interpretar y crear · Reflexionar y contextualizar). El cuadro Eje pasa de texto libre a **3
   casillas** con solo el nombre; lo marcado se guarda como antes (`campos.eje`, nombres separados por "; "), así el Word y
@@ -5106,17 +5106,17 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
   planificaciones guardadas con definiciones), `ejesDe` deja solo los nombres reconocidos (sin reconocer ninguno, deja el
   texto tal cual). Probado (local, sin guardar): un eje con definición quedó en su nombre; marcar/desmarcar cambia el
   eje; las planificaciones guardadas de Cuarto no se tocaron.
-  Commit `022e8e6` (subido).
+  Commit `70adfe2` (subido).
 - **Ajuste (PO, 2026-10-21): el año no se elige.** Se planifica siempre para el año en ejercicio: el campo Año queda solo
   para mirar (`readonly`, sin borde, no recibe foco); lo pone la página (año en curso) y solo cambia al abrir una
   planificación guardada de otro año desde 📂 Guardadas.
-  Commit `6c74a8b` (subido).
+  Commit `2faeb84` (subido).
 - **Ajuste (PO, 2026-10-21): planificaciones de varios meses en una sola celda.** En 📚 Planificaciones, una
   planificación de meses seguidos (p. ej. Oct–Nov) se muestra **una sola vez**, en una celda combinada a lo ancho de sus
   meses (con su rango y un fondo suave), para que no parezcan dos documentos. Si en alguno de esos meses el curso tiene
   otra planificación, se mantiene la vista por mes (no se pueden superponer). Probado (local, datos reales): 4° Oct–Nov,
   5° y 8° Sep–Oct quedan en una celda de 2 meses; las demás filas siguen con una celda por mes.
-  Commit `a9a2117` (subido).
+  Commit `075cc2c` (subido).
 - **Ajuste (PO, 2026-10-21): nunca dos planificaciones del mismo curso en un mismo mes.** Causa: cada combinación de
   meses es una planificación distinta y se guarda sola; si se escribe con Octubre marcado y luego se agrega Noviembre,
   quedan "Octubre" y "Octubre y Noviembre". (Al revisar, hoy no hay ninguna repetida.) **DECISIÓN del PO** (aprueba los
@@ -5135,7 +5135,7 @@ predefinidas; el editor de plantillas por escuela es futuro, §8–§9). No conf
     "3,4" (la misma, sin duplicar); con otra de Mayo creada aparte, marcar Mayo mostró el aviso y no cambió nada en la
     base ("3,4" y "5" intactas); "Abrir esa" abrió la de Mayo y quitó el aviso; 🗑 Eliminar desde Visualizar borró las
     dos (0 restantes) y cerró la ventana.
-  - **Commit:** `4c207c5` (subido).
+  - **Commit:** `4467a4c` (subido).
 - **Ajuste (PO, 2026-10-21): nombre e ícono.** La pestaña del Workspace se llama **"Planificaciones"** y usa el ícono
   **🗓️** (elegido por el PO entre 🗓️ / 🗂️ / 📋 / 📑), el mismo del botón de la página (antes 📚, que es el de la
   Biblioteca) y del botón "🗓️ Planificación del mes" de Cursos.
@@ -5197,7 +5197,7 @@ navegar por él; ahí consta la fecha, lo escrito, las imágenes coloreadas que 
   editor: cambiar a Horizontal gira la vista previa y guarda; letra ligada en la hoja. En el Planificador, 📔 visible en
   Cuarto y el cuaderno avisa "¿se ejecutó cuaderno.sql?" mientras falte la tabla. Falta: correr el SQL, subir imágenes
   reales y probar con el dedo en pantalla táctil.
-- **Commit:** `6f0f5bf` (subido). El PO corrió `supabase/cuaderno.sql` (2026-10-21).
+- **Commit:** `f35050c` (subido). El PO corrió `supabase/cuaderno.sql` (2026-10-21).
 - **Prueba con datos reales (2026-10-21, Cuarto, año 2099):** ＋ Hoja creó la fila con la fecha sugerida; texto e imagen
   (PNG achicado a webp) guardados solos; al reabrir, la hoja se leyó de Supabase con la imagen desde el bucket público;
   🗑 Eliminar hoja borró la fila y su imagen (0 filas, 0 archivos). Falta: uso real y pantalla táctil.
@@ -5228,7 +5228,7 @@ navegar por él; ahí consta la fecha, lo escrito, las imágenes coloreadas que 
     página):** 📽️ Pizarra visible y encendido; la Pizarra abrió el cuaderno encima (z 8400) sin barras; ▶ en el Plan
     pasó al pliego de las hojas 2–3 en ambos; forma 3 + zoom 120 % llegó a la Pizarra; forma 4 llegó girada; cerrar el
     cuaderno quitó el de la Pizarra y borró el aviso guardado. Falta: probar con el proyector y la clase real.
-  - **Commit:** `a81690c` (subido).
+  - **Commit:** `5a8f06b` (subido).
 - **Ajuste (PO, 2026-10-21): páginas en blanco y franja de la página de al lado.**
   - **DECISIÓN del PO:** botón **"＋ Página en blanco"** (deja una hoja sin fecha ni contenido justo después de la que se
     está mirando, como saltarse una página); en las formas 3 y 4 se ve **una franja de la página de al lado** para que
@@ -5242,7 +5242,7 @@ navegar por él; ahí consta la fecha, lo escrito, las imágenes coloreadas que 
   - **Prueba (local, Cuarto, año 2099, borrado al final):** "＋ Página en blanco" desde la hoja 1 dejó la hoja 2 "en
     blanco" sin fecha; la franja muestra el borde de la hoja anterior (con su fecha cortada) a la izquierda del espiral en
     la forma 3 y arriba en la forma 4; la hoja principal cabe entera en pantalla.
-  - **Commit:** `ae27235` (subido).
+  - **Commit:** `c00aa9f` (subido).
 - **Ajuste (PO, 2026-10-21): títulos centrados.** DECISIÓN del PO: en el cuaderno, todo lo marcado como Título (H1, H2,
   H3) queda centrado solo (sin botón Centrar: el editor compartido no cambia). Solo CSS en `comun/cuaderno.css` (en la
   hoja y al escribirlo en el editor de la hoja). Probado: "# Las figuras rítmicas" y "## La corchea" centrados, el
@@ -5295,7 +5295,7 @@ está dentro de una evaluación dentro del libro de clases del curso en cuestió
   supabase/planificacion_evaluacion.sql"; la tabla carga igual (14 planificaciones, sin estados); el Libro de Cuarto con un
   pedido de prueba abrió "Nueva evaluación" con nombre, fecha, OA y el aviso (no se creó nada; pedido borrado); sin
   errores en la consola. Falta: el PO corre el SQL; prueba completa (crear, ligar, rúbrica, estados).
-- **Commit:** `f73b852` (subido). El PO corrió `supabase/planificacion_evaluacion.sql` (2026-10-21).
+- **Commit:** `02f0ff8` (subido). El PO corrió `supabase/planificacion_evaluacion.sql` (2026-10-21).
 - **Prueba completa (local, datos reales; planificación de prueba de 1° marzo 2026 y su evaluación, borradas al final):**
   el cuadro mostró "📝 … todavía no tiene evaluación de cierre"; ＋ Crear propuso "Evaluación de cierre · Marzo", fecha
   31/3 (1° no tiene clases en marzo: último día del mes), el OA marcado y la plantilla "Rúbrica para canto y ritmo";
@@ -5333,7 +5333,7 @@ está dentro de una evaluación dentro del libro de clases del curso en cuestió
     con "Se recuperó la rúbrica que estabas armando"; se borra al guardarla o al descartarla (Descartar ahora pide
     confirmar). Probado (local, planificación de prueba borrada): con la propuesta abierta y un criterio editado, el
     foco de la ventana ya no la borra; tras **recargar la página** volvió la propuesta con el texto editado.
-    Commit `bb1d893` (subido).
+    Commit `947bddd` (subido).
   - **Ajuste (PO, 2026-10-21): celdas de 🗓️ Planificaciones más productivas.** Cada planificación lleva **dos botones**:
     **📄 la planificación** (menú 👁 Ver · ⬇ Descargar) y **📋 su rúbrica de cierre**: si no existe, punteado con "＋"
     (en rojo si el período ya pasó) y al tocarlo abre la planificación con "Crear evaluación de cierre" ya abierto (si
@@ -5346,7 +5346,7 @@ está dentro de una evaluación dentro del libro de clases del curso en cuestió
     Descargar → Ver abre la planificación; 📋＋ de 1° septiembre abrió el editor con el formulario de cierre lleno
     ("Evaluación de cierre · Septiembre"), sin guardar nada; con una rúbrica simulada, 📋 → Ver / Descargar → Ver
     mostró la tabla en la ventana.
-    Commit `4e7e927` (subido).
+    Commit `6dd9a63` (subido).
   - **Ajuste (PO): la tabla quedó muy chica → que llene la pantalla disponible.** Con `body.en-planis` la vista usa todo
     el ancho; `altoPlanis()` le da todo el alto bajo el encabezado (al mostrarla y al cambiar el tamaño de la ventana) y
     las filas se reparten ese alto; letra y botones crecen con la pantalla (`clamp` según el alto). La vista ✏️ Editar
@@ -5405,7 +5405,7 @@ está dentro de una evaluación dentro del libro de clases del curso en cuestió
   - **Prueba (local, pantalla de 1920, hojas de prueba):** botones en orden 1, 2, 3, 5, 4; la barra quedó en una línea
     (alto 49, ✕ dentro); en la 5, la página izquierda arriba y la derecha abajo; ◀ dio vuelta la hoja al par anterior;
     con foco en una hoja horizontal en la 2, "↻ Girar para leer" pasó a la 5.
-  - **Commit:** `d63dc4f` (subido).
+  - **Commit:** `e14520f` (subido).
 - **Ajuste (PO, 2026-10-21): rayado que se cortaba y cuadros más grandes.** En la vista 5 el rayado del PO se cortaba
   pasada la mitad de la hoja (las líneas verticales están bien, así queda el cuaderno real al girarlo). El rayado era un
   degradado repetido largo, que el navegador puede dejar de dibujar en parte al girar y escalar la hoja; pasa a ser un
@@ -5413,7 +5413,7 @@ está dentro de una evaluación dentro del libro de clases del curso en cuestió
   cualquier vista. **Cuadros** (DECISIÓN del PO): del mismo alto y ancho que el renglón de las líneas, **44 × 44**
   (antes 22), alineados con el texto. Probado (local): en la vista 5 las líneas cubren toda la hoja; en la 3, con
   cuadros, cada renglón de texto queda dentro de una fila de cuadros. No se pudo reproducir el corte en el navegador de
-  pruebas; **el PO confirmó en su pantalla que ya no se corta** (2026-10-21). Commit `88d844a` (subido).
+  pruebas; **el PO confirmó en su pantalla que ya no se corta** (2026-10-21). Commit `239e2ec` (subido).
 - **Ajuste (PO, 2026-10-21): dos márgenes rojos** en "Líneas" y "Cuadros" (antes solo uno a la izquierda en Líneas y
   ninguno en Cuadros): a 100 del borde izquierdo y a 70 del derecho (`--cdn-margenes`, la misma capa en ambos papeles);
   el texto queda entre los dos (caja de contenido de 712 a 666 de ancho). Probado (local): en Líneas se ven los dos y el
@@ -7794,9 +7794,9 @@ entrega lo oficial").*
   - Sigue: 3c Lector (antes, decidir qué pasa con el Loop en pausa sin commitear en `tabs/index.html`).
 - **Loop IN/OUT en pausa — guardado (PO 2026-10-30, "Guardarlo como está"), antes del paso 3c (Lector):** los
   cambios sin commitear del Loop (IN/OUT en el extremo de nota visualmente más cercano, `nearestNoteEdgeTime`, en
-  `tabs/index.html`) y el laboratorio `LOOP-LAB/loop-lab.html` se guardaron tal cual en el commit **1c318e7**; enseguida
+  `tabs/index.html`) y el laboratorio `LOOP-LAB/loop-lab.html` se guardaron tal cual en el commit **842b9db**; enseguida
   se revirtió solo `tabs/index.html` (commit siguiente), así el Lector en línea sigue como estaba y el Loop queda en
-  pausa, recuperable desde 1c318e7. `LOOP-LAB/` (congelado) queda en el repositorio, sin enlaces.
+  pausa, recuperable desde 842b9db. `LOOP-LAB/` (congelado) queda en el repositorio, sin enlaces.
 - **Paso 3c — 🎼 Lector sincronizado con el Mapa de la canción (aprobado PO 2026-10-30, "Sí, apruebo").**
   - Auditoría: cada tablatura guarda su propia sincronización en `repertorio_assets.tab_sync`: `grid` (bpm + offset)
     o `tempomap` (mapa de Reaper `[{ qn, bpm }]` + `start_qn` = QN donde suena `notes[0]`); el motor convierte
@@ -7897,7 +7897,7 @@ marcando compases, estoy marcando comienzos de secciones").*
   - Después (cada uno aparte, con su ficha): Entrenador (saltar a una sección, loop por sección) y Cantar.
   - Prueba: COQUETA (tiene pulsos) y una canción con audio y sin pulsos: marcar 4 secciones sonando, moverlas,
     guardar, volver a abrir; marcar después unos compases y ver que se pegan; Arreglo con y sin tempo.
-- **Hecho (2026-10-31, commit d945793):**
+- **Hecho (2026-10-31, commit 4be5fc8):**
   - `comun/tempo-mapa.js`: cada sección `{ compas, seg, nombre }` (`compas` null sin tempo en ese punto; con pulsos el
     `seg` se calcula del compás); `m.seccionEnSeg(s)`; `seccionEn(c)` solo mira las que tienen compás. Fichas antiguas
     (solo `compas`) se leen igual y al guardarse llevan también `seg`.
@@ -7958,7 +7958,7 @@ por proximidad de tiempo").*
     `entStanzaHTML`).
   - Después (cada uno con su ficha): loop de una sección desde la letra, Cantar con los nombres, letra por sección en el
     Arreglo.
-- **Hecho (2026-10-31, commit 5b575d2):**
+- **Hecho (2026-10-31, commit 7162cf2):**
   - `comun/tempo-mapa.js`: `TempoMapa.estrofasDeLetra(contenido, synced)` (mismo armado que el Entrenador) y
     `m.letraDeSecciones(inicios)` → `{ estrofa, auto }` por sección; primero las ligadas a mano (mandan), después las
     automáticas con las estrofas que quedan (una estrofa, una sección). Las secciones guardan `letra: false` o
@@ -8142,7 +8142,7 @@ volver a la letra sin problemas").*
   sección con su nombre, tiempo y verso en itálica; la que suena en naranjo y a la vista. Tocar una sección = el audio
   va ahí y suena (si estaba detenido, parte). **← Letra** (arriba) vuelve a la letra en lo que suena.
   - Sin cambios en Supabase. Lugares: Entrenador del celular (`?movil=1`).
-- **Hecho (2026-10-31, commit 0408436):** botón 🧩 en la barra del celular (oculto con su espacio si no hay secciones;
+- **Hecho (2026-10-31, commit f85a797):** botón 🧩 en la barra del celular (oculto con su espacio si no hay secciones;
   naranjo con la pantalla abierta); pantalla sobre la letra, hasta el reproductor de abajo; filas grandes (○/●, nombre,
   tiempo, verso en itálica); la que suena en naranjo y a la vista; tocar = ir ahí y sonar; ← Letra cierra y la letra va
   a lo que suena. Elegir un extracto o abrir otra canción la cierra.
@@ -8394,7 +8394,7 @@ miércoles, también incluye pruebas pendientes").*
   Afinador; al revés igual; el Cajón dentro de Ritmos pinta Ritmos y se calla con ellos; una grabación en la
   Biblioteca detiene el Metrónomo y se pausa al volver a tocarlo; al callarse, el verde se va a los 2,5 s. Verde y
   verde-activa medidos, mismo ancho de pestaña (136 px) en los tres estados. Todas las apps cargan sin errores.
-  No probado: sonido real por parlantes (ventana oculta) ni YouTube (fuera del alcance). Commit `35488e3`.
+  No probado: sonido real por parlantes (ventana oculta) ni YouTube (fuera del alcance). Commit `d3dd649`.
 - **Ajuste (PO 2026-11-04, "toqué una melodía en metalófono desde biblioteca, nunca volvió a pintarse de color
   normal"):** al cerrar el Metalófono de la Biblioteca con la melodía sonando, su aviso de "me callé" se perdía. Ahora
   (1) el Workspace revisa cada 2 s, preguntándole directo a cada ventana, si sigue sonando (si se cerró o cambió de
@@ -8952,18 +8952,18 @@ sonidos, mediante compartir… seleccionar el extracto dentro del audio recibido
 
 ### GF. Navegación Biblioteca ↔ Sesiones, barra de la sesión, teclado del Workspace y Otros audios — HECHA
 *Origen: PO 2026-11-07 (pedidos sueltos durante el uso; implementados y subidos uno a uno).*
-- **Biblioteca:** sin curso elegido, el botón Practicar dice **🎵 Sesiones** y abre la lista de sesiones (9c999cc); un
+- **Biblioteca:** sin curso elegido, el botón Practicar dice **🎵 Sesiones** y abre la lista de sesiones (eb3ce66); un
   extracto o versión sin curso se guarda directo (antes obligaba a elegir "Sin curso"). **← Biblioteca** en la vista
-  Sesiones y **📚** dentro de una sesión (f26a885).
+  Sesiones y **📚** dentro de una sesión (4128cfb).
 - **Pestaña de paso (opción 1 del PO):** la sesión que abre el Plan (`?practicar=` en una pestaña del Workspace) al
   salir (← / Esc = Sesiones, 📚 = Biblioteca) va a la pestaña Biblioteca fija y se cierra (`ws-salir` →
-  `ws-ir {vista}`; 8c35387).
+  `ws-ir {vista}`; f536c4d).
 - **Barra de la sesión:** solo el nombre de la sesión, más grande; al pasar el mouse, con la portada de la letra fuera
-  de la vista, un cuadro con canción y artista (1548dbe, 803a633).
+  de la vista, un cuadro con canción y artista (be17199, 7f30dda).
 - **Workspace — teclado:** la pestaña que se ve recibe el teclado (Espacio = play/pausa en el Entrenador) al abrirla y
-  al cambiar de pestaña (1933906). **Rompió la clave** (los números iban a la pestaña de atrás): ahora el teclado pasa
-  a la pestaña recién al desbloquear (8600b2b).
-- **🎧 Otros audios:** tarjetas de alto fijo y barra fácil de tomar y arrastrar, también con el dedo (5858c41). Loop,
+  al cambiar de pestaña (4113c1e). **Rompió la clave** (los números iban a la pestaña de atrás): ahora el teclado pasa
+  a la pestaña recién al desbloquear (bf5c2e4).
+- **🎧 Otros audios:** tarjetas de alto fijo y barra fácil de tomar y arrastrar, también con el dedo (cbc95f9). Loop,
   pestaña verde y ✎ del texto: ver GE.
 - Lugares: Biblioteca, sesiones del Entrenador (Biblioteca, pestaña del Plan, mínimo y celular para la barra), Workspace.
 
@@ -9060,10 +9060,10 @@ no está"; "resumir todos los botones hover en un menú al final de la fila").*
 ### GJ2. Ficha — onda atrasada y cifra de un solo compás — HECHA (falta probar en uso)
 *Origen: PO 2026-11-08 ("no calza lo que veo con lo que escucho", "Estrechez de Corazón"; "modificar cifras de compases
 pero puntualmente").*
-- **Onda atrasada (40c3e95):** la onda se armaba con un pico cada 44 muestras en vez de 44,1 por milésima (a 44,1 kHz):
+- **Onda atrasada (1f22e1d):** la onda se armaba con un pico cada 44 muestras en vez de 44,1 por milésima (a 44,1 kHz):
   se corría ~0,8 s a los 5:40 respecto de lo que suena. Ahora cada pico es una milésima exacta. Solo el dibujo cambió
   (pulsos, clic y 🎯 Ajustar a los golpes estaban bien). Comprobado con ffmpeg: el silencio real va de 5:37,8 a 5:38,6.
-- **Cifra de un solo compás (bd3aefe):** el cuadro del cambio de cifra suma **Solo este compás** (parte elegido) / **Hasta
+- **Cifra de un solo compás (11f67a5):** el cuadro del cambio de cifra suma **Solo este compás** (parte elegido) / **Hasta
   el final**; "solo" agrega la vuelta a la cifra anterior en el compás siguiente (`TempoMapa.cambiarCifra` con `hasta`);
   en "Cifras:" se ve "(solo)" y la ✕ lo quita entero. La Biblioteca sigue cambiando la cifra de toda la canción.
   Prueba con datos (node): mantener compases / pulsos, hasta el final y con otro cambio justo después.
@@ -9381,7 +9381,7 @@ extractos (no versiones); la nota va más chica, debajo y en cursiva; autoriza e
 - **Prueba (navegador, "Sin Sentimiento", extractos simulados):** orden Intro → Coro → Mambo 1 → sin sección; "Coro:
   segunda voz" (antiguo, sin sección) cuenta como Coro; el selector ofrece las 20 secciones; elegir Coro guarda
   `seccion_seg = 153.458` y la nota guarda `nota`; la versión no muestra sección ni nota; 🎧 igual. Sin errores.
-- **Supabase:** el PO corrió `supabase/medios_seccion_nota.sql` (2026-11-10); las columnas responden. Commit `62b6e11` (subido).
+- **Supabase:** el PO corrió `supabase/medios_seccion_nota.sql` (2026-11-10); las columnas responden. Commit `7fc187a` (subido).
 - **Ajuste (PO 2026-11-10, "no era en la biblioteca, era en el entrenador"):** 🧩 y 📝 también en 🎧 Otros audios del
   Entrenador del PC (al pasar el mouse por la tarjeta de un extracto): selector de sección y nota en la misma tarjeta;
   al guardar la lista se vuelve a leer y ordenar (el que suena sigue marcado) y la ficha de la canción abierta se pone
@@ -9548,10 +9548,10 @@ Intro marcha, 25 compases, quedan ~10) y una secuencia de los compases que suena
 - **Ctrl + clic en un acorde (2026-11-13, pedido del PO):** la vista previa toca desde ese acorde. Si la secuencia suena
   en varios lugares, va al que se está escuchando (o al último escuchado), si no al siguiente, si no al primero
   (`lugaresSonido`). Clic simple sigue siendo para escribir; editar mientras suena no corta la vista previa (probado).
-- **Arreglo previo (2026-11-12, ee36014, subido):** Guardar quedaba deshabilitado en arreglos con Ficha (el orden manual
+- **Arreglo previo (2026-11-12, cb6936d, subido):** Guardar quedaba deshabilitado en arreglos con Ficha (el orden manual
   queda vacío cuando manda la Estructura). Ahora basta con tener secuencias (`hayAlgo`). El PO iba a recargar para
   recuperar su borrador (localStorage `arreglo_borrador:nuevo:<cancion>`) y guardarlo; sin confirmar.
-- **Otro arreglo del día (d2c8d5f, subido):** en la Ficha de la canción, { } y + cambian la velocidad en vivo
+- **Otro arreglo del día (88e6aeb, subido):** en la Ficha de la canción, { } y + cambian la velocidad en vivo
   (`GrabacionTono.velocidad`, `comun/grabacion-tono.js?v=hc`), sin el retroceso que hacía al reiniciar.
 
 ### HD. Ficha de la canción — identidad fija de cada sección (el Arreglo no pierde sus secuencias) — HECHA
@@ -11552,7 +11552,7 @@ a HV/HW.*
 - **Probado (2/12, sin guardar la lista):** Primero: en el panel y las listas no aparece; en "Juego de manos", una
   entrega y una participación dice "Asistencia · 5 ausentes" y abre el tablero de Pasar lista.
 
-### KZ. 📒 Libros sabe si hay clase: en clase abre su libro, sin clase pregunta — HECHA (2026-12-02, 62179b6)
+### KZ. 📒 Libros sabe si hay clase: en clase abre su libro, sin clase pregunta — HECHA (2026-12-02, 30cd114)
 - **Necesidad (PO, 🐞 0724a467 y 2903a227):** sin clase en curso, la pestaña Libros debería preguntar qué libro
   consultar (hoy abre el último que se miró); con la clase en curso, entender que se evalúa en esa clase y no sugerir otra.
 - **Decisión del PO (2/12):** con clase en curso abre directo el libro de esa clase, sin preguntar, y la columna la marca
@@ -11566,7 +11566,7 @@ a HV/HW.*
 - **Probado (2/12, sin escribir en la base, clase simulada):** sin clase, pregunta con Primero en Hoy; una tarjeta
   abre su libro; con clase de Primero abre ese libro y lo marca "en clase"; al terminar vuelve la pregunta.
 
-### LA. 📒 Libros en el celular, solo para consultar — HECHA, pendiente de prueba en uso real (2026-12-02, 22af14d)
+### LA. 📒 Libros en el celular, solo para consultar — HECHA, pendiente de prueba en uso real (2026-12-02, 57f5aa6)
 - **Necesidad (PO, 2/12):** consultar desde el celular las evaluaciones de los libros por curso, con dos vistas de
   resultados: lista y de a uno (cambiando de estudiante con el dedo).
 - **Decisión del PO (2/12):**
@@ -11592,7 +11592,7 @@ a HV/HW.*
   al cambiar el orden vuelve al primero.
 - **Pendiente (PO, 2/12):** probar en uso real en el celular (lista, de a uno, deslizar y promedios).
 
-### LB. Semestres y promedios en el Libro — HECHA, falta escribir las fechas (2026-12-02, fa58abf)
+### LB. Semestres y promedios en el Libro — HECHA, falta escribir las fechas (2026-12-02, 5c5138c)
 - **Necesidad (PO, 2/12):** diferenciar 1er y 2º semestre (con unas dos semanas de vacaciones entremedio) y que el
   Libro muestre promedios de notas por semestre.
 - **Decisión del PO (2/12):**
@@ -11619,7 +11619,7 @@ a HV/HW.*
   (Zubiaurre 7,0, falta 1 por el Metalófono pendiente), Año con 1er "—", lista de evaluaciones bajo "2º semestre",
   ficha de Zubiaurre con su promedio; celular con la misma tabla y el detalle de sus notas.
 
-### LC. ⚙️ Configuración centralizada, con los semestres — HECHA (2026-12-02, bebfd11)
+### LC. ⚙️ Configuración centralizada, con los semestres — HECHA (2026-12-02, e17244f)
 - **Necesidad (PO, 2/12):** 📅 Semestres quedó mal ubicado en el Libro; lo que se configura para todo el sistema
   debe estar en una sección de configuración centralizada.
 - **Decisión del PO (2/12):**
@@ -11641,7 +11641,7 @@ a HV/HW.*
   19-06 al 05-07; fechas desordenadas avisan; Guardar llega a guardar y a mover el feriado (bloqueados) y el aviso
   llega a otra pestaña. Menú + con ⚙️ Configuración. Libro de Cuarto sin el botón y con 📊 Promedios por semestre.
 
-### LD. Vacaciones en el Calendario y en ⚙️ Configuración — HECHA (2026-12-02, e106ce1)
+### LD. Vacaciones en el Calendario y en ⚙️ Configuración — HECHA (2026-12-02, e2e3609)
 - **Necesidad (PO, 2/12):** en vacaciones el Calendario muestra todas las clases tachadas; debe mostrar solo
   "Vacaciones" cada día, con un emoticón. Hay otro período de vacaciones en septiembre, también configurable.
 - **Decisión del PO (2/12, opciones dibujadas):**
@@ -11723,7 +11723,7 @@ a HV/HW.*
   lista sigue como antes (atendidas 30 días) y Cerrar avisa que falta correrlo. `?v=lh`; caché del celular v22.
 - **Prueba:** Dashboard local con las escrituras interceptadas: sin columna, aviso; con la columna simulada, Cerrar
   saca la cita de Atendidas y aparece en el Archivo con ↩ Reabrir. **Falta:** que el PO corra el SQL.
-- **Commit:** 5d72b97 (mejora 81d067dd borrada con el sí del PO).
+- **Commit:** 6fa92bf (mejora 81d067dd borrada con el sí del PO).
 
 ### LI. La bitácora dice por qué no hubo clase — HECHO (2026-12-02)
 - **Necesidad (PO, 🐞 3735a72f, 2/12, en Cursos · Quinto, clase del 1/12):** "el calendario debería consignar
@@ -11750,7 +11750,7 @@ a HV/HW.*
   "Licencia médica". No había licencias guardadas. `calendario.js?v=lj`.
 - **Prueba:** Dashboard local con una licencia simulada del 9 al 10/12 (sin guardar): días en ámbar con 🤒; en la
   ventana del evento, la licencia no muestra Jornada y el administrativo sí.
-- **Commit:** 07fe692 (con LI fa77e79; mejora 3735a72f borrada con el sí del PO).
+- **Commit:** cf1cea8 (con LI 50c8ef3; mejora 3735a72f borrada con el sí del PO).
 
 ### LK. Licencia médica sin clases de reemplazo y días del mismo ancho — HECHO (2026-12-02)
 - **Necesidad (PO, 2/12, con captura al anotar una licencia del 9 al 10/12):** la licencia médica "no exige ni es
@@ -11760,7 +11760,7 @@ a HV/HW.*
   etiqueta larga ya no ensancha su día; se corta con …).
 - **Prueba:** local: las 3 semanas con sus 4 días del mismo ancho; al guardar una licencia no se abre la ventana de
   links.
-- **Commit:** bdf65d0.
+- **Commit:** 0c521ec.
 
 ### LL. Días fuera del año escolar sin cursos — HECHO (2026-12-02)
 - **Necesidad (PO, 🐞 7e257122, 2/12, en el Dashboard sobre el mié 16/12):** "este es según lo configurado el último
@@ -11773,7 +11773,7 @@ a HV/HW.*
   `calendario.js?v=ll`.
 - **Prueba:** local: 16/12 normal; 17 a 31/12 📋 Sin clases; 4/1/2027 y 27/2/2026 ☀️ Vacaciones de verano; 2/3/2026
   normal; vista Mes de diciembre revisada.
-- **Commit:** 85f2c0e (mejora 7e257122 borrada con el sí del PO).
+- **Commit:** aa2995f (mejora 7e257122 borrada con el sí del PO).
 
 ### LM. "A:" = una actividad dentro del texto — HECHO (2026-12-02)
 - **Necesidad (PO, 🐞 0636c084, 30/11, escribiendo en el Inicio de Tercero):** "¿será necesario formalizar ese
@@ -11785,7 +11785,7 @@ a HV/HW.*
   caché del celular v24.
 - **Prueba:** local: en el Plan de Tercero del 30/11 las "A:" ya escritas salen en azul; un texto de prueba con O: /
   A: / párrafo se ve con cada uno en su estilo.
-- **Commit:** bc76abb (mejora 0636c084 borrada con el sí del PO).
+- **Commit:** 54854b9 (mejora 0636c084 borrada con el sí del PO).
 
 ### LN. Apoderados: 🗄 Archivo arriba y "En curso" — HECHO (2026-12-02)
 - **Necesidad (PO, 🐞 0e95ca66, 3ed1307d, 61fa8dee, 0925da44):** "Atendidas" suena a cerradas; el Archivo al final de
@@ -12546,13 +12546,15 @@ a HV/HW.*
 ### NQ. Nombres de estudiantes fuera de los archivos del proyecto — HECHO (2026-12-13)
 - **Necesidad:** cuidar los datos de los estudiantes. Aprobado por el PO el 2026-12-13.
 - **Regla (PO):** los archivos del proyecto en GitHub nunca llevan nombres reales de estudiantes. La app y sus informes sí los usan.
-- **Hecho (0fcec63):** `supabase/import_2026/` pasó a guardarse solo en privado (ninguna página lo usaba) y las fichas de este documento y los textos de
+- **Hecho (8971dc1):** `supabase/import_2026/` pasó a guardarse solo en privado (ninguna página lo usaba) y las fichas de este documento y los textos de
   prueba de SRP llevan nombres inventados (SRP sigue congelado: solo cambiaron los nombres). Copia privada en `_respaldos/datos-estudiantes-2026-12-13/`,
   que entra en el respaldo diario.
 - **Comprobado:** nombre + apellido de los estudiantes en los textos versionados: 0 coincidencias. De las imágenes solo se miraron 4 capturas de `CAJON/`;
   los PDF no se revisaron.
+- **Historial (aprobado por el PO el 2026-12-13):** rehecho también; cambiaron los números de todas las versiones y los de estos documentos ya están al
+  día. La tabla viejo → nuevo queda en privado (`_respaldos/historial-git-2026-12-13/`). Una copia del proyecto bajada antes no se vuelve a subir.
 
-### NR. Cuenta del profe: entrar una vez por equipo — HECHA (2026-12-13, 0df859c)
+### NR. Cuenta del profe: entrar una vez por equipo — HECHA (2026-12-13, 56c6954)
 - **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
 - **Decisión del PO (opciones dibujadas):** entrada **A, silenciosa**: pantalla oscura con Correo, Contraseña y Entrar; "Olvidé mi contraseña" aparece
   solo si no coinciden. Se entra **una vez por equipo** (PC y celular). El PC mantiene la clave del día; las páginas de estudiantes y la de
@@ -12565,7 +12567,7 @@ a HV/HW.*
   (se conserva) y rechazada por el servidor (se pide de nuevo), cambio de contraseña, tamaño de celular.
 - **Validado por el PO (2026-12-13):** entró con su cuenta en el computador y en el celular. **Sin probar:** el correo de "Olvidé mi contraseña".
 
-### NT. La cuenta del profe en todas las apps — HECHA (2026-12-13, 09cf339 y 46090e8)
+### NT. La cuenta del profe en todas las apps — HECHA (2026-12-13, 642802d y f1dcc4e)
 - **Necesidad:** cuidar los datos de los estudiantes. Plan aprobado por el PO el 2026-12-13.
 - **Decisiones del PO:** los datos se ven y se cambian solo con su cuenta (ya no hay "Ahora no"). Los links de estudiantes, los particulares y la clase
   de reemplazo siguen sin pedir cuenta. La Biblioteca se puede mirar sin cuenta, sin cambiarla. La entrada del Taller de Cuerdas en el Lector

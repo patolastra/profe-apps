@@ -468,7 +468,7 @@ autorizada por el PO (2026-09-20), **por etapas**, comenzando por la Etapa 1.
 
 ## Registro de implementación — Etapa 1 (esquema base) · 2026-09-20
 
-**Autorización:** PO, sobre el checkpoint `44a0052`. Alcance ejecutado = **solo Etapa 1**
+**Autorización:** PO, sobre el checkpoint `3764ae8`. Alcance ejecutado = **solo Etapa 1**
 (esquema base aditivo). Sin UI, sin cálculo, sin cierre/congelado, sin cambio de I13.
 
 **Qué se implementó (en `supabase/libro_schema.sql`, sección "F6 … ETAPA 1"):**
@@ -528,7 +528,7 @@ decisiones de Producto nuevas.
 
 ## Registro de implementación — Etapa 2 (Plantillas CRUD) · 2026-09-20
 
-**Autorización:** PO, sobre el checkpoint `253982b`. Alcance = **solo CRUD/gestión de
+**Autorización:** PO, sobre el checkpoint `dc67b69`. Alcance = **solo CRUD/gestión de
 plantillas** (sin carga en evaluaciones, sin asociación OA→instrumento, sin aplicación,
 cálculo, cierre, grupos ni PDF).
 
@@ -589,7 +589,7 @@ introduce regla normativa permanente; es CRUD de una funcionalidad en desarrollo
 
 ## Registro de implementación — Etapa 3 (Objetivos + instrumento + plantilla + piso + pool) · 2026-09-20
 
-**Autorización:** PO, sobre los checkpoints Etapa 1 `253982b` y Etapa 2 `6471ded`.
+**Autorización:** PO, sobre los checkpoints Etapa 1 `dc67b69` y Etapa 2 `775fd9a`.
 Alcance = asociación OA/adecuación→instrumento, carga de plantilla como copia
 independiente, piso de nota (config, sin cálculo), y pool. **Sin** cálculo/puntajes,
 resultados por criterio, estados en funcionamiento, reglas de estudiantes, cierre,
@@ -640,8 +640,8 @@ introduce regla normativa permanente). **Etapas 4–7 NO iniciadas.**
 
 ## Registro de implementación — Etapa 4 (Aplicación del instrumento + cálculo) · 2026-09-20
 
-**Autorización:** PO, sobre los checkpoints Etapa 1 `253982b`, Etapa 2 `6471ded`, Etapa 3
-`5659da0`. Alcance = aplicar el instrumento por estudiante y calcular puntaje/nota en
+**Autorización:** PO, sobre los checkpoints Etapa 1 `dc67b69`, Etapa 2 `775fd9a`, Etapa 3
+`54ec433`. Alcance = aplicar el instrumento por estudiante y calcular puntaje/nota en
 vivo, con persistencia e incompletitud. **Sin** cierre, congelamiento, reapertura,
 ingreso posterior, retirados, "No aplica" como flujo, grupos/excepciones, PDF ni móvil.
 
@@ -702,7 +702,7 @@ introduce regla normativa permanente). **Etapas 5–7 NO iniciadas.**
 
 ## Registro de implementación — Etapa 5 (estados, población, cierre, reapertura) · 2026-09-20
 
-**Autorización:** PO, sobre los checkpoints Etapa 1 `253982b` … Etapa 4 `6f6c0b7`.
+**Autorización:** PO, sobre los checkpoints Etapa 1 `dc67b69` … Etapa 4 `a449d5c`.
 **Decisión de alcance del PO (2026-09-20):** las reglas de Etapa 5 aplican a **TODAS las
 evaluaciones**, no solo a las que usan instrumentos. Reinterpretación del test 14: la
 evaluación tradicional **sigue funcionando** (notas manuales operativas), asumiendo que
@@ -770,7 +770,7 @@ resuelta por el PO. **Etapas 6–7 NO iniciadas.**
 
 ## Registro de implementación — Etapa 6 (grupos + excepciones con instrumentos) · 2026-09-20
 
-**Autorización:** PO, sobre los checkpoints Etapa 1 `253982b` … Etapa 5 `3ba322f`.
+**Autorización:** PO, sobre los checkpoints Etapa 1 `dc67b69` … Etapa 5 `e7dbf5d`.
 Alcance = integrar los **grupos** con los instrumentos de evaluación y las **excepciones
 individuales** (§A6). **Sin** PDF, sin móvil, sin nuevas reglas de cierre, sin cambios de
 cálculo salvo lo necesario para que funcione con excepciones (§A6/§A11). **Sin cambios de
@@ -856,7 +856,7 @@ bloqueada por el insumo de logos).
 
 ## Registro de implementación — Etapa 7 (Informes PDF UTP + resultados) · 2026-09-21
 
-**Autorización:** PO, sobre los checkpoints Etapa 1 `253982b` … Etapa 6 `e05219c`.
+**Autorización:** PO, sobre los checkpoints Etapa 1 `dc67b69` … Etapa 6 `d1a5420`.
 **Última etapa de la línea.** Alcance = los **dos informes** de §A13, tamaño **Carta**,
 por **impresión del navegador + CSS** (Opción 8a; sin jsPDF ni librerías). **Sin** móvil,
 sin nuevas reglas de cierre, sin tocar la lógica de evaluación (los informes solo **leen**
