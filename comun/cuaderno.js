@@ -76,7 +76,7 @@
     function derDe(k) { return pags()[2 * k] || { especial: 'tapa-int' }; }
     function focoDePliego(k) { const n = pags().length; return 2 * k < n ? 2 * k : 2 * k - 1; }
 
-    function urlImg(path) { return S.op.sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl; }
+    function urlImg(path) { return Privados.url(BUCKET, path); }
 
     // ── Una hoja en HTML ────────────────────────────────────────────────
     function htmlPag(h) {
@@ -818,6 +818,9 @@
             .eq('contexto_id', S.op.contextoId).eq('anio', S.anio)
             .order('fecha', { ascending: true }).order('created_at', { ascending: true });
         if (error) return false;
+        // Las imágenes son privadas (deuda NT): sus enlaces se piden antes de dibujar
+        await Privados.preparar(BUCKET, (data || []).flatMap(h => (Array.isArray(h.contenido) ? h.contenido : []).map(p => p.path)));
+        if (!S) return;
         S.hojas = (data || []).map(h => ({ ...h, contenido: Array.isArray(h.contenido) ? h.contenido : [] }));
         return true;
     }

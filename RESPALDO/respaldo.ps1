@@ -79,7 +79,8 @@ function Copiar-Archivos($clave) {
     $arcIdx = Join-Path $dirArch '_indice.json'
     $idx = Leer-Indice $arcIdx; $usados = @{}
     foreach ($k in $idx.Keys) { $usados[$idx[$k].local.ToLower()] = $k }
-    $web = New-Object Net.WebClient
+    if ($C.ProbarCerrados) { $cerrados = @($C.ProbarCerrados) }      # solo para pruebas (PROFE_RESPALDO_CONFIG)
+    $web = New-Object Net.WebClient; $webCerrada = $null
     $vistos = Tabla-Exacta; $malos = @(); $nuevos = 0; $bytes = 0; $i = 0
     foreach ($o in $objs) {
         $k = "$($o.b)/$($o.n)"; $vistos[$k] = 1
@@ -90,12 +91,13 @@ function Copiar-Archivos($clave) {
         }
         $ruta = Join-Path $dirArch $rel
         if ($e -and $e.etag -eq $o.e -and (Test-Path -LiteralPath $ruta) -and (Get-Item -LiteralPath $ruta).Length -eq $o.s) { $e.borrado = $null; continue }
-        if ($cerrados -contains $o.b) { $malos += "$k (deposito cerrado)"; continue }
-        $url = "$($C.Url)/storage/v1/object/public/" + (($k.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/') + "?respaldo=$($o.e)"
+        $cerrado = $cerrados -contains $o.b
+        if ($cerrado -and -not $webCerrada) { $webCerrada = Web-Cerrada (Leer-Clave $ArchClaveArch) }
+        $url = if ($cerrado) { Url-Cerrada $k } else { "$($C.Url)/storage/v1/object/public/" + (($k.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/') + "?respaldo=$($o.e)" }
         $tmp = Join-Path $C.Privado 'archivo.tmp'; $bien = $false; $motivo = ''
         foreach ($vez in 1..3) {
             try {
-                $web.DownloadFile($url, $tmp)
+                if ($cerrado) { $webCerrada.DownloadFile($url, $tmp) } else { $web.DownloadFile($url, $tmp) }
                 $largo = (Get-Item -LiteralPath $tmp).Length
                 if ($largo -ne $o.s) { $motivo = "pesa $largo y debia pesar $($o.s)" }
                 elseif ($o.e -match '^[0-9a-f]{32}$' -and (Md5 $tmp) -ne $o.e) { $motivo = 'el contenido no coincide' }

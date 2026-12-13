@@ -20,6 +20,7 @@ if ($env:PROFE_RESPALDO_CONFIG) {
 $UTF8 = New-Object Text.UTF8Encoding($false)
 foreach ($d in $C.Destino, $C.Privado) { [void][IO.Directory]::CreateDirectory($d) }
 $ArchClave = Join-Path $C.Privado 'clave.txt'
+$ArchClaveArch = Join-Path $C.Privado 'clave-archivos.txt'      # para leer los depositos cerrados (deuda NT)
 $ArchEstado = Join-Path $C.Privado 'estado.json'
 
 function Anotar([string]$t) {
@@ -45,10 +46,10 @@ function Escribir-Json($ruta, $obj) {
 function Leer-Json($ruta) { if (Test-Path -LiteralPath $ruta) { [IO.File]::ReadAllText($ruta, $UTF8) | ConvertFrom-Json } }
 
 # La clave se cifra con la cuenta de Windows de Pato: copiada a otro computador no sirve.
-function Guardar-Clave([Security.SecureString]$s) { [IO.File]::WriteAllText($ArchClave, (ConvertFrom-SecureString $s), $UTF8) }
-function Leer-Clave {
-    if (-not (Test-Path $ArchClave)) { throw 'CLAVE: falta escribir la clave de la base' }
-    $s = ConvertTo-SecureString ([IO.File]::ReadAllText($ArchClave).Trim())
+function Guardar-Clave([Security.SecureString]$s, [string]$arch = $ArchClave) { [IO.File]::WriteAllText($arch, (ConvertFrom-SecureString $s), $UTF8) }
+function Leer-Clave([string]$arch = $ArchClave) {
+    if (-not (Test-Path $arch)) { throw "CLAVE: falta escribir $(Split-Path -Leaf $arch)" }
+    $s = ConvertTo-SecureString ([IO.File]::ReadAllText($arch).Trim())
     (New-Object Management.Automation.PSCredential('x', $s)).GetNetworkCredential().Password
 }
 
@@ -69,6 +70,13 @@ function Correr([string]$exe, [string[]]$lista, [string]$clave, [string]$entrada
     if ($entrada) { $b = $UTF8.GetBytes($entrada); $p.StandardInput.BaseStream.Write($b, 0, $b.Length) }
     $p.StandardInput.Close(); $p.WaitForExit()
     [pscustomobject]@{ Codigo = $p.ExitCode; Salida = $so.Result; Error = $se.Result }
+}
+# Direccion de un archivo de la app por la puerta con llave, y la conexion que la lleva (nunca en la linea de comandos).
+function Url-Cerrada([string]$k) { "$($C.Url)/storage/v1/object/authenticated/" + (($k.Split('/') | ForEach-Object { [Uri]::EscapeDataString($_) }) -join '/') }
+function Web-Cerrada([string]$llave) {
+    $w = New-Object Net.WebClient
+    $w.Headers['apikey'] = $llave; $w.Headers['Authorization'] = "Bearer $llave"
+    $w
 }
 function Conexion { "host=$($C.Servidor) port=$($C.Puerto) user=$($C.Usuario) dbname=$($C.Base) sslmode=$($C.Ssl)" }
 function Fallo([string]$que, $r) {

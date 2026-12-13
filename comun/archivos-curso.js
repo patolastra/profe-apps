@@ -42,9 +42,11 @@ const ArchivosCurso = (() => {
             .replace(/[^a-zA-Z0-9._-]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 80) || 'archivo';
         return base + ext.toLowerCase();
     }
-    const url = f => f.url || `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${f.storage_path.split('/').map(encodeURIComponent).join('/')}`;
+    // Son privados (deuda NT): se abren con un enlace temporal (comun/privados.js), que se pide al cargar la lista.
+    const url = f => f.url || (window.Privados ? Privados.url(BUCKET, f.storage_path) : `${SUPABASE_URL}/storage/v1/object/public/${BUCKET}/${f.storage_path.split('/').map(encodeURIComponent).join('/')}`);
+    const preparar = async filas => { await window.Privados?.preparar(BUCKET, (filas || []).filter(f => !f.url).map(f => f.storage_path)); };
     // Storage entrega el archivo como descarga (con su nombre) si se pide con ?download=; un enlace se abre tal cual.
-    const urlDescarga = f => f.url || (url(f) + '?download=' + encodeURIComponent(f.nombre));
+    const urlDescarga = f => f.url || (url(f) + (url(f).includes('?') ? '&' : '?') + 'download=' + encodeURIComponent(f.nombre));
     function nombreCurso(ctxNombre) {
         return typeof ctxDisplay === 'function' ? ctxDisplay(ctxNombre) : (ctxNombre || '');
     }
@@ -105,6 +107,7 @@ const ArchivosCurso = (() => {
                        storage_path: path, tamano: archivo.size ?? null, origen, descripcion, ...extras(resto) };
         const { data, error } = await sb.from('curso_archivos').insert(fila).select().single();
         if (error) { await sb.storage.from(BUCKET).remove([path]); throw error; }
+        await preparar([data]);
         return { ...data, url: url(data) };
     }
     async function guardarEnlace(sb, { contextoId, nombre, url: enlace, origen = 'enlace', ...resto }) {
@@ -120,6 +123,7 @@ const ArchivosCurso = (() => {
         if (r.error && /repertorio_canciones|relationship/i.test(r.error.message || ''))   // sin medios.sql: sin la canción
             r = await sb.from('curso_archivos').select('*').eq('contexto_id', contextoId).eq('anio', anio).order('created_at', { ascending: false });
         if (r.error) throw r.error;
+        await preparar(r.data);
         return r.data || [];
     }
     async function borrar(sb, fila) {
@@ -375,5 +379,5 @@ const ArchivosCurso = (() => {
         catch (e) { estado(errTxt(e), true); }
     }
 
-    return { abrir, cerrar, guardar, guardarEnlace, listar, borrar, url, urlDescarga, tipoDe, esEnlace, prepararImagen, partesDeCancion, BUCKET, MAX_BYTES };
+    return { abrir, cerrar, guardar, guardarEnlace, listar, borrar, url, urlDescarga, preparar, tipoDe, esEnlace, prepararImagen, partesDeCancion, BUCKET, MAX_BYTES };
 })();

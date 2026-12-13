@@ -7,11 +7,11 @@
 //
 //   FotosClase.para(sb, clases)  clases = [{ sesionId, cid, fecha }] → Map sesionId → [fotos]
 //   FotosClase.html(fotos)       → HTML de la tira de miniaturas ('' si no hay)
-// Requiere ../supabase/config.js (SUPABASE_URL).
+// Requiere ../supabase/config.js y comun/privados.js.
 // ═══════════════════════════════════════════════════════════════════════
 const FotosClase = (() => {
     const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const url = f => f.url || `${SUPABASE_URL}/storage/v1/object/public/curso-archivos/${f.storage_path.split('/').map(encodeURIComponent).join('/')}`;
+    const url = f => f.url || Privados.url('curso-archivos', f.storage_path);   // privadas (deuda NT)
     let porId = {};
 
     async function para(sb, clases) {
@@ -29,6 +29,7 @@ const FotosClase = (() => {
                     : Promise.resolve({ data: [] }),
             ]);
             const todas = [...(a.data || []), ...(b.data || [])];
+            await Privados.preparar('curso-archivos', todas.filter(f => !f.url).map(f => f.storage_path));
             todas.forEach(f => { porId[f.id] = f; });
             cs.forEach(c => {
                 const fs = todas.filter(f => f.sesion_id === c.sesionId || (!f.sesion_id && f.contexto_id === c.cid && f.fecha === c.fecha));
