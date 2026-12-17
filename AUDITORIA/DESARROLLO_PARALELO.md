@@ -12623,3 +12623,16 @@ a HV/HW.*
 ### NX. Cifrado latino en la pantalla del profe — PENDIENTE (anotada 2026-12-17)
 - **Idea del PO:** un botón en su Entrenador, con la 🎶 Armonía abierta, para cambiar entre clave americana y cifrado latino. Sin apuro.
 - **Pista:** la hoja ya sabe dibujarse en latino (`ARMONIA/?ver=1&latino=1`); falta el botón y recordar lo elegido. La Pizarra sigue siempre en latino.
+
+### NY. Botón 🙋 para pedir canción, en el Plan y en la Biblioteca — EN CURSO (2026-12-17)
+- **Necesidad:** en clase, anotar una canción pedida exigía abrir la sesión del curso en el Entrenador o escribir /rep.
+- **Aprobado por el PO (opción A en las dos, vista dibujada antes):** Plan → 🙋 en la barra de arriba, junto a ✍🏼 y 📔, con el curso de la clase ya puesto;
+  Biblioteca → 🙋 Pedir al lado de ＋ Canción, parte "🌐 Sin curso" o en el curso filtrado y se puede cambiar.
+- **Ventana:** canción, artista, quién la pidió y enlace; basta la canción o el artista. Una sola pieza, `PedidosCancion.abrir` (`comun/pedidos-cancion.js`).
+- **Dónde queda:** en los pedidos de la sesión del curso; si el curso no tiene sesión, en la lista sin curso con el nombre del curso. La lista sin curso guarda
+  ahora también quién la pidió y el enlace, en líneas aparte del mismo texto (sin cambios en Supabase; lo anotado antes se lee igual).
+- **Lugares:** la misma pieza la usan los grupos del Plan y la página de reemplazo (su ventana queda igual), /rep (⌨ Anotar) y el Libro (lista sin curso).
+- **Barra de la Biblioteca:** ya se pasaba de ancho en pantallas de 1366; hasta 1500 de ancho, 🙋 va sin texto y las listas Género y Orden son más angostas: cabe entera.
+- **Probado (2026-12-17, en el computador, con una base simulada, sin escribir en la real):** pedir con curso, sin curso, con curso sin sesión y solo con artista;
+  avisos por falta de datos y por enlace malo; la página de pedidos y Cargar (trae también el enlace); lo anotado antes se lee igual; la ventana de los grupos igual;
+  las dos barras a 1366 de ancho. **Sin probar:** un pedido real con la cuenta abierta, el botón dentro del Workspace, ni ⌨ Anotar sobre la ventana.

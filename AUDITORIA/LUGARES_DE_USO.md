@@ -22,6 +22,16 @@
 | Metalófono dentro del Entrenador | `#metal-overlay` (iframe del Metalófono) | ver Metalófono |
 | Estudiantes: canción compartida | `CANTAR/index.html` (enlace corto `l/?a=&n=`, deuda EQ) | **otro archivo, copia del estilo** del Entrenador del celular (clases `ent-*`): un cambio de estilo de la letra o del reproductor se repite allá |
 
+## 🙋 Pedir canción (`comun/pedidos-cancion.js`)
+
+| Lugar | Cómo se abre | Particularidad |
+|---|---|---|
+| Plan, barra de arriba | 🙋 (`PedidosCancion.abrir`, deuda NY) | el curso de la clase, fijo |
+| Biblioteca, junto a ＋ Canción | 🙋 Pedir (`PedidosCancion.abrir`) | se elige el curso; parte en el filtrado o sin curso |
+| Grupos de trabajo del Plan y página de reemplazo | 🙋 del grupo (`PedidosCancion.ventana`) | solo canción y artista; al cargarla se suma al grupo |
+| ⌨ Anotar (/rep) y grupos del Libro | `PedidosCancion.crear` | lista sin curso |
+| Sesión del Entrenador | 🙋 Pedir canción | **otra ventana**, propia de `REPERTORIO/` (sigue el tema del Entrenador) |
+
 ## Lector de tablaturas (`tabs/index.html`, archivo único)
 
 | Lugar | Cómo se abre |
