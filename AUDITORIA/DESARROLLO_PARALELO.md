@@ -12607,7 +12607,7 @@ a HV/HW.*
   letra, instrumental, estilo y material; al guardar una letra el botón pasa a "Ver letra" y vuelven los recursos. Respaldo: sin internet y con clave mala
   se reconoce cada caso. **Sin probar:** el menú dentro del Workspace con la cuenta abierta, y el aviso en un día real sin internet.
 
-### NW. La 🎶 Armonía en el Entrenador, como Partitura — HECHA (2026-12-17, 65f803e), sin publicar
+### NW. La 🎶 Armonía en el Entrenador, como Partitura — HECHA (2026-12-17, 65f803e)
 - **Necesidad (PO, 2026-12-17):** al elegir una Armonía en el Entrenador, verla como la vista Partitura del Editor de arreglos (la canción de corrido, con el
   nombre de cada sección donde empieza). Antes mostraba su contenido en bruto y NV la había escondido.
 - **Cómo:** la misma hoja `ARMONIA/` con `?ver=1` (solo mirar: sin barra, sin escribir, sin guardar ni borradores) dentro del Entrenador, así no hay otro dibujo
@@ -12618,3 +12618,8 @@ a HV/HW.*
 - **Probado (2026-12-17, en el computador, sin guardar en la base):** las 6 canciones con Armonía, claro y oscuro, volver a la letra, una copia de la Pizarra
   simulada (latino y desplazamiento), tamaño de celular, y la hoja de edición sin cambios. **Sin probar:** la Pizarra real con clase en curso, el puntero ni un
   cambio llegado desde otro equipo. En el celular no se puede elegir (📑 Recursos no está en esa versión): se ve solo si la canción no tiene letra.
+- **Validado por el PO (2026-12-17):** solo mirar, latino en la Pizarra y americana en su pantalla, secciones sin acordes en blanco, y el celular como está.
+
+### NX. Cifrado latino en la pantalla del profe — PENDIENTE (anotada 2026-12-17)
+- **Idea del PO:** un botón en su Entrenador, con la 🎶 Armonía abierta, para cambiar entre clave americana y cifrado latino. Sin apuro.
+- **Pista:** la hoja ya sabe dibujarse en latino (`ARMONIA/?ver=1&latino=1`); falta el botón y recordar lo elegido. La Pizarra sigue siempre en latino.
