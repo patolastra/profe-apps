@@ -12636,3 +12636,18 @@ a HV/HW.*
 - **Probado (2026-12-17, en el computador, con una base simulada, sin escribir en la real):** pedir con curso, sin curso, con curso sin sesión y solo con artista;
   avisos por falta de datos y por enlace malo; la página de pedidos y Cargar (trae también el enlace); lo anotado antes se lee igual; la ventana de los grupos igual;
   las dos barras a 1366 de ancho. **Sin probar:** un pedido real con la cuenta abierta, el botón dentro del Workspace, ni ⌨ Anotar sobre la ventana.
+
+### NZ. 🌱 Evaluación docente: pestaña propia — EN CURSO (2026-12-17)
+- **Necesidad (PO):** un lugar para ir escribiendo lo que ve y reflexiona para su Portafolio, y otro para estudiar la prueba con tiempo. Base:
+  `AUDITORIA/EVALUACION_DOCENTE_INVESTIGACION.md`.
+- **Aprobado por el PO (opción A, vista dibujada antes):** pestaña propia del Workspace (menú +, junto a Planificaciones), en tres partes:
+  1. **Reflexiones:** se escribe sin ordenar y, si quiere, se marca a qué parte del Portafolio sirve; después se ve reunido por parte.
+  2. **Temas y Problemas** de la prueba (temario oficial, con fuentes; situación → qué haría yo → qué dicen las fuentes → cuándo me ha pasado). PENDIENTE.
+  3. **Pruebas anteriores.** PENDIENTE.
+- **Regla:** las reflexiones van sin IA; el Portafolio exige que sean solo del docente.
+- **Cómo (paso 1):** `EVALUACION-DOCENTE/` con el editor por bloques y ❝ Citar. Tabla nueva `evaluacion_docente` (`supabase/evaluacion_docente.sql`, la pega el PO),
+  solo con su cuenta. Lo escrito queda primero en el equipo y sale de ahí al guardarse en la base.
+- **Relación con 📚 Estudios:** siguen aparte; Estudios son ensayos largos y esto son anotaciones por fecha y por parte.
+- **Paso 1 construido y probado con datos inventados, publicado (2026-12-17):** escribir, guardar, fecha, partes, filtro, borrar, cierre de la pestaña, sin señal
+  (queda en el equipo y sube al volver) y la misma reflexión cambiada en dos equipos (quedan las dos). ❝ Citar solo se comprobó que abre.
+  SQL pegado por el PO el 2026-12-17. Falta probarla con su cuenta.
