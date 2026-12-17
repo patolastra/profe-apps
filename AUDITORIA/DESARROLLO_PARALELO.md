@@ -12624,7 +12624,7 @@ a HV/HW.*
 - **Idea del PO:** un botón en su Entrenador, con la 🎶 Armonía abierta, para cambiar entre clave americana y cifrado latino. Sin apuro.
 - **Pista:** la hoja ya sabe dibujarse en latino (`ARMONIA/?ver=1&latino=1`); falta el botón y recordar lo elegido. La Pizarra sigue siempre en latino.
 
-### NY. Botón 🙋 para pedir canción, en el Plan y en la Biblioteca — EN CURSO (2026-12-17)
+### NY. Botón 🙋 para pedir canción, en el Plan y en la Biblioteca — HECHA (2026-12-17, 13e1bfa)
 - **Necesidad:** en clase, anotar una canción pedida exigía abrir la sesión del curso en el Entrenador o escribir /rep.
 - **Aprobado por el PO (opción A en las dos, vista dibujada antes):** Plan → 🙋 en la barra de arriba, junto a ✍🏼 y 📔, con el curso de la clase ya puesto;
   Biblioteca → 🙋 Pedir al lado de ＋ Canción, parte "🌐 Sin curso" o en el curso filtrado y se puede cambiar.
