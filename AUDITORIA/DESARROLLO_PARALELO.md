@@ -12592,7 +12592,7 @@ a HV/HW.*
 - **Pedido del PO:** en el futuro, los estudiantes del taller se escogen desde los cursos del Libro (los reales), no de una lista aparte. Cuando eso exista,
   la entrada del Lector pide una clave del taller la primera vez en cada celular.
 
-### NV. Orden del menú +, "Agregar letra" y aviso del respaldo — EN CURSO (2026-12-17)
+### NV. Orden del menú +, "Agregar letra" y aviso del respaldo — HECHA (2026-12-17, 3027906), sin publicar
 - **Necesidad (PO, ✨ Mejoras dfdeca87, 3e93699a, b7805777, 4004fb72 y a7ecd454; buzón de NODO-ZERO n° 6):** aprobado el 2026-12-17.
 - **Menú + del Workspace:** primero Editor de arreglos (nombre nuevo del "Editor musical", en todo lo visible) y Afinador; una línea; los instrumentos
   (Piano, Tablaturas, Metalófono, Ritmos) y el Entrenador; otra línea; Planificaciones y Configuración al final.
