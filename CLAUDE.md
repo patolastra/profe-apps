@@ -12,12 +12,12 @@
 
 ---
 
-## Ficha de la app (al día: 2026-12-13)
+## Ficha de la app (al día: 2026-12-17)
 
 - **Carpeta:** `C:\Users\Pato\Desktop\PROFE\APPS BY ME` · **Datos:** Supabase, proyecto propio, no se mueve · **Publicación:** GitHub Pages, sola al subir · **Anotador:** sí, es el modelo de las demás apps.
-- **Estado:** 🟢 en uso. Desde el 2026-12-13 los datos se abren solo con la cuenta del profe (deudas NR y NT) y hay respaldo diario (NP).
-- **Por comprobar con el uso:** entrar con la cuenta en el computador de la escuela · un link de reemplazo en su día real · el traspaso de pendientes del jueves.
-- **Sigue:** Editor de arreglos con "un x100to" · lo anotado para esta app en `BUZON.md` de NODO-ZERO (un solo editor de letras, datos con más de un dueño, anotador en todas partes, tablas) · retirar los comandos propios de `.claude/commands` (`contexto`, `relevo`, `cierre`, `res`): se usan los comunes.
+- **Estado:** 🟢 en uso. Desde el 2026-12-13 los datos se abren solo con la cuenta del profe (deudas NR y NT) y hay respaldo diario (NP). La cuenta ya entra en todos los equipos de Pato. Publicado el 2026-12-17: orden del menú + y "Agregar letra" (NV), la 🎶 Armonía en el Entrenador (NW) y 🙋 pedir canción en el Plan y la Biblioteca (NY).
+- **Por comprobar con el uso:** un pedido real con 🙋 · el traspaso de pendientes del jueves 17/12 a las 18:00 · un link de reemplazo en su día real · la Armonía en la Pizarra (sin apuro).
+- **Sigue:** el arreglo de "un x100to" (pendiente: melodía y Armonía de la Coda listas, piano en Do empezado) · Cifrado latino en la pantalla del profe (NX, sin apuro) · lo anotado para esta app en `BUZON.md` de NODO-ZERO (un solo editor de letras, datos con más de un dueño, anotador en todas partes, tablas) · retirar los comandos propios de `.claude/commands` (`contexto`, `relevo`, `cierre`, `res`): se usan los comunes.
 - **Al cerrar una sesión:** poner al día las fichas de `AUDITORIA/DESARROLLO_PARALELO.md`; no guardar en GitHub `.claude/launch.json` ni `MATERIAL CLASE/`. Antes de cada subida, `git pull --rebase` (GitHub agrega páginas solo). El historial se rehízo el 2026-12-13: no subir desde una copia anterior.
 
 ---
