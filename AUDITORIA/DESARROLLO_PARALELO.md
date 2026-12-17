@@ -12592,7 +12592,7 @@ a HV/HW.*
 - **Pedido del PO:** en el futuro, los estudiantes del taller se escogen desde los cursos del Libro (los reales), no de una lista aparte. Cuando eso exista,
   la entrada del Lector pide una clave del taller la primera vez en cada celular.
 
-### NV. Orden del menú +, "Agregar letra" y aviso del respaldo — HECHA (2026-12-17, 3027906), sin publicar
+### NV. Orden del menú +, "Agregar letra" y aviso del respaldo — HECHA (2026-12-17, 3027906)
 - **Necesidad (PO, ✨ Mejoras dfdeca87, 3e93699a, b7805777, 4004fb72 y a7ecd454; buzón de NODO-ZERO n° 6):** aprobado el 2026-12-17.
 - **Menú + del Workspace:** primero Editor de arreglos (nombre nuevo del "Editor musical", en todo lo visible) y Afinador; una línea; los instrumentos
   (Piano, Tablaturas, Metalófono, Ritmos) y el Entrenador; otra línea; Planificaciones y Configuración al final.
@@ -12606,3 +12606,15 @@ a HV/HW.*
 - **Probado (2026-12-17, en el computador, sin guardar en la base):** orden y líneas del menú; el botón en canciones sin letra (con y sin otros recursos), con
   letra, instrumental, estilo y material; al guardar una letra el botón pasa a "Ver letra" y vuelven los recursos. Respaldo: sin internet y con clave mala
   se reconoce cada caso. **Sin probar:** el menú dentro del Workspace con la cuenta abierta, y el aviso en un día real sin internet.
+
+### NW. La 🎶 Armonía en el Entrenador, como Partitura — EN CURSO (2026-12-17)
+- **Necesidad (PO, 2026-12-17):** al elegir una Armonía en el Entrenador, verla como la vista Partitura del Editor de arreglos (la canción de corrido, con el
+  nombre de cada sección donde empieza). Antes mostraba su contenido en bruto y NV la había escondido.
+- **Cómo:** la misma hoja `ARMONIA/` con `?ver=1` (solo mirar: sin barra, sin escribir, sin guardar ni borradores) dentro del Entrenador, así no hay otro dibujo
+  que mantener. Vuelve a 📑 Recursos. Sigue el tema claro / oscuro y se pone al día sola si cambia la Armonía o la Ficha.
+- **Pizarra:** la copia la muestra en cifrado latino (regla MS: lo que ven los estudiantes), más grande, y sigue el desplazamiento y el 🔴 puntero del profe.
+- **Celular:** dos compases por renglón.
+- **Qué muestra:** como el PDF, cada sección hasta su largo en la canción; las secciones sin acordes van en blanco y, si ninguna tiene, solo las partes sueltas.
+- **Probado (2026-12-17, en el computador, sin guardar en la base):** las 6 canciones con Armonía, claro y oscuro, volver a la letra, una copia de la Pizarra
+  simulada (latino y desplazamiento), tamaño de celular, y la hoja de edición sin cambios. **Sin probar:** la Pizarra real con clase en curso, el puntero ni un
+  cambio llegado desde otro equipo. En el celular no se puede elegir (📑 Recursos no está en esa versión): se ve solo si la canción no tiene letra.

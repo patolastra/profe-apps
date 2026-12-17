@@ -1813,6 +1813,9 @@
         }
         .ent-res-item:hover { background: #273549; }
         /* Tablatura en el Entrenador: cuadro que lleva al Lector (deuda CF) */
+        /* 🎶 Armonía (NW): no recibe el mouse; se desplaza la zona y los atajos siguen siendo del Entrenador */
+        .ent-armonia { width: 100%; height: 60px; flex: 0 0 auto; border: 0; pointer-events: none; background: transparent; }
+        body.movil .ent-armonia { width: calc(100% + 48px); }
         .ent-tab-card { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; max-width: 560px; padding: 24px; }
         .ent-tab-ico { font-size: 3rem; }
         .ent-tab-nombre { font-size: 1.15rem; color: #cbd5e1; }
@@ -8377,7 +8380,7 @@ function entEsconderSesion() {
 // el sistema genérico de assets: solo cambia la presentación en el header.
 function entRenderChips(preselId, agregarLetra = false) {
     const assets = (entrenadorSong?.assets || [])
-        .filter(a => a.tipo !== 'audio' && a.tipo !== 'melodia' && a.tipo !== 'cajon' && a.tipo !== 'arreglo' && a.tipo !== 'tempo' && a.tipo !== 'armonia')   // Melodía (DK), Cajón (EF), Arreglo (ES) y Mapa de tempo (EU): el Entrenador aún no los abre
+        .filter(a => a.tipo !== 'audio' && a.tipo !== 'melodia' && a.tipo !== 'cajon' && a.tipo !== 'arreglo' && a.tipo !== 'tempo')   // Melodía (DK), Cajón (EF), Arreglo (ES) y Mapa de tempo (EU): el Entrenador aún no los abre
         .sort(ordenAssets);
     const wrap = document.getElementById('ent-asset-chips');
     const pedirLetra = agregarLetra && !assets.some(a => a.tipo === 'letra');   // los demás recursos vuelven al guardarla
@@ -8689,7 +8692,7 @@ function entLimpiarLetra() {
 }
 
 function entResEtiqueta(a) {
-    const ico = { letra:'🎵', cifrado:'🎸', tab:'📄', metalofono:Iconos.metal, flauta:'🪈', ritmo:'🥁' }[a.tipo] || '📄';
+    const ico = { letra:'🎵', cifrado:'🎸', tab:'📄', metalofono:Iconos.metal, flauta:'🪈', ritmo:'🥁', armonia:'🎶' }[a.tipo] || '📄';
     return `${ico} ${nombreAsset(a)}`;
 }
 
@@ -8769,6 +8772,9 @@ function entCargarAsset(asset, userInitiated = false) {
         syncBtn.classList.remove('on');
         syncBtn.textContent = 'Sync';
         entRenderZona();
+    } else if (asset.tipo === 'armonia') {
+        ocultarRow.style.display = ''; ocultarRow.classList.add('ent-tools-disabled');
+        entRenderArmonia(asset);
     } else if (asset.tipo === 'ritmo') {
         ocultarRow.style.display = ''; ocultarRow.classList.add('ent-tools-disabled');
         entRenderRitmo(asset);
@@ -8792,6 +8798,20 @@ function entCargarAsset(asset, userInitiated = false) {
         ocultarRow.style.display = ''; ocultarRow.classList.add('ent-tools-disabled');
     }
 }
+
+// 🎶 Armonía en el Entrenador (deuda NW): la vista Partitura de su hoja, solo para mirar (ARMONIA/?ver=1). En la copia de
+// la Pizarra va en cifrado latino, como todo lo que ven los estudiantes (MS).
+function entRenderArmonia(asset) {
+    const zona = document.getElementById('ent-zona');
+    zona.innerHTML = `<iframe class="ent-armonia" title="Armonía" scrolling="no" tabindex="-1"
+        src="../ARMONIA/index.html?ver=1&asset=${encodeURIComponent(asset.id)}${entrenadorModoClaro ? '&claro=1' : ''}${ESPEJO ? '&latino=1' : ''}"></iframe>`;
+    zona.scrollTop = 0;
+}
+const entArmonia = () => document.querySelector('#ent-zona > .ent-armonia');
+window.addEventListener('message', e => {
+    const f = entArmonia();
+    if (f && e.source === f.contentWindow && e.data?.tipo === 'armonia-alto') f.style.height = e.data.alto + 'px';
+});
 
 // Tablatura en el Entrenador (deuda CF): cuadro con su nombre y botones al Lector (completa y por parte).
 function entRenderTab(asset) {
@@ -10007,6 +10027,7 @@ function entAplicarTema() {
     // El toggle funciona siempre, sea cual sea la forma de abrir el Entrenador.
     const claro = entrenadorModoClaro;
     document.getElementById('entrenador-overlay').classList.toggle('ent-light', claro);
+    entArmonia()?.contentWindow?.postMessage({ tipo: 'armonia-tema', claro }, '*');
     const btn = document.getElementById('ent-btn-tema');
     if (btn) {
         btn.textContent = claro ? '🌙' : '☀️';
@@ -11997,6 +12018,8 @@ function espejoCancLayout() {
 // que no se copia la posición en píxeles sino un ancla: el verso más cercano al centro de la vista
 // del profe y a qué altura relativa está. La copia ubica ese mismo verso a la misma altura.
 function espejoAnclaScroll() {
+    const zA = entArmonia() && !document.hidden ? document.getElementById('ent-zona') : null;      // Armonía (NW): qué parte de la hoja va al centro
+    if (zA) return zA.clientHeight ? { hoja: (zA.scrollTop + zA.clientHeight / 2) / zA.scrollHeight } : null;
     if (entViewMode !== 'scroll' || document.hidden) return null;   // oculto: su vista no dice nada (deuda CR)
     const z = document.getElementById('ent-zona');
     if (!z || !z.clientHeight) return null;
@@ -12012,6 +12035,13 @@ function espejoAnclaScroll() {
 // le avisa su posición, así ambas quedan en el mismo lugar.
 let espejoLocalHasta = 0;
 function espejoAplicarScroll(sc) {
+    if (sc?.hoja !== undefined) {
+        const z = document.getElementById('ent-zona');
+        if (!entArmonia() || (ESPEJO && Date.now() < espejoLocalHasta)) return;
+        const y = Math.max(0, Math.min(z.scrollHeight - z.clientHeight, sc.hoja * z.scrollHeight - z.clientHeight / 2));
+        if (Math.abs(z.scrollTop - y) > 2) z.scrollTop = y;
+        return;
+    }
     if (!sc || entViewMode !== 'scroll') return;
     if (ESPEJO && Date.now() < espejoLocalHasta) return;
     const z = document.getElementById('ent-zona');
@@ -12336,6 +12366,10 @@ if (ESPEJO) {
         return d ? Puntero.enElemento(d.querySelector(`#case .key[data-midi="${window.CSS.escape(String(m.midi))}"]`), m, fr) : null;
     });
     Puntero.receptor(m => {
+        if (m.donde === 'armonia') {
+            const r = entArmonia()?.getBoundingClientRect();
+            return r && r.width ? { x: r.left + m.rx * r.width, y: r.top + m.ry * r.height } : null;
+        }
         if (m.donde !== 'letra') return null;
         const el = document.querySelector(`#ent-zona .ent-lyric-line[data-orig="${m.orig}"]`);
         const c = el && m.car != null ? punteroRectLetra(el, m.car) : null;
@@ -12398,6 +12432,8 @@ if (ESPEJO) {
     Puntero.emisor(document.getElementById('ent-zona'), ev => {
         if (!espejoOn) return null;
         const zona = document.getElementById('ent-zona');
+        const rA = entArmonia()?.getBoundingClientRect();
+        if (rA) return rA.height ? { donde: 'armonia', rx: (ev.clientX - rA.left) / rA.width, ry: (ev.clientY - rA.top) / rA.height } : null;
         let el = ev.target.closest?.('.ent-lyric-line[data-orig]');
         if (!el) {   // entre versos: el más cercano en altura
             let bd = Infinity;

@@ -22,6 +22,8 @@
   sección queda abajo, "Sin sección", hasta ligarla a una. ▶ de una sección la toca con la grabación en su lugar exacto
   (mapa de tempo), un compás antes para entrar, en el tono de la Armonía (comun/grabacion-tono.js).
   Seleccionar, copiar, pegar y deshacer (NN): más abajo. Vistas Secciones / Partitura y PDF (americana o latino).
+  Solo mirar (deuda NW): ?asset=<id>&ver=1[&latino=1][&claro=1] = la vista Partitura sin barra ni edición, para el Entrenador (en un
+  iframe que no recibe el mouse). Avisa su alto con { tipo: 'armonia-alto', alto } y obedece { tipo: 'armonia-tema', claro }.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js?v=nt"></script>
@@ -129,6 +131,17 @@
     #menu hr { border: 0; border-top: 1px solid var(--borde); margin: 4px 0; }
     #toast { position: fixed; left: 50%; bottom: 30px; transform: translateX(-50%); background: #0b1222; border: 1px solid #475569; padding: 10px 16px; border-radius: 10px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 40; max-width: 80vw; }
     #toast.on { opacity: 1; }
+    /* Solo mirar (NW): la página mide lo que la hoja y se desplaza quien la contiene */
+    html.ver, html.ver body { height: auto; overflow: hidden; background: transparent; }
+    html.ver.claro { --texto: #0f172a; --tenue: #64748b; --linea: #64748b; }
+    html.ver #barra, html.ver .pie, html.ver #usada { display: none; }
+    html.ver #hoja { padding: 0 4px 24px; overflow: hidden; }
+    html.ver .et span { background: #0e7490; color: #fff; font-size: 12px; font-weight: 600; padding: 0 8px; line-height: 22px; white-space: nowrap; }
+    html.ver .cm { padding-right: 6px; }
+    html.ver .cm .tira { right: 8px; }
+    html.ver .cm .ac { flex: 1 1 0; min-width: 0; font-size: 22px; font-weight: 600; padding: 4px 2px 14px 4px; white-space: nowrap; overflow: hidden; }
+    html.ver .renglon.dos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    html.ver .renglon.part.suelta { margin-top: 48px; }
     #sin { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 30px; color: var(--tenue); background: var(--bg); z-index: 50; }
 </style>
 </head>
@@ -174,6 +187,8 @@ const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 let assetId = PARAMS.get('asset') || null;
 const VARIANTE = assetId ? null : PARAMS.get('variante');
 let cancionId = PARAMS.get('cancion') || null, cancionNombre = '';
+const VER = !!assetId && PARAMS.get('ver') === '1', LATINO = VER && PARAMS.get('latino') === '1';   // solo mirar (NW)
+if (VER) { document.documentElement.classList.add('ver'); document.documentElement.classList.toggle('claro', PARAMS.get('claro') === '1'); }
 let ficha = null, mapa = null;          // la Ficha de la canción (tono, cifra, tempo, secciones)
 let audioUrl = null;                    // la grabación de la canción (💿 Melodía, o el Karaoke): ▶ de una sección la toca (LP)
 let SEC = [];                           // las secciones de la Ficha, en orden: { base, vez, etiqueta, compas, largo, fid } (NN)
@@ -386,7 +401,35 @@ function htmlLigar(p) {
     return libres.length ? `<select class="p-liga" data-ligar title="Esta parte pasa a ser esa sección de la canción"><option value="">Ligar a una sección…</option>${libres.map(q =>
         `<option value="${esc(q.id)}">${esc(q.nombre)}</option>`).join('')}</select>` : '';
 }
+// Solo mirar (NW): la misma Partitura, con los acordes como texto
+function pintarVer() {
+    const ancho = innerWidth, por = ancho < 560 ? 2 : 4, hoja = $('hoja-in');
+    hoja.style.zoom = Math.min(2.2, Math.max(1, ancho / 1060));      // en el proyector, más grande
+    const compas = ({ p, ci }, ult) => {
+        const c = p.compases[ci], x = secDe(p), r = c.ritmo || p.ritmo;
+        return `<div class="cm${ult ? ' ultimo' : ''}">${ci === 0 ? `<span class="et"><span>${esc(p.nombre)}</span></span>` : ''}${c.map(t =>
+            `<span class="ac">${esc(leerAcorde(t) ? acordePara(t, LATINO) : t.trim())}</span>`).join('')}
+            <span class="num">${x ? x.compas + ci : ci + 1}</span>${r ? `<div class="tira">${RitmoAcordes.tira(r, cifra(), ci)}</div>` : ''}</div>`;
+    };
+    const renglones = (B, suelta) => {
+        let h = '';
+        for (let i = 0; i < B.length; i += por) {
+            const f = B.slice(i, i + por);
+            h += `<div class="renglon part${por === 2 ? ' dos' : ''}${suelta && !i ? ' suelta' : ''}">${f.map((b, j) => compas(b, i + j === B.length - 1)).join('')}${'<div class="cm vacio"></div>'.repeat(por - f.length)}</div>`;
+        }
+        return h;
+    };
+    // Como el PDF: lo que pasa del largo de la sección no suena, y las secciones van todas solo si alguna tiene acordes
+    const bloques = L => L.flatMap(p => p.compases.slice(0, secDe(p)?.largo ?? p.compases.length).map((_, ci) => ({ p, ci })));
+    const deCancion = H.partes.filter(p => !SEC.length || secDe(p)), sueltas = H.partes.filter(p => !deCancion.includes(p) && !vacia(p));
+    const enCancion = deCancion.some(p => !vacia(p)) ? deCancion : [];
+    $('partes').innerHTML = renglones(bloques(enCancion)) + sueltas.map(p => renglones(bloques([p]), true)).join('');
+    document.querySelectorAll('#partes .ac').forEach(el => { for (let fs = 22; fs > 9 && el.scrollWidth > el.clientWidth; fs -= 1) el.style.fontSize = fs + 'px'; });
+    pintarVer.ancho = ancho;
+    window.parent.postMessage({ tipo: 'armonia-alto', alto: Math.ceil($('hoja').getBoundingClientRect().height) }, '*');
+}
 function pintar() {
+    if (VER) { pintarVer(); return; }
     const hayG = SEC.length;
     const sueltas = p => hayG && !secDe(p), L = H.partes.map((p, pi) => ({ p, pi })), enPart = vista === 'partitura' ? L.filter(x => !sueltas(x.p)) : [];
     const B = enPart.flatMap(({ p }) => p.compases.map((_, ci) => ({ p, ci })));
@@ -1118,6 +1161,7 @@ UnSonido.alDetener(detener, () => !!tocando);
 // ══ Guardar ═════════════════════════════════════════════════════════════════════════════
 let guardando = false;
 async function guardar() {
+    if (VER) return true;
     if (guardando || !hayCambios()) return true;
     if (!sb) { toast('Sin conexión con la base de datos'); return false; }
     guardando = true; cambio();
@@ -1219,7 +1263,7 @@ async function iniciar() {
         ordenarPorSecciones();
         if (limpio && assetId) contenidoBase = contenidoActual();
     }
-    try {        // lo que no alcanzó a guardarse en este equipo
+    if (!VER) try {        // lo que no alcanzó a guardarse en este equipo
         const b = JSON.parse(localStorage.getItem(claveBorrador()) || 'null');
         if (b && b.contenido && (b.base === contenidoBase || confirm('Hay cambios de esta Armonía que no alcanzaste a guardar. ¿Recuperarlos?'))) {
             cargarContenido(b.contenido); ordenarPorSecciones(); $('etiqueta').value = b.etiqueta || ''; toast('Se recuperó lo que no alcanzaste a guardar');
@@ -1228,12 +1272,23 @@ async function iniciar() {
     $('cancion').textContent = '🎶 ' + (cancionNombre || 'Armonía'); $('cancion').title = cancionNombre;
     document.title = `${cancionNombre || 'Canción'} · Armonía`;
     pintar();
+    if (VER) return;
     pintarUsada();
     if (!H.partes.some(p => p.compases.flat().some(t => t.trim()))) setTimeout(() => enfocar(0, 0, 0), 50);
     // La grabación se deja descargando, para que el primer ▶ de una sección parta pronto
     if (audioUrl && mapa && !mapa.vacio && SEC.length) setTimeout(() => { try { grabacion().precargar(audioUrl); } catch (_) {} }, 1200);
 }
 iniciar();
+if (VER) {      // NW: tema, ancho y lo guardado en otra pestaña o equipo, al día solo
+    window.addEventListener('message', e => { if (e.source === window.parent && e.data?.tipo === 'armonia-tema') document.documentElement.classList.toggle('claro', !!e.data.claro); });
+    window.addEventListener('resize', () => { if (innerWidth !== pintarVer.ancho) pintarVer(); });
+    AlDia.conectar(sb);
+    AlDia.escuchar(async m => {
+        if (m.tipo !== 'armonia' || m.id !== assetId) return;
+        const txt = m.fila?.contenido || (await sb.from('repertorio_assets').select('contenido').eq('id', assetId).single()).data?.contenido;
+        if (txt) { cargarContenido(txt); ordenarPorSecciones(); pintar(); }
+    });
+}
 // La Ficha cambió en otra pestaña: compás, tempo y secciones al día
 try { new BroadcastChannel('profe-tempo').onmessage = async e => {
     if (e.data?.tipo !== 'tempo-guardado' || e.data.cancion !== cancionId) return;
