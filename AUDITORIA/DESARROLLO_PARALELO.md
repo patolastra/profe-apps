@@ -12591,3 +12591,18 @@ a HV/HW.*
 ### NU. Taller de Cuerdas en el Lector: estudiantes reales y clave — PENDIENTE (anotada 2026-12-13)
 - **Pedido del PO:** en el futuro, los estudiantes del taller se escogen desde los cursos del Libro (los reales), no de una lista aparte. Cuando eso exista,
   la entrada del Lector pide una clave del taller la primera vez en cada celular.
+
+### NV. Orden del menú +, "Agregar letra" y aviso del respaldo — EN CURSO (2026-12-17)
+- **Necesidad (PO, ✨ Mejoras dfdeca87, 3e93699a, b7805777, 4004fb72 y a7ecd454; buzón de NODO-ZERO n° 6):** aprobado el 2026-12-17.
+- **Menú + del Workspace:** primero Editor de arreglos (nombre nuevo del "Editor musical", en todo lo visible) y Afinador; una línea; los instrumentos
+  (Piano, Tablaturas, Metalófono, Ritmos) y el Entrenador; otra línea; Planificaciones y Configuración al final.
+- **Ficha de la canción (Biblioteca):** sin letra, el botón principal dice "＋ Agregar letra" y abre el Entrenador en la pantalla de buscar o pegar la letra,
+  aunque la canción tenga otros recursos. Las instrumentales y los estilos, "▶ Abrir". La 🎶 Armonía ya no aparece entre los recursos del Entrenador
+  (mostraba su contenido en bruto).
+- **Respaldo:** sin internet, la copia avisaba "no se completó" porque PostgreSQL contestaba en español; ahora contesta en inglés, se reconoce como
+  falta de internet y se reintenta más tarde sin avisar (sí avisa si pasan 3 días sin copia).
+- **Lugares:** el nombre nuevo, en el menú +, la ventana del editor, los títulos de pestaña que abren Biblioteca, Plan y Piano, y ⌨ Anotar. El botón de la letra,
+  solo en la ficha de la canción; `abrirEntrenador` se comporta igual para los demás.
+- **Probado (2026-12-17, en el computador, sin guardar en la base):** orden y líneas del menú; el botón en canciones sin letra (con y sin otros recursos), con
+  letra, instrumental, estilo y material; al guardar una letra el botón pasa a "Ver letra" y vuelven los recursos. Respaldo: sin internet y con clave mala
+  se reconoce cada caso. **Sin probar:** el menú dentro del Workspace con la cuenta abierta, y el aviso en un día real sin internet.

@@ -303,7 +303,7 @@
     const APP_DIR = { PORTAL: 'Dashboard', REPERTORIO: 'Biblioteca', CURSOS: 'Cursos', LIBROS: 'Libros', LIBRO: 'Libro',
         PIZARRA: 'Pizarra', TABS: 'Lector', 'METALÓFONO APP': 'Metalófono', 'METAL%C3%93FONO%20APP': 'Metalófono',
         'CAJON-PERUANO': 'Cajón', RITMOS: 'Ritmos', TEMPO: 'Ficha de la canción', ARREGLO: 'Arreglo', MELODIA: 'Editor de Melodías',
-        EDITOR: 'Editor musical', PIANO: 'Piano (estudiantes)', TECLADO: 'Piano', PLANIFICACION: 'Planificaciones', ENSAYO: 'Ensayo',
+        EDITOR: 'Editor de arreglos', PIANO: 'Piano (estudiantes)', TECLADO: 'Piano', PLANIFICACION: 'Planificaciones', ENSAYO: 'Ensayo',
         CANTAR: 'Cantar', ADMIN: 'Admin', MOVIL: 'Celular', MEMORIA: 'Bitácora' };
     let ctxCapt = '', ctxQuitado = false;
     const corto = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };

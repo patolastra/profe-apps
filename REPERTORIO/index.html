@@ -4462,7 +4462,11 @@ function renderPanel() {
         })()}
 
         <div class="panel-actions">
-            <button class="btn-primary" style="flex:1" onclick="abrirEntrenador('${c.id}')" title="Abrir en el Entrenador">▶ Ver letra</button>
+            ${assets.some(a => a.tipo === 'letra')
+                ? `<button class="btn-primary" style="flex:1" onclick="abrirEntrenador('${c.id}')" title="Abrir en el Entrenador">▶ Ver letra</button>`
+                : entEsInstrumental(c) || (c.categoria || 'cancion') !== 'cancion'
+                ? `<button class="btn-primary" style="flex:1" onclick="abrirEntrenador('${c.id}')" title="Abrir en el Entrenador">▶ Abrir</button>`
+                : `<button class="btn-primary" style="flex:1" onclick="abrirEntrenador('${c.id}', true)" title="Buscarla en internet o pegarla, en el Entrenador">＋ Agregar letra</button>`}
             ${assets.find(a => a.tipo === 'audio') ? `<button class="btn-secondary" title="Crear cifrado (Cuaderno MIDI)" onclick="crearCifrado('${c.id}')">🎼</button>` : ''}
             <button class="btn-secondary" onclick="editarCancion('${c.id}')">✏️</button>
             <button class="btn-danger" onclick="eliminarCancion('${c.id}')">🗑</button>
@@ -6461,7 +6465,7 @@ function abrirEditorMusical(songId, tab, assetId, inst) {   // inst (NE): instru
     const src = `../EDITOR/index.html?${q}`;
     if (window.parent && window.parent !== window) {
         try {
-            window.parent.postMessage({ tipo: 'ws-abrir', key: `editor:${songId}`, titulo: `${c?.nombre || 'Canción'} · Editor musical`,
+            window.parent.postMessage({ tipo: 'ws-abrir', key: `editor:${songId}`, titulo: `${c?.nombre || 'Canción'} · Editor de arreglos`,
                 ico: '🎼', src, guardarAlCerrar: true, ir: { tab, asset: assetId || null, ...(inst ? { inst } : {}) } }, '*');
             return;
         } catch (_) {}
@@ -8222,7 +8226,7 @@ function entPintarSinAudio() {
 function callarBiblioteca() {
     document.querySelectorAll('audio, video').forEach(m => { if (!m.closest('#entrenador-overlay') && m.id !== 'entrenador-audio' && !m.paused) m.pause(); });
 }
-function abrirEntrenador(songId) {
+function abrirEntrenador(songId, agregarLetra = false) {   // agregarLetra (NV): directo a buscar o pegar la letra
     const c = canciones.find(x => x.id === songId);
     if (!c) return;
     callarBiblioteca();
@@ -8284,7 +8288,7 @@ function abrirEntrenador(songId) {
     entPintarBtnLetra();   // marcado si la canción abre con versos escondidos
     entPintarPlay('play');
 
-    entRenderChips(cfg.assetActivoId);
+    entRenderChips(cfg.assetActivoId, agregarLetra);
     entRenderLoops();
 
     if (cfg.loopActivoId) {
@@ -8371,17 +8375,18 @@ function entEsconderSesion() {
 
 // Recursos de la canción como UN desplegable (reemplaza los chips sueltos). Conserva
 // el sistema genérico de assets: solo cambia la presentación en el header.
-function entRenderChips(preselId) {
+function entRenderChips(preselId, agregarLetra = false) {
     const assets = (entrenadorSong?.assets || [])
-        .filter(a => a.tipo !== 'audio' && a.tipo !== 'melodia' && a.tipo !== 'cajon' && a.tipo !== 'arreglo' && a.tipo !== 'tempo')   // Melodía (DK), Cajón (EF), Arreglo (ES) y Mapa de tempo (EU): el Entrenador aún no los abre
+        .filter(a => a.tipo !== 'audio' && a.tipo !== 'melodia' && a.tipo !== 'cajon' && a.tipo !== 'arreglo' && a.tipo !== 'tempo' && a.tipo !== 'armonia')   // Melodía (DK), Cajón (EF), Arreglo (ES) y Mapa de tempo (EU): el Entrenador aún no los abre
         .sort(ordenAssets);
     const wrap = document.getElementById('ent-asset-chips');
-    const activo = assets.find(a => a.id === preselId)
+    const pedirLetra = agregarLetra && !assets.some(a => a.tipo === 'letra');   // los demás recursos vuelven al guardarla
+    const activo = pedirLetra ? null : assets.find(a => a.id === preselId)
                 || assets.find(a => a.tipo === 'letra')
                 || assets[0];
     // 0/1 recurso: sin desplegable; se carga directo. Con ≥2 recursos se muestra el
     // desplegable en el header (mismo componente sea cual sea la forma de apertura).
-    if (assets.length <= 1) {
+    if (assets.length <= 1 || pedirLetra) {
         wrap.style.display = 'none';
         wrap.innerHTML = '';
         if (activo) entCargarAsset(activo);
@@ -8672,6 +8677,7 @@ async function entSinLetraGuardar(texto, synced = '', lrclibId = null) {
     const enLista = canciones.find(c => c.id === song.id);
     if (enLista && enLista !== song) enLista.assets = [...(enLista.assets || []), asset];
     toast('Letra guardada ✓');
+    if (songActiva?.id === song.id) renderPanel();   // el botón de la ficha pasa a "Ver letra" (NV)
     entRenderChips(asset.id);
 }
 

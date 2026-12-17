@@ -65,6 +65,7 @@ function Correr([string]$exe, [string[]]$lista, [string]$clave, [string]$entrada
     $i.EnvironmentVariables['PGCLIENTENCODING'] = 'UTF8'
     $i.EnvironmentVariables['PGCONNECT_TIMEOUT'] = '20'
     $i.EnvironmentVariables['PGTZ'] = 'UTC'
+    $i.EnvironmentVariables['LC_ALL'] = 'C'; $i.EnvironmentVariables['LC_MESSAGES'] = 'C'   # mensajes en ingles: asi los reconoce Fallo
     $p = [Diagnostics.Process]::Start($i)
     $so = $p.StandardOutput.ReadToEndAsync(); $se = $p.StandardError.ReadToEndAsync()
     if ($entrada) { $b = $UTF8.GetBytes($entrada); $p.StandardInput.BaseStream.Write($b, 0, $b.Length) }
