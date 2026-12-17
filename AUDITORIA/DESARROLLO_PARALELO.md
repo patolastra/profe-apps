@@ -12607,7 +12607,7 @@ a HV/HW.*
   letra, instrumental, estilo y material; al guardar una letra el botón pasa a "Ver letra" y vuelven los recursos. Respaldo: sin internet y con clave mala
   se reconoce cada caso. **Sin probar:** el menú dentro del Workspace con la cuenta abierta, y el aviso en un día real sin internet.
 
-### NW. La 🎶 Armonía en el Entrenador, como Partitura — EN CURSO (2026-12-17)
+### NW. La 🎶 Armonía en el Entrenador, como Partitura — HECHA (2026-12-17, 65f803e), sin publicar
 - **Necesidad (PO, 2026-12-17):** al elegir una Armonía en el Entrenador, verla como la vista Partitura del Editor de arreglos (la canción de corrido, con el
   nombre de cada sección donde empieza). Antes mostraba su contenido en bruto y NV la había escondido.
 - **Cómo:** la misma hoja `ARMONIA/` con `?ver=1` (solo mirar: sin barra, sin escribir, sin guardar ni borradores) dentro del Entrenador, así no hay otro dibujo
