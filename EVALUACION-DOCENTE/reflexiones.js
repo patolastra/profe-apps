@@ -261,7 +261,7 @@ TiempoReal.conectar(sb);
 TiempoReal.escuchar('evaluacion_docente', ({ evento, nuevo, viejo }) => {
     if (evento === 'DELETE') { const E = deId(viejo?.id); if (E && !E.sucio && !escribiendo(E)) quitar(E); return; }
     if (!nuevo || propios.es(nuevo.updated_at)) return;
-    if (nuevo.tipo === 'reflexion') aplicar(nuevo); else if (nuevo.tipo === 'pregunta') Pruebas.aplicar(nuevo);
+    if (nuevo.tipo === 'reflexion') aplicar(nuevo); else if (nuevo.tipo === 'pregunta' || nuevo.tipo === 'tema') Pruebas.aplicar(nuevo);
 });
 TiempoReal.alVolver(() => { cargar(); Pruebas.cargar(); });
 window.addEventListener('online', () => { guardarTodo(); Pruebas.guardarTodo(); });

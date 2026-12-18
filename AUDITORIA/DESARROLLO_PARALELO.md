@@ -12659,4 +12659,7 @@ a HV/HW.*
     copia en `_respaldos/evaluacion-docente-pruebas/` (fuera de GitHub).
   - Probado sin tocar la base: las 414 imágenes abren y miden lo que deben, responder, repasar, nota, sin señal y vuelta, volver a Reflexiones.
   - Copias subidas con la cuenta del PO el 2026-12-18 (485 de 485); comprobado con su cuenta que las imágenes y los audios abren. Publicado.
-  - **Sigue (paso 3):** Temas y marcar cuáles son Problemas de aula.
+- **Paso 3 — Temario y Problemas de aula (DECISIÓN del PO 2026-12-18):** el temario oficial 2026 de Básica Música, copiado tal cual (4 dominios, 13 temas,
+  46 puntos; `temas-datos.js`, PDF de evaluacionconocimientos.cl). Cada tema: Repasar / Lo sé, nota (fila tipo `tema`) y sus preguntas de pruebas anteriores.
+  La pauta oficial no clasifica por tema: **Claude clasificó las 414 preguntas** leyéndolas (se muestra "según Claude"; el profe cambia el tema de una
+  pregunta y eso manda, `datos.tema`). **Problemas de aula** = las del Dominio 4 (118). Probado sin tocar la base; publicado.

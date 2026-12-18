@@ -67,7 +67,7 @@ de ese rango; pueden ser cursos distintos.
 ## 4. Prueba de conocimientos (ECEP)
 
 60 preguntas de alternativas, unas 2 horas y media. Hay "Educación Básica Música" y "Educación Media Música"; corresponde la que calce con la inscripción
-del Portafolio. Temario 2026 de Básica Música:
+del Portafolio. Temario 2026 de Básica Música (texto completo en la app, 🌱 Evaluación docente → Temario):
 1. **Lenguaje musical:** elementos, formas (hasta sonata y fuga), notación.
 2. **Práctica musical:** técnica y digitaciones, instrumentos latinoamericanos, arreglos, improvisación, acompañamientos, voz y aparato fonador.
 3. **Música y contexto:** audición, música tradicional chilena y latinoamericana, relatos mapuche, historia occidental, industria, tecnología y derechos de autor.
