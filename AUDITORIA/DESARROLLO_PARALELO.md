@@ -12651,3 +12651,12 @@ a HV/HW.*
 - **Paso 1 construido y probado con datos inventados, publicado (2026-12-17):** escribir, guardar, fecha, partes, filtro, borrar, cierre de la pestaña, sin señal
   (queda en el equipo y sube al volver) y la misma reflexión cambiada en dos equipos (quedan las dos). ❝ Citar solo se comprobó que abre.
   SQL pegado por el PO el 2026-12-17. Falta probarla con su cuenta.
+- **Paso 2 — Pruebas anteriores (DECISIÓN del PO 2026-12-17):** todas las pruebas con todas las preguntas, íntegras y dentro de la app; los "por qué" de Claude,
+  cuando existan, van marcados como suyos. 7 pruebas (2017 a 2024; la de 2022 y la de 2023 son la misma), 414 preguntas y 71 audios. Cada pregunta es un **recorte del PDF
+  original** (nada transcrito); las claves salen con programa de las pautas oficiales. 2021 pide 15 audios que no están publicados.
+  - `EVALUACION-DOCENTE/pruebas.js` + `pruebas-datos.js`: por pregunta, imagen, audio, A–D con la clave oficial al responder, Repasar y nota. Fila por pregunta en
+    `evaluacion_docente` (tipo `pregunta`), con identidad fija. Imágenes y audios (128 kbps) en el depósito privado `curso-archivos/evaluacion-docente/`;
+    copia en `_respaldos/evaluacion-docente-pruebas/` (fuera de GitHub).
+  - Probado sin tocar la base: las 414 imágenes abren y miden lo que deben, responder, repasar, nota, sin señal y vuelta, volver a Reflexiones.
+  - Copias subidas con la cuenta del PO el 2026-12-18 (485 de 485); comprobado con su cuenta que las imágenes y los audios abren. Publicado.
+  - **Sigue (paso 3):** Temas y marcar cuáles son Problemas de aula.

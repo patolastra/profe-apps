@@ -45,13 +45,22 @@ const escribiendo = E => !!document.activeElement?.closest?.(`.ent[data-k="${E.i
 // ── Columna ─────────────────────────────────────────────────────────────
 function pintarColumna() {
     const n = p => entradas.filter(E => !enBlanco(E) && (!p || E.partes.includes(p))).length || '';
-    const fila = (id, nom, dice) => `<button class="fila${(filtro || '') === id ? ' activa' : ''}" data-f="${id}" title="${esc(dice)}"><span class="nom">${esc(nom)}</span><span class="n">${n(id)}</span></button>`;
+    const fila = (id, nom, dice) => `<button class="fila${!Pruebas.actual && (filtro || '') === id ? ' activa' : ''}" data-f="${id}" title="${esc(dice)}"><span class="nom">${esc(nom)}</span><span class="n">${n(id)}</span></button>`;
     $('col').innerHTML = '<h1>🌱 Evaluación docente</h1>' + fila('', 'Reflexiones', 'Todo lo que has escrito')
-        + '<h2>Portafolio</h2>' + PARTES.map(p => fila(p.id, p.nom, p.dice)).join('');
+        + '<h2>Portafolio</h2>' + PARTES.map(p => fila(p.id, p.nom, p.dice)).join('') + Pruebas.filas();
 }
 $('col').addEventListener('click', e => {
+    const pr = e.target.closest('[data-prueba]');
+    if (pr) {
+        guardarTodo(); cerrarMenu();
+        entradas.forEach(E => { E.ed?.destruir(); E.ed = null; });
+        $('nueva').style.visibility = 'hidden';
+        Pruebas.abrir(pr.dataset.prueba); pintarColumna(); $('principal').scrollTop = 0;
+        return;
+    }
     const f = e.target.closest('[data-f]'); if (!f) return;
-    guardarTodo();
+    guardarTodo(); Pruebas.guardarTodo(); Pruebas.cerrar();
+    $('nueva').style.visibility = '';
     filtro = f.dataset.f || null;
     entradas = entradas.filter(E => !enBlanco(E));   // la hoja en blanco nace con la parte que se mira
     pintar(); $('principal').scrollTop = 0;
@@ -59,6 +68,7 @@ $('col').addEventListener('click', e => {
 
 // ── Página ──────────────────────────────────────────────────────────────
 function pintar() {
+    if (Pruebas.actual) { pintarColumna(); return; }   // se está mirando una prueba
     entradas.forEach(E => { E.ed?.destruir(); E.ed = null; });
     if (cargado && !entradas.some(enBlanco)) entradas.push(hojaNueva());
     ordenar();
@@ -210,7 +220,7 @@ function sumarBorradores() {
     });
 }
 async function cargar() {
-    if (!cargado) { estado('Cargando…'); $('lista').innerHTML = ''; }
+    if (!cargado && !Pruebas.actual) { estado('Cargando…'); $('lista').innerHTML = ''; }
     let data = null, error = null;
     try { ({ data, error } = await sb.from('evaluacion_docente').select('id, fecha, contenido, partes, created_at, updated_at').eq('tipo', 'reflexion')); } catch (x) { error = x; }
     if (error) {
@@ -241,6 +251,7 @@ function aplicar(f) {
     }
     if (!E) { entradas.push(deFila(f)); if (entradas.some(escribiendo)) pintarColumna(); else pintar(); return; }
     Object.assign(E, deFila(f));
+    if (Pruebas.actual) { pintarColumna(); return; }
     const viejo = document.querySelector(`.ent[data-k="${E.id}"]`), va = !filtro || E.partes.includes(filtro);
     E.ed?.destruir(); E.ed = null;
     if (viejo && va) { const el = armar(E); viejo.replaceWith(el); montar(E, el); } else viejo?.remove();
@@ -249,23 +260,27 @@ function aplicar(f) {
 TiempoReal.conectar(sb);
 TiempoReal.escuchar('evaluacion_docente', ({ evento, nuevo, viejo }) => {
     if (evento === 'DELETE') { const E = deId(viejo?.id); if (E && !E.sucio && !escribiendo(E)) quitar(E); return; }
-    if (nuevo?.tipo === 'reflexion' && !propios.es(nuevo.updated_at)) aplicar(nuevo);
+    if (!nuevo || propios.es(nuevo.updated_at)) return;
+    if (nuevo.tipo === 'reflexion') aplicar(nuevo); else if (nuevo.tipo === 'pregunta') Pruebas.aplicar(nuevo);
 });
-TiempoReal.alVolver(cargar);
-window.addEventListener('online', () => guardarTodo());
+TiempoReal.alVolver(() => { cargar(); Pruebas.cargar(); });
+window.addEventListener('online', () => { guardarTodo(); Pruebas.guardarTodo(); });
 
 // ── Workspace: guardar antes de cerrar · 📍 lugar para ⌨ Anotar ─────────
 window.addEventListener('message', async e => {
     if (e.data?.tipo !== 'ws-guardar') return;
-    await guardarTodo();
-    try { window.parent.postMessage({ tipo: 'ws-guardado', reqId: e.data.reqId, ok: !entradas.some(x => x.sucio) }, '*'); } catch (_) {}
+    await Promise.all([guardarTodo(), Pruebas.guardarTodo()]);
+    try { window.parent.postMessage({ tipo: 'ws-guardado', reqId: e.data.reqId, ok: !entradas.some(x => x.sucio) && !Pruebas.pendiente() }, '*'); } catch (_) {}
 });
-window.addEventListener('pagehide', guardarTodo);
+window.addEventListener('pagehide', () => { guardarTodo(); Pruebas.guardarTodo(); });
 window.anotarContexto = () => {
+    if (Pruebas.actual) return '🌱 ' + Pruebas.lugar();
     const E = deId(document.activeElement?.closest?.('.ent')?.dataset.k);
     return ['🌱 Reflexiones', filtro && PARTES.find(p => p.id === filtro).nom, E && `reflexión del ${E.fecha}`].filter(Boolean).join(' · ');
 };
 
+Pruebas.iniciar({ sb, propios, estado, alCambiar: pintarColumna });
 pintarColumna();
 cargarContextos().catch(() => {});
 cargar();
+Pruebas.cargar();

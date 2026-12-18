@@ -109,3 +109,13 @@ Muchos puntos piden reconocer **de oído**.
 - Eximición: https://www.docentemas.cl/suspension-o-eximicion-del-sistema-de-reconocimiento-2026/
 - Prueba y temarios: https://www.evaluacionconocimientos.cl/
 - Piloto de grabación: https://www.docentemas.cl/estudio-piloto-confirma-viabilidad-de-la-grabacion-autogestionada-entre-pares-para-el-modulo-2-del-portafolio/
+
+## Pruebas anteriores de Música, Educación Básica (comprobado el 2026-12-17)
+- **Fuente oficial:** https://www.cpeip.cl/sistema-reconocimiento/ enlaza una carpeta por año (2017 a 2024). La de Música de Básica se llama **SC-AM**
+  (en 2024, **EB-AM**); la de Media, EM-AM. Se bajaron las 8 pruebas de Básica y las 8 pautas de respuestas.
+- **Audios:** hay de 2017, 2018, 2019, 2020, 2022 y 2024. También los 20 de 2023 (carpeta EB-AM), que sirven para 2022: **es la misma prueba**. De 2021 no hay.
+- **Formato:** 2017-2020 y 2024 tienen texto; 2021, 2022 y 2023 son casi solo imagen y hay que leerlas a la vista. 2019 y 2020 repiten muchas respuestas
+  (parecen compartir preguntas; falta confirmarlo).
+- La pauta trae solo la letra correcta, sin explicación: toda explicación es propia y se marca como tal.
+- Las preguntas se guardan íntegras, como recortes de la prueba original, en un depósito privado (DECISIÓN del PO 2026-12-17).
+- **Ojo con el tramo:** quien entró a la Carrera con 4 o más años de ejercicio y sin tramo queda en Acceso, no en Inicial. Confirmar en el Portal Docente.
