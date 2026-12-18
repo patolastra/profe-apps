@@ -12637,7 +12637,7 @@ a HV/HW.*
   avisos por falta de datos y por enlace malo; la página de pedidos y Cargar (trae también el enlace); lo anotado antes se lee igual; la ventana de los grupos igual;
   las dos barras a 1366 de ancho. **Sin probar:** un pedido real con la cuenta abierta, el botón dentro del Workspace, ni ⌨ Anotar sobre la ventana.
 
-### NZ. 🌱 Evaluación docente: pestaña propia — EN CURSO (2026-12-17)
+### NZ. 🌱 Evaluación docente: pestaña propia — PASOS 1 A 3 PUBLICADOS, POR COMPROBAR EN USO REAL (2026-12-18)
 - **Necesidad (PO):** un lugar para ir escribiendo lo que ve y reflexiona para su Portafolio, y otro para estudiar la prueba con tiempo. Base:
   `AUDITORIA/EVALUACION_DOCENTE_INVESTIGACION.md`.
 - **Aprobado por el PO (opción A, vista dibujada antes):** pestaña propia del Workspace (menú +, junto a Planificaciones), en tres partes:
@@ -12663,3 +12663,5 @@ a HV/HW.*
   46 puntos; `temas-datos.js`, PDF de evaluacionconocimientos.cl). Cada tema: Repasar / Lo sé, nota (fila tipo `tema`) y sus preguntas de pruebas anteriores.
   La pauta oficial no clasifica por tema: **Claude clasificó las 414 preguntas** leyéndolas (se muestra "según Claude"; el profe cambia el tema de una
   pregunta y eso manda, `datos.tema`). **Problemas de aula** = las del Dominio 4 (118). Probado sin tocar la base; publicado.
+- **Cierre provisorio (PO, 2026-12-18):** los pasos 1 a 3 quedan pendientes de aprobación en uso real: que guarden con su cuenta las reflexiones,
+  las respuestas y lo marcado en el Temario. Lo que siga del Portafolio se decide con el uso.
