@@ -12781,7 +12781,7 @@ a HV/HW.*
   Workspace con la clave del profe, y el 📋 desde el Plan.
 - **Commit:** `580906b`.
 
-### OJ. 🎼 Arreglo: tres niveles de tono (canción · arreglo · instrumento) — EN CURSO (2026-12-21)
+### OJ. 🎼 Arreglo: tres niveles de tono (canción · arreglo · instrumento) — HECHO (2026-12-21)
 - **Necesidad (PO):** la Ficha es el insumo de todo arreglo; sobre ella el arreglo puede ir o no en otro tono (p. ej. para la voz de quienes cantan: "un x100to" va en Do por eso) y cada instrumento
   puede tocar en otra posición (guitarra / ukelele con cejillo, piano transpuesto).
 - **Auditoría:** desde MM no se podía elegir un tono para todo el arreglo (COQUETA y Anacleto lo tenían de antes y salían como "≠ canción"); el tono de un instrumento movía siempre la grabación, así que
@@ -12798,4 +12798,4 @@ a HV/HW.*
   completo: mismas notas y grabación, sin Transpose, y vuelta a La · COQUETA con la guitarra en Sol: cejillo 2, acordes de Sol, grabación en La sonando · Go Away: con y sin Transpose en el Piano · Ficha que
   cambia de tono (simulada). **Sin probar:** guardar con la cuenta, un celular real, la copia en la Pizarra y el Ensayo.
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
-- **Commit:** pendiente.
+- **Commit:** `5fffd31`.
