@@ -146,7 +146,13 @@ function ctxAnioVigente(iso) {
     const d = CtxDatos.datos();
     if (!d || !d.anios || !d.anios.length) return null;
     const dia = String(iso || new Date().toLocaleDateString('sv')).slice(0, 10);
-    const inicio = y => { const l = (d.lib || []).find(a => Number(a.anio) === y); return (l && l.s1_inicio) || y + '-01-01'; };
+    // Igual que el Libro: un año sin fechas no empieza (salvo el marcado activo); sin datos del Libro, desde el 1 de enero
+    const inicio = y => {
+        const l = (d.lib || []).find(a => Number(a.anio) === y);
+        if (l && l.s1_inicio) return l.s1_inicio;
+        if (l && l.activo) return '0000-01-01';
+        return d.lib && d.lib.length ? '9999-12-31' : y + '-01-01';
+    };
     const antes = [...new Set(d.anios.map(a => Number(a.anio)))].filter(y => inicio(y) <= dia);
     return antes.length ? Math.max(...antes) : null;
 }

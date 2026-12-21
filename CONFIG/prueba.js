@@ -17,6 +17,9 @@
         const filas = ok(await sb.from('libro_anios').select('*'));   // se vuelve a mirar: nunca un año que ya empezó
         if (!es(anio, filas) || !(Number(anio) > new Date().getFullYear() - 1)) throw new Error(`${anio} ya empezó: no se borra.`);
         const fila = filas.find(f => Number(f.anio) === Number(anio));
+        // Primero la semana: si ya hay clases planificadas, se detiene antes de borrar nada más
+        const h = await sb.from('horario').delete().eq('anio', Number(anio));
+        if (h.error) throw new Error('ya hay clases de ' + anio + ' planificadas; no se borró nada.');
         if (fila) {
             // Listas: las matrículas del año y los estudiantes que solo existían para él
             const ids = [...new Set(ok(await sb.from('libro_matriculas').select('estudiante_id').eq('anio_id', fila.id)).map(m => m.estudiante_id))];
@@ -35,9 +38,7 @@
                     for (const id of solos) await sb.from('libro_estudiantes').delete().eq('id', id);   // uno con historia en otra parte se queda
             }
         }
-        // Semana, cursos y escuela del año
-        const h = await sb.from('horario').delete().eq('anio', Number(anio));
-        if (h.error) throw new Error('No se pudo borrar la semana: ya hay clases de ' + anio + ' planificadas.');
+        // Cursos y escuela del año
         ok(await sb.from('contexto_anios').delete().eq('anio', Number(anio)));
         ok(await sb.from('escuela_anios').delete().eq('anio', Number(anio)));
         // Fechas y vacaciones en el Calendario (la fila del año se queda, en blanco)

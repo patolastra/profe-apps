@@ -16,6 +16,7 @@
     let sb = null, caja = {}, anio = 0, editable = false, prueba = false, sucio = false, guardada = false, falta = '';
     let cursos = [], jefaturas = [], jefCurso = null, listas = {}, origen = {}, sel = null, panel = null, pedido = 0, k = 0;
     let estudiantes = [], subenDe = [], ctxPrev = {}, filasAnios = [];
+    const creados = new Set();
     const hoy = () => new Date().toLocaleDateString('sv');
     const norm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
     const palabras = s => norm(s).split(/[^a-zñ]+/).filter(Boolean);
@@ -114,21 +115,26 @@
     }
     function revisarPegado(texto) {
         const actual = listas[sel].filter(e => !e.quitar && !(e.mat && e.mat.estado === 'retirado'));
-        const usados = new Set(), r = { siguen: [], nuevos: [], traer: [], fuera: [] };
+        const usados = new Set(), duda = new Set(), r = { siguen: [], nuevos: [], traer: [], fuera: [], dudas: [] };
         const enOtros = cursos.filter(c => c.id !== sel).flatMap(c => listas[c.id].filter(e => !e.quitar && !(e.mat && e.mat.estado === 'retirado')).map(e => ({ e, c })));
         const enAnio = new Set(Object.values(listas).flat().filter(activa).map(e => e.est.id).filter(Boolean));
         texto.split(/\r?\n/).forEach(l => {
             const p = separar(l);
             if (!p) return;
             const w = palabras(nombreDe(p));
-            const aqui = actual.filter(e => !usados.has(e.k) && calza(e.est, w));
+            // Con dos que calzan, se prefiere el de nombre exacto; si sigue la duda, no se aplica: se avisa.
+            const uno = l => { const exacto = l.length > 1 ? l.filter(x => clave(x.est || x) === clave(p)) : []; return exacto.length === 1 ? exacto : l; };
+            const aqui = uno(actual.filter(e => !usados.has(e.k) && calza(e.est, w)));
             if (aqui.length === 1) { usados.add(aqui[0].k); r.siguen.push(aqui[0]); return; }
-            const otro = enOtros.filter(x => calza(x.e.est, w));
-            if (otro.length === 1) { r.traer.push(otro[0]); return; }
-            const conocido = estudiantes.filter(e => !enAnio.has(e.id) && calza(e, w));
-            r.nuevos.push(conocido.length === 1 ? { est: conocido[0], conocido: true } : { est: p });
+            const otro = uno(enOtros.filter(x => !usados.has(x.e.k) && calza(x.e.est, w)).map(x => Object.assign(x, { est: x.e.est })));
+            if (otro.length === 1) { usados.add(otro[0].e.k); r.traer.push(otro[0]); return; }
+            const conocido = uno(estudiantes.filter(e => !enAnio.has(e.id) && !usados.has(e.id) && calza(e, w)));
+            if (aqui.length > 1 || otro.length > 1 || conocido.length > 1) { r.dudas.push(nombreDe(p)); aqui.forEach(e => duda.add(e.k)); return; }
+            if (conocido.length === 1) { usados.add(conocido[0].id); r.nuevos.push({ est: conocido[0], conocido: true }); return; }
+            if (r.nuevos.some(n => clave(n.est) === clave(p))) return;
+            r.nuevos.push({ est: p });
         });
-        r.fuera = actual.filter(e => !usados.has(e.k));
+        r.fuera = actual.filter(e => !usados.has(e.k) && !duda.has(e.k));   // con duda, nadie sale
         return r;
     }
     function aplicarPegado(r) {
@@ -150,10 +156,11 @@
         cambio();
     }
     function agregar(est) {
+        const ya = !est.id && estudiantes.filter(x => clave(x) === clave(est));
+        if (ya && ya.length === 1) est = ya[0];   // el mismo nombre exacto: el estudiante que ya existe
         const enAnio = Object.values(listas).flat().find(x => x.est.id && x.est.id === est.id && activa(x));
         if (enAnio) return 'Ya está en ' + curso(Object.keys(listas).find(id => listas[id].includes(enAnio))).label + '.';
-        const ya = !est.id && estudiantes.filter(x => clave(x) === clave(est));
-        listas[sel].push(entrada(ya && ya.length === 1 ? ya[0] : est));
+        listas[sel].push(entrada(est));
         panel = null; cambio();
         return '';
     }
@@ -172,7 +179,7 @@
         if (crear.length) {
             const { error } = await sb.from('libro_estudiantes').upsert(crear.map(x => ({ id: x.e.est.id, nombre: x.e.est.nombre, apellido: x.e.est.apellido })), { onConflict: 'id', ignoreDuplicates: true });
             if (error) throw error;
-            crear.forEach(x => { delete x.e.est.crear; });
+            crear.forEach(x => { delete x.e.est.crear; creados.add(x.e.est.id); });
         }
         if (prueba) {
             // Año de prueba: se guarda entero de nuevo, con el n° de lista por apellido
@@ -197,6 +204,10 @@
             });
             if (filas.length) { const { error } = await sb.from('libro_matriculas').insert(filas); if (error) throw error; }
         }
+        // Los que se crearon aquí y después se quitaron no quedan sueltos
+        const enListas = new Set(todas.map(x => x.e.est.id));
+        const sueltos = [...creados].filter(id => !enListas.has(id));
+        if (sueltos.length && !(await sb.from('libro_estudiantes').delete().in('id', sueltos)).error) sueltos.forEach(id => creados.delete(id));
         // Orientación y Enlaces: la lista del curso de jefatura del año (en un año en curso, solo si aún no tienen)
         if (jefCurso) {
             const { data: hay } = await sb.from('libro_contexto_poblacion').select('contexto_id').eq('anio_id', fila.id);
@@ -266,7 +277,8 @@
                 f.append(acc);
             } else if (editable && e.quitar) {
                 const acc = el('span', 'lis-acc'), b = el('button', '', 'Deshacer');
-                b.onclick = () => { e.quitar = false; cambio(); };
+                // Si se había movido a otro paralelo, la copia nueva sale de allá
+                b.onclick = () => { cursos.forEach(c => { listas[c.id] = listas[c.id].filter(x => x.mat || x.est.id !== e.est.id); }); e.quitar = false; cambio(); };
                 acc.append(b); f.append(acc);
             }
             d.append(f);
@@ -334,6 +346,7 @@
         p.append(el('div', 'cur-dice', `Siguen ${r.siguen.length}.`));
         grupo('Nuevos', r.nuevos.map(n => nombreDe(n.est) + (n.conocido ? ' (ya estuvo en la escuela)' : '')));
         grupo('Vienen de otro curso', r.traer.map(x => `${nombreDe(x.e.est)} (${x.c.label})`));
+        grupo('Más de uno calza: agrégalos a mano', r.dudas);
         grupo(prueba ? 'Ya no están: salen de la lista' : 'Ya no están: quedan retirados', r.fuera.map(e => nombreDe(e.est)));
         const pie = el('div', 'cur-pie'), si = el('button', 'cur-si', 'Aplicar'), atras = el('button', 'cur-no', 'Volver'), no = el('button', 'cur-no', 'Cancelar');
         si.onclick = () => aplicarPegado(r);
