@@ -12769,7 +12769,7 @@ a HV/HW.*
   solo verso con el mouse.
 - **Commit:** `6d0b89a`.
 
-### OI. La Ficha de la canción, primera pestaña del Editor de arreglos — EN CURSO (2026-12-21)
+### OI. La Ficha de la canción, primera pestaña del Editor de arreglos — HECHA (2026-12-21)
 - **Origen:** nota del PO (12/12): "aquí mismo debería estar la ficha de la canción, dentro del editor y como primera cosa". El PO eligió la **Ficha completa** (opción A de dos dibujadas).
 - **Qué:** `EDITOR/` suma 📋 Ficha (= `TEMPO/` tal cual) antes de 🎼 Arreglo · 🎶 Armonía · ♬ Melodía. Al elegir una canción en el editor se abre en la Ficha; lo que se toca en la Biblioteca o el
   Plan sigue abriendo directo en su pestaña. Al cerrar el editor se guarda también la Ficha.
@@ -12779,3 +12779,4 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, sin escribir datos):** abrir en la Ficha, tocar con Espacio, pasar al Arreglo (la grabación se detiene) y volver con su botón Tempo, abrir directo en el Arreglo,
   guardar la Ficha al cerrar (guardado simulado) y los avisos de la Biblioteca y del Entrenador. El reconocimiento del editor del menú +, solo con datos de ejemplo. **Sin probar:** dentro del
   Workspace con la clave del profe, y el 📋 desde el Plan.
+- **Commit:** `580906b`.
