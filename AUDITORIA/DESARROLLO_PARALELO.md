@@ -12691,3 +12691,15 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, con nombres inventados y sin escribir en la base):** curso, jefatura, taller, General, ☀ Hoy, Estudios, Mejoras, pasar entre
   Lista y Pendientes, retirados fuera, nombre social, nombre muy largo, lista vacía, y a 1366 de ancho sin que se muevan los botones. **En línea con la cuenta del PO:** 7 cursos y talleres, bien.
 - **Commit:** `5e68a55`.
+
+### OC. Fijar una nota o una clase al lado, en Bitácoras — HECHA (2026-12-21)
+- **Necesidad (PO, 21/12):** tener una nota a la vista, y poder escribir en ella, mientras se recorre todo lo demás revisando cosas.
+- **Aprobado por el PO (opción A, la ancha; vista dibujada antes):** "Fijar" al pasar el mouse por una nota o clase; queda a la derecha, quieta y editable, en el
+  espacio de la Lista y Pendientes (se ve una cosa a la vez; el botón Fijada la trae de vuelta); en su lugar queda una línea "fijada al lado"; una sola a la vez;
+  ✕ la suelta; sigue ahí al cambiar de curso.
+- **Dónde no va:** el celular (no cabe al lado).
+- **Cómo:** pieza propia, `CURSOS/fijada.js` + `fijada.css`. La fijada tiene su editor y la de la página queda sin el suyo, así el mismo texto nunca está abierto dos
+  veces. Se guarda igual que las demás; si no hay conexión, no se suelta hasta guardar. Se recuerda en el equipo al recargar. Sigue también en ☀ Hoy, Estudios y Mejoras.
+- **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** escribir en la fijada mientras se baja por la página, cambiar de curso, título,
+  Lista / Pendientes / Fijada, fijar otra, soltar, sin conexión, un cambio llegado de otro equipo, clase sin bitácora todavía, ☀ Hoy, Estudios, volver a abrir la página, que nada salte
+  al fijar, y la barra a 1366 de ancho. **Sin probar:** con la cuenta del PO y dentro del Workspace.

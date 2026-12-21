@@ -11,6 +11,7 @@
 <script src="../comun/un-sonido.js"></script>
 <link rel="stylesheet" href="../comun/editor-bloques.css?v=lm">
 <link rel="stylesheet" href="estudios.css">
+<link rel="stylesheet" href="fijada.css?v=oc">
 <link rel="stylesheet" href="../comun/citar.css">
 <script src="../comun/editor-bloques.js?v=oa"></script>
 <link rel="stylesheet" href="../comun/pendientes.css">
@@ -146,12 +147,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ☑ Pendientes en una 4ª columna ocultable (deuda CQ): al lado de cada clase, los que deja para la
    siguiente (comun/pendientes.js). Parte oculta. */
-#btn-pend, #btn-lista {
+#btn-pend, #btn-lista, #btn-fija {
     font-size: 13px; padding: 3px 9px; border-radius: 6px; color: var(--suave); font-weight: 500;
     border: 1px solid var(--linea); background: #fff; white-space: nowrap; cursor: pointer;
 }
-#btn-pend:hover, #btn-lista:hover { background: var(--hover); color: var(--texto); }
-#btn-pend.on, #btn-lista.on { background: var(--activo); color: var(--texto); }
+#btn-pend:hover, #btn-lista:hover, #btn-fija:hover { background: var(--hover); color: var(--texto); }
+#btn-pend.on, #btn-lista.on, #btn-fija.on { background: var(--activo); color: var(--texto); }
 .ent-pcol, #pend-otros { display: none; }
 body.con-pend #pagina { max-width: 1140px; padding-right: 32px; }
 body.con-pend .entrada, body.con-pend #pend-otros:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 28px; }
@@ -196,6 +197,7 @@ body.con-lista #col-lista {
             <button id="hoy-ant" title="Día anterior">◀</button><button id="hoy-hoy" title="Volver a hoy">Hoy</button><button id="hoy-sig" title="Día siguiente">▶</button>
         </span>
         <span id="estado"></span>
+        <button id="btn-fija" style="visibility:hidden" title="Mostrar u ocultar la nota o clase fijada al lado">Fijada</button>
         <button id="btn-lista" style="visibility:hidden" title="Mostrar u ocultar la lista de estudiantes del curso">Lista</button>
         <button id="btn-pend" style="visibility:hidden" title="Mostrar u ocultar la columna de pendientes (al lado de cada clase, los que deja para la siguiente)">☑ Pendientes</button>
         <button id="btn-cuaderno" style="visibility:hidden" title="Cuaderno de música del curso (lo que está escrito en el cuaderno)">📔 Cuaderno</button>
@@ -207,6 +209,7 @@ body.con-lista #col-lista {
             <div id="vacio-ini">Elige un curso a la izquierda.</div>
         </div>
         <aside id="col-lista" aria-label="Lista del curso"></aside>
+        <aside id="col-fija" aria-label="Fijada al lado"></aside>
     </div>
 </main>
 
@@ -298,9 +301,11 @@ window.anotarContexto = () => {
     else if (modoEstudios) { const t = typeof Estudios !== 'undefined' && Estudios.titulo?.(); p.push(`📚 Estudios${t ? ` "${t}"` : ''}`); }
     else if (modoHoy) p.push(`☀ Hoy ${modoHoy}`);
     else if (ctxActual) p.push(`curso ${nombreCtx(ctxActual).label}`);
-    const entrada = el => { const k = el?.closest?.('[data-k]')?.dataset.k; const E = k && porK[k]; if (!E) return '';
+    const fija = typeof Fijada !== 'undefined' && Fijada.E;
+    const entrada = el => { const k = el?.closest?.('[data-k]')?.dataset.k; const E = fija && el?.closest?.('#col-fija') ? fija : k && porK[k]; if (!E) return '';
         const cur = E.cid && E.cid !== ctxActual ? nombreCtx(E.cid).label + ' ' : '';
         return E.tipo === 'clase' ? `${cur}clase del ${E.fecha}` : `nota "${E.titulo || 'sin título'}" (${E.fecha})`; };
+    if (fija) p.push(`fijada al lado: ${fija.tipo === 'clase' ? `clase del ${fija.fecha}` : `nota "${fija.titulo || 'sin título'}"`} de ${nombreCtx(fija.cid).label}`);
     const enFoco = entrada(document.activeElement);
     if (enFoco) p.push(`escribiendo en ${enFoco}`);
     const bajo = entrada(window.__anotarMouse);
@@ -503,7 +508,7 @@ function pintarHoy() {
     entradas.forEach(E => {
         html += `<section class="entrada clase" data-k="${E.k}"><div class="ent-cuerpo">
             <div class="ent-cab"><div class="ent-tit">${esc(E.titulo)}</div>
-                <div class="ent-meta"><button class="ent-ir" data-ctx="${E.cid}" title="Abrir la página de este curso">Abrir curso →</button></div></div>
+                <div class="ent-meta">${BTN_FIJAR}<button class="ent-ir" data-ctx="${E.cid}" title="Abrir la página de este curso">Abrir curso →</button></div></div>
             <div class="ent-audios"></div>
             <div class="ent-fotos"></div>
             <div class="ent-editor"></div>
@@ -517,15 +522,7 @@ function pintarHoy() {
     entradas.forEach(E => {
         const sec = secDe(E.k);
         pintarAudios(E);
-        E.ed = EditorBloques.crear(sec.querySelector('.ent-editor'), {
-            texto: E.contenido, actualizado: E.updated, vacio: 'Sin bitácora — clic para escribir',
-            alCambiar: () => marcarSucio(E),
-            alPendiente: async texto => {
-                const r = await Pendientes.desdeTexto(texto, { cid: E.cid, sesionId: E.sesionId, despuesDe: E.fecha });
-                estado(r.aviso, !r.ok);
-                return r;
-            },
-        });
+        montarEditor(E);
     });
     pintarPendientes();
     pintarFotos();
@@ -615,7 +612,8 @@ async function destinoPendiente() {
 // a esa (si ya pasó, a la próxima que aún no ocurre); de una nota, a la primera clase desde su fecha.
 // También los comandos /pdte, /msj, /bug, /mejora del editor (deuda DE): Pendientes.desdeTexto.
 async function bloqueAPendiente(texto, E) {
-    const r = await Pendientes.desdeTexto(texto, { cid: ctxActual, general: esGeneralActual(),
+    const cid = E?.cid || ctxActual;
+    const r = await Pendientes.desdeTexto(texto, { cid, general: contextos.find(c => c.id === cid)?.nombre === 'GENERAL',
         sesionId: E?.tipo === 'clase' ? E.sesionId : null,
         ...(E?.tipo === 'clase' ? { despuesDe: E.fecha } : { desde: E?.fecha }) });
     estado(r.aviso, !r.ok);
@@ -665,7 +663,7 @@ function pintarPendientes() {
         }));
     });
 }
-$('btn-pend').addEventListener('click', () => { colPend = !colPend; if (colPend) { colLista = false; pintarListaCurso(); } pintarPendientes(); });
+$('btn-pend').addEventListener('click', () => { colPend = !colPend; if (colPend) { Fijada.ver(false); colLista = false; pintarListaCurso(); } pintarPendientes(); });
 
 // Lista del curso (deuda OB): n° de lista, nombre y apellido, A–Z; ocupa el espacio de Pendientes (se abre uno u otro).
 // La misma población de Pasar lista (comun/asistencia.js): matrícula al día, la del curso en una jefatura, integrantes en un taller.
@@ -693,8 +691,24 @@ async function pintarListaCurso() {
     if (L && L.length) listaCurso.set(cid, L);
     dibujar(listaCurso.get(cid), L && navigator.onLine ? 'No hay estudiantes en la lista de este año.' : 'No se pudo cargar la lista — revisa conexión.');
 }
-$('btn-lista').addEventListener('click', () => { colLista = !colLista; if (colLista && colPend) { colPend = false; pintarPendientes(); } pintarListaCurso(); });
+$('btn-lista').addEventListener('click', () => { colLista = !colLista; if (colLista) Fijada.ver(false); if (colLista && colPend) { colPend = false; pintarPendientes(); } pintarListaCurso(); });
 
+// El editor de una entrada; si está fijada al lado (deuda OC, fijada.js), en su lugar queda una línea que lo dice.
+const BTN_FIJAR = '<button class="ent-fijar" title="Dejarla al lado, a la vista, mientras recorres lo demás">Fijar</button>';
+function montarEditor(E) {
+    const sec = secDe(E.k); if (!sec) return;
+    if (typeof Fijada !== 'undefined' && Fijada.lugar(E, sec)) return;
+    E.ed = editorDe(E, sec.querySelector('.ent-editor'), sec.querySelector('.ent-tit'));
+}
+function editorDe(E, caja, tit) {
+    return EditorBloques.crear(caja, {
+        texto: E.contenido, actualizado: E.updated,
+        vacio: E.tipo === 'clase' ? 'Sin bitácora — clic para escribir' : 'Escribe la nota…',
+        alCambiar: () => marcarSucio(E),
+        alSubir: E.tipo === 'nota' ? () => { tit.focus(); getSelection().selectAllChildren(tit); getSelection().collapseToEnd(); } : null,
+        alPendiente: texto => bloqueAPendiente(texto, E),
+    });
+}
 function pintarHistorico() {
     const info = nombreCtx(ctxActual);
     let html = `<div id="pag-titulo">${esc(info.icono + ' ' + info.label)}</div>`;
@@ -702,9 +716,9 @@ function pintarHistorico() {
     if (!entradas.length) html += '<div class="lat-vacio" style="padding:0">Todavía no hay clases ni notas. Crea una con ＋ Nota.</div>';
     entradas.forEach(E => {
         const cab = E.tipo === 'clase'
-            ? `<div class="ent-tit">${esc(E.titulo)}</div><div class="ent-meta">Clase</div>`
+            ? `<div class="ent-tit">${esc(E.titulo)}</div><div class="ent-meta">${BTN_FIJAR}Clase</div>`
             : `<div class="ent-tit" contenteditable="plaintext-only" spellcheck="true"></div>
-               <div class="ent-meta">📝 Nota · <input type="date" value="${E.fecha}" max="${hoyISO()}" title="Fecha de la nota: muévela en el histórico">
+               <div class="ent-meta">${BTN_FIJAR}📝 Nota · <input type="date" value="${E.fecha}" max="${hoyISO()}" title="Fecha de la nota: muévela en el histórico">
                <button class="ent-menu" data-eb-menu title="Opciones de la nota">⋯</button></div>`;
         html += `<section class="entrada ${E.tipo}" data-k="${E.k}"><div class="ent-cuerpo">
             <div class="ent-cab">${cab}</div>
@@ -722,13 +736,7 @@ function pintarHistorico() {
         if (E.tipo === 'nota') sec.querySelector('.ent-tit').textContent = E.titulo;
         pintarAudios(E);
         if (E.ed) { E.contenido = E.ed.texto(); E.ed.destruir(); }
-        E.ed = EditorBloques.crear(sec.querySelector('.ent-editor'), {
-            texto: E.contenido, actualizado: E.updated,
-            vacio: E.tipo === 'clase' ? 'Sin bitácora — clic para escribir' : 'Escribe la nota…',
-            alCambiar: () => marcarSucio(E),
-            alSubir: E.tipo === 'nota' ? () => { const t = sec.querySelector('.ent-tit'); t.focus(); getSelection().selectAllChildren(t); getSelection().collapseToEnd(); } : null,
-            alPendiente: texto => bloqueAPendiente(texto, E),
-        });
+        montarEditor(E);
     });
     pintarPendientes();
     pintarEntradas();
@@ -884,7 +892,8 @@ function guardarAhora(E) {
     cadenaGuardado = cadenaGuardado.then(() => guardar(E, contenido, titulo, fecha)).catch(() => {});
     return cadenaGuardado;
 }
-function guardarTodo() { entradas.forEach(E => { if (E.sucio) guardarAhora(E); }); if (typeof Estudios !== 'undefined') Estudios.guardar(); return cadenaGuardado; }
+const conFija = () => typeof Fijada !== 'undefined' && Fijada.E ? [...entradas, Fijada.E] : entradas;   // + la fijada al lado (OC)
+function guardarTodo() { conFija().forEach(E => { if (E.sucio) guardarAhora(E); }); if (typeof Estudios !== 'undefined') Estudios.guardar(); return cadenaGuardado; }
 async function guardar(E, contenido, titulo, fecha) {
     estado('Guardando…');
     const ahora = new Date().toISOString();
@@ -902,7 +911,8 @@ async function guardar(E, contenido, titulo, fecha) {
             if (error) throw error;
         }
         E.updated = ahora; E.contenido = contenido; E.ed?.guardado(ahora);
-        if (!entradas.some(x => x.sucio)) { estado('Guardado ✓'); setTimeout(() => { if ($('estado').textContent === 'Guardado ✓') estado(''); }, 2000); }
+        if (E.fija) Fijada.alPar();
+        if (!conFija().some(x => x.sucio)) { estado('Guardado ✓'); setTimeout(() => { if ($('estado').textContent === 'Guardado ✓') estado(''); }, 2000); }
         if (E.tipo === 'clase') {
             const f = $('lista-ent').querySelector(`.fila[data-k="${E.k}"]`);
             if (f) { f.classList.toggle('con', !!tieneAlgo(E)); f.classList.toggle('vacia', !tieneAlgo(E)); }
@@ -912,7 +922,7 @@ async function guardar(E, contenido, titulo, fecha) {
         estado('No se pudo guardar — revisa conexión. Se reintentará al seguir escribiendo.', true);
     }
 }
-window.addEventListener('beforeunload', e => { if (entradas.some(x => x.sucio)) { guardarTodo(); e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (conFija().some(x => x.sucio)) { guardarTodo(); e.preventDefault(); e.returnValue = ''; } });
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardarTodo(); });
 
 // Ir a un curso (y a una de sus notas): el Plan abre aquí una nota de su clase anterior (deuda BN).
@@ -930,13 +940,13 @@ window.addEventListener('message', async e => {
     if (e.data?.tipo === 'ws-ir' && e.source === window.parent) { irA(e.data.ctx, e.data.nota); return; }
     if (e.data?.tipo !== 'ws-guardar') return;
     await guardarTodo();
-    try { window.parent.postMessage({ tipo: 'ws-guardado', reqId: e.data.reqId, ok: !entradas.some(x => x.sucio) }, '*'); } catch (_) {}
+    try { window.parent.postMessage({ tipo: 'ws-guardado', reqId: e.data.reqId, ok: !conFija().some(x => x.sucio) }, '*'); } catch (_) {}
 });
 
 // ── Al instante: lo que cambia en otro equipo (deuda BE) ────────────────
 // Una entrada que se está escribiendo no se toca: lo de afuera se aplica al dejar de escribir.
 // Si ambos lados editaron, queda lo último guardado (lo de aquí se guarda después) y se avisa.
-const editandoSec = E => !!document.activeElement?.closest?.(`.entrada[data-k="${E.k}"]`);
+const editandoSec = E => !!document.activeElement?.closest?.(E.fija ? '#col-fija' : `.entrada[data-k="${E.k}"]`);
 const curPropios = TiempoReal.propios();   // todos los guardados recientes de esta página (deuda CU)
 function aplicarRemoto(E, r) {
     if (TiempoReal.mismaHora(E.updated, r.updated) || curPropios.es(r.updated)) return;   // es lo que guardó esta página
@@ -949,14 +959,16 @@ function aplicarRemoto(E, r) {
     const cambiaFecha = E.tipo === 'nota' && r.fecha && r.fecha !== E.fecha;
     E.contenido = r.contenido; E.updated = r.updated;
     if (E.tipo === 'nota') { E.titulo = r.titulo ?? E.titulo; E.fecha = r.fecha || E.fecha; }
+    if (E.fija) { E.ed.poner(r.contenido); E.ed.guardado(r.updated); Fijada.pintarCab(); return; }
     if (cambiaFecha) { recargarCurso(); return; }
     E.ed?.poner(r.contenido); E.ed?.guardado(r.updated);
     const sec = secDe(E.k);
     if (E.tipo === 'nota' && sec) sec.querySelector('.ent-tit').textContent = E.titulo;
+    if (Fijada.es(E)) montarEditor(E);
     pintarEntradas();
 }
 document.addEventListener('focusout', () => setTimeout(() => {
-    entradas.forEach(E => { if (E.remoto && !editandoSec(E)) aplicarRemoto(E, E.remoto); });
+    conFija().forEach(E => { if (E.remoto && !editandoSec(E)) aplicarRemoto(E, E.remoto); });
     if (recargaPend && !document.activeElement?.closest?.('#pagina [contenteditable], #pagina input')) recargarCurso();
 }, 50));
 // Cambios de estructura (nota nueva o borrada, clase nueva): se rearma el curso, sin moverse de lugar.
@@ -972,6 +984,7 @@ async function recargarCurso() {
     $('principal').scrollTop = y;
 }
 TiempoReal.escuchar('memorias', async ({ nuevo }) => {
+    if (nuevo?.sesion_id && Fijada.E?.sesionId === nuevo.sesion_id) aplicarRemoto(Fijada.E, { contenido: nuevo.contenido || '', updated: nuevo.updated_at });
     if (!nuevo?.sesion_id || (!ctxActual && !modoHoy)) return;
     const E = entradas.find(x => x.tipo === 'clase' && x.sesionId === nuevo.sesion_id);
     if (E) { aplicarRemoto(E, { contenido: nuevo.contenido || '', updated: nuevo.updated_at }); return; }
@@ -980,6 +993,10 @@ TiempoReal.escuchar('memorias', async ({ nuevo }) => {
     if (data?.contexto_id === ctxActual && data.fecha <= hoyISO() && !esGeneralActual()) recargarCurso();
 });
 TiempoReal.escuchar('bitacora_paginas', ({ evento, nuevo, viejo }) => {
+    if (Fijada.E?.tipo === 'nota') {
+        if (evento === 'DELETE') { if (viejo?.id === Fijada.E.id) Fijada.quitar(); }
+        else if (nuevo?.id === Fijada.E.id) aplicarRemoto(Fijada.E, { contenido: nuevo.contenido || '', titulo: nuevo.titulo || '', fecha: nuevo.fecha, updated: nuevo.updated_at });
+    }
     if (!ctxActual) return;
     if (evento === 'DELETE') { if (porK['n' + viejo?.id]) recargarCurso(); return; }
     if (nuevo?.contexto_id !== ctxActual) return;
@@ -987,7 +1004,7 @@ TiempoReal.escuchar('bitacora_paginas', ({ evento, nuevo, viejo }) => {
     if (!E) { recargarCurso(); return; }
     aplicarRemoto(E, { contenido: nuevo.contenido || '', titulo: nuevo.titulo || '', fecha: nuevo.fecha, updated: nuevo.updated_at });
 });
-TiempoReal.alVolver(() => recargarCurso());
+TiempoReal.alVolver(() => { recargarCurso(); Fijada.refrescar(); });
 
 // ── Inicio ──────────────────────────────────────────────────────────────
 EditorBloques.zona($('principal'));
@@ -996,6 +1013,7 @@ Pendientes.conectar(sb);
 Asistencia.iniciar(sb);
 (async function init() {
     await cargarContextos();
+    await Fijada.restaurar();
     const prm = new URLSearchParams(location.search);
     const q = prm.get('ctx');
     let ultimo = null;
@@ -1008,5 +1026,6 @@ Asistencia.iniciar(sb);
 </script>
 <script src="../comun/citar.js"></script>
 <script src="estudios.js?v=ob"></script>
+<script src="fijada.js?v=oc"></script>
 </body>
 </html>
