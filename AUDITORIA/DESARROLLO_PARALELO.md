@@ -12689,4 +12689,5 @@ a HV/HW.*
 - **Cómo:** `Asistencia.poblacion`, la misma regla de Pasar lista y del Libro (matrícula al día; una jefatura muestra a su curso; un taller, a sus integrantes, sin n°).
 - **Dónde no va:** General, ☀ Hoy, Estudios y Mejoras. En el celular la lista ya está en 📒 Libros.
 - **Probado (2026-12-21, en el computador, con nombres inventados y sin escribir en la base):** curso, jefatura, taller, General, ☀ Hoy, Estudios, Mejoras, pasar entre
-  Lista y Pendientes, retirados fuera, nombre social, nombre muy largo, lista vacía, y a 1366 de ancho sin que se muevan los botones. **Sin probar:** con la cuenta del PO.
+  Lista y Pendientes, retirados fuera, nombre social, nombre muy largo, lista vacía, y a 1366 de ancho sin que se muevan los botones. **En línea con la cuenta del PO:** 7 cursos y talleres, bien.
+- **Commit:** `5e68a55`.
