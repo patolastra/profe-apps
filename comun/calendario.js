@@ -426,7 +426,7 @@
         st.id = 'cal-aviso-estilo';
         st.textContent = '.cal-aviso-clase{display:inline-block;margin:0 0 8px;font-size:13px;font-style:italic;color:#64748b;background:#f1f5f9;border-radius:6px;padding:3px 10px}'
             + '.cal-marca{font-style:italic;font-weight:400;font-size:min(.8em,17px);color:#64748b}'
-            + '.cal-libre,.cal-libre .cal-marca{font-style:italic;font-weight:400;color:#64748b}.cal-libre .cal-marca,.cal-libre .nom{font-size:inherit;color:inherit}';
+            + '.cal-libre,.cal-libre .cal-marca{font-style:italic;font-weight:400;color:#64748b}.cal-libre .nom{color:inherit}.fila.cal-libre .cal-marca{font-size:inherit}';
         document.head.appendChild(st);
     }
     async function quitarSinClases(cliente, entradas, motivo, cid) {

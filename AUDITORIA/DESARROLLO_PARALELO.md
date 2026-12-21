@@ -12730,5 +12730,6 @@ a HV/HW.*
   `marcaHtml` escribe la marca. El nombre del feriado queda al pasar el mouse. Un feriado con algo escrito o con archivos se ve completo, con su marca. La marca reemplaza
   al aviso gris de LI en feriado, vacaciones y licencia; el administrativo lo conserva.
 - **☀ Hoy:** si ese día nadie tuvo clases sigue el mensaje único ("Feriado · …"); con licencia se ven los cursos para escribir.
+- **Ajuste (🐞 fe3bcfee y 9bc46745, 21/12):** el título de un feriado o de vacaciones es del mismo tamaño que el de un día normal, en gris e itálica; la marca, más chica.
 - **Límite:** se marcan las clases que el sistema alcanzó a crear; falta, por ejemplo, la de Orientación del 29/06 (vacaciones de invierno), que nunca se creó.
 - **Probado (2026-12-21, con datos inventados y sin escribir en la base):** los tres lugares, escribir en una licencia y el celular sin señal.
