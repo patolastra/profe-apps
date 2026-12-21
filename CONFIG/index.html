@@ -6,12 +6,15 @@
 <title>⚙️ Configuración</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js?v=nt"></script>
+<script src="../supabase/contextos.js?v=ok"></script>
+<script src="../comun/horario.js?v=ok"></script>
 <script src="../comun/semestres.js?v=ld"></script>
 <script src="../comun/iconos.js?v=ld"></script>
 <script src="../comun/cuenta.js?v=nt"></script>
+<script src="semana.js?v=ok"></script>
 <style>
 /* ⚙️ Configuración (deuda LC, 2026-12-02): lo que se configura para todo el sistema.
-   Un apartado por tema en la columna: Año escolar (semestres) y Cuenta (deuda NR). */
+   Un apartado por tema en la columna: Año escolar (paso a paso: fechas, semana y listo; deuda OK) y Cuenta (deuda NR). */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 :root {
     --bg: #ffffff; --lateral: #f7f7f5; --hover: #ececea; --activo: #e3e3e0;
@@ -39,12 +42,30 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
 .fechas .fijo { color: var(--suave); padding: 6px 0; }
 .nota { grid-column: 1 / -1; font-size: 13px; color: var(--suave); }
 .pie { display: flex; align-items: center; gap: 14px; margin-top: 22px; }
-#guardar { width: 110px; padding: 8px 0; border: 0; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 600; cursor: pointer; }
+#guardar { width: 170px; padding: 8px 0; border: 0; border-radius: 8px; background: var(--azul); color: #fff; font-weight: 600; cursor: pointer; }
 #guardar:disabled { opacity: .6; cursor: default; }
 #estado { font-size: 14px; min-height: 20px; }
 #estado.error { color: var(--rojo); }
 #estado.ok { color: var(--verde); }
-.parte[hidden] { display: none; }
+.parte[hidden], .paso[hidden], #sem-bandeja[hidden] { display: none; }
+.pasos { display: flex; gap: 6px; margin-bottom: 26px; }
+.pasos button { width: 120px; padding: 6px 0; border: 1px solid var(--linea); border-radius: 8px; background: #fff; cursor: pointer; }
+.pasos button:hover { background: var(--hover); }
+.pasos button.activo { border-color: var(--azul); color: var(--azul); background: #eff6ff; }
+#sem-bandeja { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; max-width: 900px; }
+.sem-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; max-width: 900px; }
+.sem-dia { background: var(--lateral); border-radius: 10px; padding: 10px; min-height: 270px; }
+.sem-nombre { font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.sem-curso { display: flex; align-items: center; gap: 4px; padding: 6px 9px; border: 1px solid var(--linea); border-radius: 7px; background: #fff; font-size: 14px; user-select: none; position: relative; }
+.sem-curso[draggable="true"] { cursor: grab; }
+.sem-curso span { flex: 1; min-width: 0; line-height: 1.25; }
+.sem-curso.falta { border-color: var(--azul); color: var(--azul); }
+.sem-dia .sem-curso { margin-bottom: 6px; }
+.sem-quitar { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); border: 0; border-radius: 5px; background: #fff; color: var(--suave); cursor: pointer; font-size: 12px; visibility: hidden; padding: 4px 6px; }
+.sem-curso:hover .sem-quitar, .sem-quitar:focus-visible { visibility: visible; }
+.sem-aqui { box-shadow: 0 -3px 0 -1px var(--azul); }
+.sem-aqui-fin { box-shadow: inset 0 -3px 0 -1px var(--azul); }
+#listo-dice { margin: 0 0 18px; }
 #cuenta-dice { margin-bottom: 18px; overflow-wrap: anywhere; }
 #cuenta-btn { width: 150px; padding: 8px 0; border: 1px solid #d1d5db; border-radius: 8px; background: #fff; cursor: pointer; }
 #cuenta-btn:hover { background: var(--hover); }
@@ -59,6 +80,12 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
 <main id="principal">
 <section class="parte" data-parte="anio">
     <h2>Año escolar <select id="anio" title="Año"></select></h2>
+    <div class="pasos">
+        <button data-paso="fechas" class="activo">1. Fechas</button>
+        <button data-paso="semana">2. Semana</button>
+        <button data-paso="listo">3. Listo</button>
+    </div>
+    <div class="paso" data-paso="fechas">
     <div class="fechas">
         <span></span><span class="cab">Inicio</span><span class="cab">Término</span>
         <span>1er semestre</span><input type="date" data-k="s1_inicio"><input type="date" data-k="s1_fin">
@@ -70,8 +97,17 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
         <span id="lbl-sep">De septiembre</span><input type="date" id="sep-desde"><input type="date" id="sep-hasta">
         <span class="nota">Las de invierno salen de los semestres. Las dos van solas al Calendario.</span>
     </div>
+    </div>
+    <div class="paso" data-paso="semana" hidden>
+        <div id="sem-bandeja"></div>
+        <div class="sem-dias" id="sem-dias"></div>
+    </div>
+    <div class="paso" data-paso="listo" hidden>
+        <p id="listo-dice"></p>
+        <div class="sem-dias" id="listo-dias"></div>
+    </div>
     <div class="pie">
-        <button id="guardar">Guardar</button>
+        <button id="guardar">Guardar y seguir</button>
         <span id="estado"></span>
     </div>
 </section>
@@ -85,7 +121,8 @@ h2 select { font-size: 15px; font-weight: 400; padding: 4px 8px; border: 1px sol
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 const $ = id => document.getElementById(id);
 const campos = [...document.querySelectorAll('input[data-k]')];
-let anios = [];
+let anios = [], paso = 'fechas', fechasSucias = false, cargado = '';
+const hoy = new Date().toLocaleDateString('sv');
 
 const estado = (txt, tipo) => { $('estado').textContent = txt || ''; $('estado').className = tipo || ''; };
 const fechaCorta = iso => { const [a, m, d] = iso.split('-'); return `${d}-${m}-${a}`; };
@@ -101,56 +138,119 @@ function pintarVacaciones() {
     $('inv-desde').textContent = ok ? fechaCorta(sumarDias(f.s1_fin, 1)) : '—';
     $('inv-hasta').textContent = ok ? fechaCorta(sumarDias(f.s2_inicio, -1)) : '—';
 }
-const anioSel = () => String((anios.find(a => a.id === $('anio').value) || {}).anio || '');
+const anioSel = () => $('anio').value;
+const filaAnio = () => anios.find(a => String(a.anio) === anioSel());
 
-async function cargarAnio(id) {
+// ── Paso a paso (deuda OK) ──
+let semanaLista = false;
+Semana.iniciar(sb, { bandeja: $('sem-bandeja'), dias: $('sem-dias'), alCambiar: () => estado('') });
+function irPaso(p) {
+    paso = p;
+    document.querySelectorAll('.pasos button').forEach(b => b.classList.toggle('activo', b.dataset.paso === p));
+    document.querySelectorAll('.paso').forEach(d => { d.hidden = d.dataset.paso !== p; });
+    $('guardar').style.visibility = p === 'listo' || (p === 'semana' && terminado()) ? 'hidden' : '';
     estado('');
+    if (p !== 'listo' || !semanaLista) { if (p === 'listo') $('listo-dice').textContent = ''; return; }
+    Semana.pintarResumen($('listo-dias'));
+    const f = filaAnio(), sin = Semana.sinHorario(), falta = [];
+    if (!f || !f.s1_inicio || fechasSucias) falta.push('guardar las fechas');
+    if (!Semana.guardada() || Semana.sucio()) falta.push('guardar la semana');
+    $('listo-dice').textContent = falta.length ? 'Falta ' + falta.join(' y ') + '.'
+        : terminado() ? 'Año terminado.'
+        : (f.s1_inicio > hoy ? `Las clases empiezan el ${fechaCorta(f.s1_inicio)}.` : 'Año en curso.') + (sin.length ? ` Sin horario: ${sin.join(', ')}.` : '');
+}
+document.querySelectorAll('.pasos button').forEach(b => { b.onclick = () => irPaso(b.dataset.paso); });
+// La semana de un año que ya terminó solo se mira: cambiarla cambiaría su calendario.
+const terminado = () => { const f = filaAnio(); return !!(f && f.s2_fin && f.s2_fin < hoy) || Number(anioSel()) < Number(hoy.slice(0, 4)); };
+const porGuardar = () => fechasSucias || Semana.sucio();
+window.addEventListener('beforeunload', e => { if (porGuardar()) { e.preventDefault(); e.returnValue = ''; } });
+window.anotarContexto = () => `Año escolar ${anioSel()} · ${paso}`;
+
+async function cargarAnio() {
+    const y = cargado = anioSel();
+    estado(''); fechasSucias = false; semanaLista = false;
     campos.forEach(i => { i.value = ''; });
     $('sep-desde').value = $('sep-hasta').value = '';
-    const s = await Semestres.cargar(sb, id);
-    if (s) campos.forEach(i => { i.value = s[i.dataset.k] || ''; });
+    const f = filaAnio();
+    if (f) {
+        const s = await Semestres.cargar(sb, f.id);
+        if (y !== cargado) return;
+        if (s) campos.forEach(i => { i.value = s[i.dataset.k] || ''; });
+    }
     pintarVacaciones();
     try {
-        const v = await Semestres.leerVacaciones(sb, anioSel(), SEPTIEMBRE);
+        const v = await Semestres.leerVacaciones(sb, y, SEPTIEMBRE);
+        if (y !== cargado) return;
         if (v) { $('sep-desde').value = v.desde; $('sep-hasta').value = v.hasta; }
     } catch (_) {}
+    let error = '';
+    try { await Semana.cargar(Number(y), !terminado()); if (y !== cargado) return; semanaLista = true; }
+    catch (e) { error = 'No se pudo leer la semana: ' + e.message; }
+    irPaso(paso);
+    if (error) estado(error, 'error');
 }
 
 async function iniciar() {
     try {
-        const { data, error } = await sb.from('libro_anios').select('id,anio,activo').order('anio', { ascending: false });
+        const { data, error } = await sb.from('libro_anios').select('*').order('anio', { ascending: false });
         if (error) throw error;
         anios = data || [];
     } catch (e) { estado('No se pudieron leer los años: ' + e.message, 'error'); return; }
     if (!anios.length) { estado('No hay años escolares creados.', 'error'); return; }
-    $('anio').innerHTML = anios.map(a => `<option value="${a.id}">${a.anio}</option>`).join('');
-    $('anio').value = (anios.find(a => a.activo) || anios[0]).id;
-    await cargarAnio($('anio').value);
+    // Siempre se ofrece el año que sigue al activo; su fila se crea al guardar sus fechas. Terminado el año, se abre el siguiente.
+    const activo = anios.find(a => a.activo) || anios[0], sigue = activo.anio + 1;
+    const lista = [...new Set([sigue, ...anios.map(a => a.anio)])].sort((a, b) => b - a);
+    $('anio').innerHTML = lista.map(a => `<option value="${a}">${a}</option>`).join('');
+    $('anio').value = activo.s2_fin && activo.s2_fin < hoy ? sigue : activo.anio;
+    await cargarAnio();
 }
 
-$('anio').onchange = () => cargarAnio($('anio').value);
-campos.forEach(i => i.addEventListener('input', () => { estado(''); pintarVacaciones(); }));
-['sep-desde', 'sep-hasta'].forEach(k => $(k).addEventListener('input', () => estado('')));
+$('anio').onchange = () => {
+    if (porGuardar() && !confirm(`Hay cambios sin guardar en ${cargado}. ¿Descartarlos?`)) { $('anio').value = cargado; return; }
+    cargarAnio();
+};
+campos.forEach(i => i.addEventListener('input', () => { fechasSucias = true; estado(''); pintarVacaciones(); }));
+['sep-desde', 'sep-hasta'].forEach(k => $(k).addEventListener('input', () => { fechasSucias = true; estado(''); }));
+
+async function guardarSemana() {
+    const b = $('guardar');
+    if (!semanaLista) { estado('La semana no se ha podido leer. Vuelve a abrir Configuración.', 'error'); return; }
+    if (!Semana.clases()) { estado('Arrastra al menos un curso a un día.', 'error'); return; }
+    b.disabled = true; b.textContent = 'Guardando…'; $('anio').disabled = true; estado('');
+    try { await Semana.guardar(); irPaso('listo'); }
+    catch (e) { estado(/^Falta preparar/.test(e.message) ? e.message : 'No se pudo guardar: ' + e.message, 'error'); }
+    finally { b.disabled = false; b.textContent = 'Guardar y seguir'; $('anio').disabled = false; }
+}
 
 $('guardar').onclick = async () => {
+    if (paso === 'semana') return guardarSemana();
     const f = leerCampos();
     const sd = $('sep-desde').value || null, sh = $('sep-hasta').value || null, anio = anioSel();
     const motivo = Semestres.validar(f)
+        || (Object.values(f).some(x => x.slice(0, 4) !== anio) ? `Las fechas deben ser de ${anio}.` : '')
         || (!!sd !== !!sh ? 'A las vacaciones de septiembre les falta una fecha.' : '')
         || (sd && sd > sh ? 'Las vacaciones de septiembre terminan antes de empezar.' : '')
         || (sd && (sd.slice(0, 4) !== anio || sh.slice(0, 4) !== anio) ? `Las vacaciones de septiembre deben ser de ${anio}.` : '');
     if (motivo) { estado(motivo, 'error'); return; }
     const b = $('guardar');
-    b.disabled = true; b.textContent = 'Guardando…'; estado('');
+    b.disabled = true; b.textContent = 'Guardando…'; $('anio').disabled = true; estado('');
     try {
+        if (!filaAnio()) {
+            const { data, error } = await sb.from('libro_anios').insert({ anio: Number(anio), activo: false }).select('*').single();
+            if (error) throw error;
+            anios.push(data);
+        }
         await Semestres.ponerVacaciones(sb, anio, SEPTIEMBRE, sd, sh);
-        await Semestres.guardar(sb, $('anio').value, f);
-        estado('Guardado. Las vacaciones quedaron en el Calendario.', 'ok');
+        await Semestres.guardar(sb, filaAnio().id, f);
+        Object.assign(filaAnio(), f);
+        fechasSucias = false;
+        irPaso('semana');
+        estado('Fechas guardadas.', 'ok');
     } catch (e) {
         estado(/s1_inicio|column|schema cache/i.test(e.message || '')
             ? 'Falta preparar la base: corre supabase/libro_semestres.sql en Supabase.'
             : 'No se pudo guardar: ' + e.message, 'error');
-    } finally { b.disabled = false; b.textContent = 'Guardar'; }
+    } finally { b.disabled = false; b.textContent = 'Guardar y seguir'; $('anio').disabled = false; }
 };
 
 // 🔐 Cuenta (deuda NR): la sesión de este equipo.

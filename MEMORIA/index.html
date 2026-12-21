@@ -9,6 +9,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase/config.js?v=nt"></script>
     <script src="../supabase/contextos.js"></script>
+    <script src="../comun/horario.js?v=ok"></script>
     <script src="../comun/cuenta.js?v=nt"></script>
     <script src="../comun/clase-vivo.js"></script>
     <style>
@@ -138,26 +139,24 @@
     let horario = leerJSON(HORARIO_KEY, []);           // [{ dia_semana, orden, contexto_id, nombre }]
     async function cargarHorario() {
         try {
-            const { data, error } = await conTiempo(sb.from('horario')
-                .select('dia_semana, orden, contexto_id, contextos(nombre)').eq('activo', true).order('orden'));
+            const { data, error } = await conTiempo(Horario.leer(sb, 'contextos(nombre)'));
             if (error) throw error;
-            horario = (data || []).filter(h => h.contextos).map(h => ({ dia_semana: h.dia_semana, orden: h.orden,
+            horario = (data || []).filter(h => h.contextos).map(h => ({ anio: h.anio, dia_semana: h.dia_semana, orden: h.orden,
                 contexto_id: h.contexto_id, nombre: h.contextos.nombre }));
             guardarJSON(HORARIO_KEY, horario);
         } catch (_) {}
     }
     const diaSB = iso => (new Date(iso + 'T12:00:00').getDay() + 6) % 7;   // 0 = lunes
-    const clasesDe = iso => horario.filter(h => Number(h.dia_semana) === diaSB(iso));
+    const clasesDe = iso => Horario.delDia(horario, iso);
 
     // Fechas: últimas 4 semanas, solo los días que tienen clases en el horario; la más reciente primero.
     function poblarFechas() {
         const elegida = elFecha.value;
-        const dias = new Set(horario.map(h => Number(h.dia_semana)));
         const hoy = new Date(); hoy.setHours(12, 0, 0, 0);
         elFecha.innerHTML = '';
         for (let i = 0; i < 28; i++) {
             const d = new Date(hoy); d.setDate(hoy.getDate() - i);
-            if (!dias.has((d.getDay() + 6) % 7)) continue;
+            if (!clasesDe(fechaISO(d)).length) continue;
             const o = document.createElement('option');
             o.value = fechaISO(d); o.textContent = fechaLabel(d) + (i === 0 ? ' (hoy)' : '');
             elFecha.appendChild(o);

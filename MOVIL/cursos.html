@@ -18,7 +18,8 @@
 <script src="../comun/clase-vivo.js"></script>
 <link rel="stylesheet" href="../comun/editor-bloques.css">
 <script src="../comun/editor-bloques.js"></script>
-<script src="../comun/pendientes.js?v=kg"></script>
+<script src="../comun/horario.js?v=ok"></script>
+<script src="../comun/pendientes.js?v=ok"></script>
 <script src="../comun/tiempo-real.js"></script>
 <script src="../comun/calendario.js?v=oe2"></script>
 <script src="../comun/fotos-clase.js?v=nt"></script>
@@ -184,7 +185,7 @@ async function cargarBase() {
     try {
         const [cx, ho] = await Promise.all([
             conTiempo(sb.from('contextos').select('id, nombre, activo')),
-            conTiempo(sb.from('horario').select('dia_semana, orden, contexto_id, contextos(nombre)').eq('activo', true).order('orden')),
+            conTiempo(Horario.leer(sb, 'contextos(nombre)')),
         ]);
         if (!cx.error) {
             contextos = (cx.data || []).filter(c => c.activo !== false).map(c => ({ id: c.id, nombre: c.nombre }))
@@ -192,7 +193,7 @@ async function cargarBase() {
             guardarJSON(CTX_KEY, contextos);
         }
         if (!ho.error) {
-            horario = (ho.data || []).filter(h => h.contextos).map(h => ({ dia_semana: h.dia_semana, orden: h.orden, contexto_id: h.contexto_id, nombre: h.contextos.nombre }));
+            horario = (ho.data || []).filter(h => h.contextos).map(h => ({ anio: h.anio, dia_semana: h.dia_semana, orden: h.orden, contexto_id: h.contexto_id, nombre: h.contextos.nombre }));
             guardarJSON(HORARIO_KEY, horario);
         }
     } catch (_) {}
@@ -201,7 +202,7 @@ const ctxDe = id => contextos.find(c => c.id === id);
 const infoCtx = id => { const c = ctxDe(id); return c ? contextoInfo(c.nombre) : { icono: '📁', label: '' }; };
 const esGeneral = id => ctxDe(id)?.nombre === 'GENERAL';
 const diaSB = iso => (new Date(iso + 'T12:00:00').getDay() + 6) % 7;   // 0 = lunes
-const tieneClaseHoy = id => horario.some(h => h.contexto_id === id && Number(h.dia_semana) === diaSB(hoyISO()));
+const tieneClaseHoy = id => Horario.delDia(horario, hoyISO()).some(h => h.contexto_id === id);
 function vivoId() {
     const v = ClaseVivo.enCurso();
     return v ? contextos.find(c => c.nombre === v.ctx)?.id || null : null;
@@ -640,10 +641,10 @@ function armarHoy(fecha, sesiones, quedan) {
     if (entradas.every(E => E.libre)) entradas = [];
 }
 function clasesDelDia(fecha, sesiones) {
-    const dia = diaSB(fecha), copia = leerJSON(COPIA_KEY, {}), cola = leerJSON(COLA_KEY, {});
+    const copia = leerJSON(COPIA_KEY, {}), cola = leerJSON(COLA_KEY, {});
     const valido = id => ctxDe(id) && !esGeneral(id);
     const orden = [];
-    horario.filter(h => Number(h.dia_semana) === dia && valido(h.contexto_id)).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0))
+    Horario.delDia(horario, fecha).filter(h => valido(h.contexto_id))
         .forEach(h => { if (!orden.includes(h.contexto_id)) orden.push(h.contexto_id); });
     (sesiones || []).forEach(sx => { if (valido(sx.contexto_id) && !orden.includes(sx.contexto_id)) orden.push(sx.contexto_id); });
     Object.values(cola).forEach(it => { if (it.tipo === 'clase' && it.fecha === fecha && valido(it.ctx) && !orden.includes(it.ctx)) orden.push(it.ctx); });

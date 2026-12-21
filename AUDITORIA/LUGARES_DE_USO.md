@@ -122,6 +122,7 @@
 | `calendario.js` (JZ) | Dashboard: las 3 semanas y la vista Mes (LD: un día de vacaciones se ve solo con su emoticón y "Vacaciones", sin cursos) · Plan: aviso "Sin clases" junto al título · bitácora (LI: Cursos PC y celular, 🕘 Historial): por qué no hubo clase. Los días sin clases los salta también `Pendientes.proximaClase` (todos sus lugares) y el traspaso del jueves en Supabase |
 | `ensayos.js` (FJ) | Dashboard: pestaña 🎭 · celular: inicio sin clase, pestaña 🎭. Se anotan con `/ensayo` o `/prueba` en todo cuadro de `pendientes.js` y en el editor de bloques (Dashboard, Plan, Bitácora, Historial, Cursos, celular) |
 | `nombre-asset.js` | Biblioteca/Entrenador · Lector · Plan · Planificaciones · Workspace |
+| `horario.js` (OK) | Horario por año. ⚙️ Configuración (paso 2. Semana, lo escribe) · Dashboard y Plan · `pendientes.js` (toda página que la use debe incluir antes `horario.js`: Plan, Bitácoras PC y celular, inicio del celular, Workspace) · Memoria · ADMIN. El traspaso del jueves hace lo mismo en la base (`supabase/horario_anio.sql`) |
 | `semestres.js` (LB) | ⚙️ Configuración (Año escolar: escribir las fechas; LC) · Libro del PC (📊 Promedios, se pone al día al guardar en Configuración; lista de evaluaciones y Archivo por semestre, ficha del estudiante) · 📒 Libros del celular (📊 Promedios). Las vacaciones van al Calendario como un Feriado de todo el colegio |
 
 ## Libro de clases (`LIBRO/index.html`)

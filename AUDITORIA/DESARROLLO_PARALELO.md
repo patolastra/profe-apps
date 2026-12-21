@@ -12799,3 +12799,17 @@ a HV/HW.*
   cambia de tono (simulada). **Sin probar:** guardar con la cuenta, un celular real, la copia en la Pizarra y el Ensayo.
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
+
+### OK. Abrir un año nuevo desde ⚙️ Configuración — ETAPA 1 LISTA, SIN PUBLICAR (2026-12-21)
+- **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
+- **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
+  2026, con franja visible y "Borrar lo de prueba".
+- **Etapas:** (1) año y horario · (2) cursos, talleres y escuelas propios de cada año · (3) listas, cursos que suben de nivel, cambio de año del Libro y marcha blanca · (4) mirar años anteriores.
+- **Etapa 1:** `horario.anio` y viernes (`supabase/horario_anio.sql`). El horario de una fecha es el de su año (`comun/horario.js`); un año sin semana armada usa la del último anterior que la tenga, así nada cambia
+  hasta armar 2027. En Configuración → Año escolar: 1. Fechas · 2. Semana (arrastrar; parte con la del año anterior) · 3. Listo (`CONFIG/semana.js`). Escuela, Cursos y Listas se suman en sus etapas. La semana de
+  un año terminado solo se mira. La fila de 2027 en `libro_anios` nace inactiva: el Libro sigue en 2026.
+- **Lugares:** Dashboard (3 semanas, Mes, eventos, reemplazos; quinta columna solo si el año tiene viernes), próxima clase de los pendientes, traspaso del jueves, ☀ Hoy de Bitácoras (PC y celular), Memoria y ADMIN.
+- **Orden:** el PO pega el SQL y después se publica. La versión publicada sigue funcionando con el SQL puesto, y la nueva funciona sin él salvo guardar una semana (avisa).
+- **Probado (2026-12-21):** el SQL dos veces en una base temporal con cursos inventados (traspaso con y sin 2027, viernes, sin repetidos) y las pantallas con datos simulados: fechas, arrastrar, quitar, ordenar,
+  guardar, un guardado que falla y su reintento, 2026 intacto, Dashboard con 4 y 5 días, Bitácoras, celular y ADMIN. **Sin probar:** con la cuenta y la base reales, y en un celular real.
+- **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.

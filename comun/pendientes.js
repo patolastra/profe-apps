@@ -418,15 +418,14 @@
             if (hoyDada) cand = cand.slice(1);
         }
         if (cand[0]) return { contexto_id: cid, sesion_id: cand[0].id, fecha: cand[0].fecha };
-        const { data: hor } = await sb.from('horario').select('dia_semana').eq('contexto_id', cid).eq('activo', true);
-        const dias = new Set((hor || []).map(h => (Number(h.dia_semana) + 1) % 7));   // 0 = lunes → getDay 1
-        if (!dias.size) return { contexto_id: cid, sesion_id: null };
+        const { data: hor } = await Horario.leer(sb);
+        if (!(hor || []).some(h => h.contexto_id === cid)) return { contexto_id: cid, sesion_id: null };
         const d = new Date(minimo + 'T12:00:00');
         if (despuesDe && despuesDe >= minimo) { d.setTime(new Date(despuesDe + 'T12:00:00').getTime()); d.setDate(d.getDate() + 1); }
         else if (hoyDada && minimo === hoy) d.setDate(d.getDate() + 1);
         for (let i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) {   // 6 semanas: alcanza para unas vacaciones anotadas
-            if (!dias.has(d.getDay())) continue;
             const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            if (!Horario.delDia(hor, f).some(h => h.contexto_id === cid)) continue;   // el horario del año de esa fecha (OK)
             if (sinClases(f)) continue;
             let { data: s } = await sb.from('sesiones').select('id').eq('contexto_id', cid).eq('fecha', f).maybeSingle();
             if (!s) ({ data: s } = await sb.from('sesiones').insert({ contexto_id: cid, fecha: f }).select('id').single());

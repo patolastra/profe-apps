@@ -15,7 +15,8 @@
 <link rel="stylesheet" href="../comun/citar.css">
 <script src="../comun/editor-bloques.js?v=od"></script>
 <link rel="stylesheet" href="../comun/pendientes.css">
-<script src="../comun/pendientes.js?v=kg"></script>
+<script src="../comun/horario.js?v=ok"></script>
+<script src="../comun/pendientes.js?v=ok"></script>
 <script src="../comun/asistencia.js"></script>
 <script src="../comun/tiempo-real.js?v=iu"></script>
 <script src="../comun/calendario.js?v=oe2"></script>
@@ -459,7 +460,7 @@ $('pagina').addEventListener('click', async e => {
 });
 
 // ── ☀ Hoy (deuda CM): las bitácoras de todas las clases de un día, en una página ──────────────
-// Clases del día = el horario de ese día de la semana (lun–jue = 0–3) + las sesiones de esa fecha que no estén en él.
+// Clases del día = el horario de esa fecha (comun/horario.js) + las sesiones de esa fecha que no estén en él.
 // Una clase sin sesión todavía se ve vacía y la sesión se crea al escribir (como en el Planificador).
 let motivoHoy = null;   // OA: por qué no hay clases ese día
 async function abrirHoy(fecha) {
@@ -481,9 +482,8 @@ async function abrirHoy(fecha) {
     $('hoy-nav').style.display = '';
     $('ruta').textContent = '☀ Hoy · ' + tituloFecha(fecha);
     $('pagina').innerHTML = '<div class="lat-vacio" style="padding:0">Cargando…</div>';
-    const dow = fechaD(fecha).getDay() - 1;
     const [hor, ses, motivo] = await Promise.all([
-        dow >= 0 && dow <= 3 ? sb.from('horario').select('contexto_id, orden, hora_inicio, activo').eq('dia_semana', dow) : Promise.resolve({ data: [] }),
+        Horario.leer(sb),
         sb.from('sesiones').select('id, contexto_id, fecha, memorias(contenido, audios, updated_at)').eq('fecha', fecha),
         Calendario.motivos(sb),
     ]);
@@ -491,7 +491,7 @@ async function abrirHoy(fecha) {
     if (hor.error || ses.error) estado('No se pudo cargar todo — revisa conexión.', true); else estado('');
     const valido = cid => { const c = contextos.find(x => x.id === cid); return c && c.nombre !== 'GENERAL'; };
     const orden = [];
-    (hor.data || []).filter(h => h.activo !== false && valido(h.contexto_id))
+    Horario.delDia(hor.data, fecha).filter(h => valido(h.contexto_id))
         .sort((a, b) => String(a.hora_inicio || '').localeCompare(String(b.hora_inicio || '')) || (a.orden ?? 0) - (b.orden ?? 0))
         .forEach(h => { if (!orden.includes(h.contexto_id)) orden.push(h.contexto_id); });
     (ses.data || []).forEach(sx => { if (valido(sx.contexto_id) && !orden.includes(sx.contexto_id)) orden.push(sx.contexto_id); });
