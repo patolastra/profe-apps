@@ -12768,3 +12768,14 @@ a HV/HW.*
   publicada en otra ventana (sigue publicada, también para los estudiantes) y un guardado que falla (avisa). **Sin probar:** guardar de verdad con la cuenta y editar un
   solo verso con el mouse.
 - **Commit:** `6d0b89a`.
+
+### OI. La Ficha de la canción, primera pestaña del Editor de arreglos — EN CURSO (2026-12-21)
+- **Origen:** nota del PO (12/12): "aquí mismo debería estar la ficha de la canción, dentro del editor y como primera cosa". El PO eligió la **Ficha completa** (opción A de dos dibujadas).
+- **Qué:** `EDITOR/` suma 📋 Ficha (= `TEMPO/` tal cual) antes de 🎼 Arreglo · 🎶 Armonía · ♬ Melodía. Al elegir una canción en el editor se abre en la Ficha; lo que se toca en la Biblioteca o el
+  Plan sigue abriendo directo en su pestaña. Al cerrar el editor se guarda también la Ficha.
+- **Lugares:** ⏱ Tempo y ✏️ de la Ficha en la Biblioteca, 📋 del Entrenador (también en el Plan) y los botones Tempo del Arreglo llevan a esa pestaña; ya no hay pestaña `tempo:<canción>`. Una canción elegida
+  en el editor del menú + se reconoce: no se abre un segundo editor.
+- **Sonido:** entre la Ficha y un editor suena uno solo, como antes entre pestañas.
+- **Probado (2026-12-21, en el computador, sin escribir datos):** abrir en la Ficha, tocar con Espacio, pasar al Arreglo (la grabación se detiene) y volver con su botón Tempo, abrir directo en el Arreglo,
+  guardar la Ficha al cerrar (guardado simulado) y los avisos de la Biblioteca y del Entrenador. El reconocimiento del editor del menú +, solo con datos de ejemplo. **Sin probar:** dentro del
+  Workspace con la clave del profe, y el 📋 desde el Plan.

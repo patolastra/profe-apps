@@ -6,14 +6,14 @@
 <title>Editor de arreglos</title>
 <!--
   🎼 Editor de arreglos (antes "Editor musical"; deudas FY y NV): una sola ventana por canción con sus editores en pestañas:
-    ♬ Melodía (MELODIA/: piano y metalófono) · 🎶 Armonía (ARMONIA/, la hoja de acordes, deuda JW) · 🎼 Arreglo (ARREGLO/: una pestaña por instrumento, deuda HF).
+    📋 Ficha (TEMPO/, la Ficha completa de la canción, primera pestaña; deuda OI) · ♬ Melodía (MELODIA/: piano y metalófono) · 🎶 Armonía (ARMONIA/, la hoja de acordes, deuda JW) · 🎼 Arreglo (ARREGLO/: una pestaña por instrumento, deuda HF).
   Cada pestaña es el editor de siempre, adentro (mismos recursos, mismos archivos, links de estudiantes intactos), y
   quedan las dos abiertas: cambiar de pestaña no pierde lo escrito. En cada pestaña se elige cuál de los recursos de
   esa clase editar, o ＋ Nueva.
   Workspace: al cerrar se guarda lo pendiente de las dos (ws-guardar → a cada editor); los avisos de los editores
   (ws-abrir…) pasan a la ventana de arriba; { tipo:'ws-ir', tab, asset } elige pestaña y recurso sin recargar.
-  Dirección: ?cancion=<id>[&tab=melodia|arreglo][&asset=<id>] · ?asset=<id> (busca su canción) · sin nada: elegir canción.
-  Etapas siguientes (a decidir): compartir la Ficha, la grabación y la vista previa; pestaña 🎸 Tablatura.
+  Dirección: ?cancion=<id>[&tab=ficha|arreglo|armonia|melodia][&asset=<id>] (sin tab: la Ficha) · ?asset=<id> (busca su canción) · sin nada: elegir canción.
+  Etapas siguientes (a decidir): compartir la grabación y la vista previa; pestaña 🎸 Tablatura.
 -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js?v=nt"></script>
@@ -48,6 +48,7 @@
 <body>
 <div id="barra">
     <div id="cancion">🎼 Editor de arreglos</div>
+    <button class="pest" data-tab="ficha" title="Ficha de la canción: tonalidad, compás, tempo, secciones y adaptaciones">📋 Ficha</button>
     <button class="pest" data-tab="arreglo" title="Arreglo de la canción: una pestaña por instrumento (piano, cajón…)">🎼 Arreglo</button>
     <button class="pest" data-tab="armonia" title="Los acordes de la canción, por sus secciones (deudas JW, LP)">🎶 Armonía</button>
     <button class="pest" data-tab="melodia">♬ Melodía</button>
@@ -62,13 +63,14 @@ const sb = (() => { try { return window.supabase.createClient(SUPABASE_URL, SUPA
 const $ = id => document.getElementById(id);
 const esc = t => String(t ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 const EDITORES = {
+    ficha:   { tipo: 'tempo', src: '../TEMPO/index.html', nueva: '' },   // OI: una por canción, sin lista de recursos
     melodia: { tipo: 'melodia', src: '../MELODIA/index.html', nueva: '＋ Nueva melodía' },
     arreglo: { tipo: 'arreglo', src: '../ARREGLO/index.html', nueva: '＋ Nuevo arreglo' },
     armonia: { tipo: 'armonia', src: '../ARMONIA/index.html', nueva: '＋ Nueva armonía' },   // JW
 };
 let cancionId = PARAMS.get('cancion'), cancionNombre = '';
-let tab = EDITORES[PARAMS.get('tab')] ? PARAMS.get('tab') : 'arreglo';   // LP: el Arreglo va primero
-let recursos = { melodia: [], arreglo: [], armonia: [] };
+let tab = EDITORES[PARAMS.get('tab')] ? PARAMS.get('tab') : 'ficha';   // OI: la Ficha va primero
+let recursos = { ficha: [], melodia: [], arreglo: [], armonia: [] };
 const marcos = {};          // tab → iframe
 const pedido = {};          // tab → recurso pedido al abrirlo (mientras el editor carga)
 
@@ -85,7 +87,7 @@ async function cargarRecursos() {
     const { data } = await sb.from('repertorio_assets').select('id, tipo, etiqueta, instrumento, tonalidad, dificultad, clase, simplificado, created_at, orden')
         .eq('cancion_id', cancionId).in('tipo', ['melodia', 'arreglo', 'armonia']);
     const lista = (data || []).sort((a, b) => (a.orden || 0) - (b.orden || 0) || String(a.created_at).localeCompare(String(b.created_at)));
-    recursos = { melodia: lista.filter(a => a.tipo === 'melodia'), arreglo: lista.filter(a => a.tipo === 'arreglo'), armonia: lista.filter(a => a.tipo === 'armonia') };
+    recursos = { ficha: [], melodia: lista.filter(a => a.tipo === 'melodia'), arreglo: lista.filter(a => a.tipo === 'arreglo'), armonia: lista.filter(a => a.tipo === 'armonia') };
 }
 function nombreRecurso(a) {
     const p = partesAsset(a);
@@ -94,6 +96,7 @@ function nombreRecurso(a) {
 }
 function pintarRecursos() {
     const sel = $('recurso'), actual = assetDe(tab);
+    sel.style.visibility = tab === 'ficha' ? 'hidden' : '';
     sel.innerHTML = recursos[tab].map(a => `<option value="${a.id}">${esc(nombreRecurso(a))}</option>`).join('')
         + `<option value="">${EDITORES[tab].nueva}</option>`;
     sel.value = actual && recursos[tab].some(a => a.id === actual) ? actual : '';
@@ -107,17 +110,21 @@ function srcDe(t, asset, inst) {
     const wsv = new URLSearchParams(location.search).get('wsv');
     return `${EDITORES[t].src}?${new URLSearchParams({ ...(asset ? { asset } : { cancion: cancionId }), ...(wsv ? { wsv } : {}), ...(t === 'arreglo' && inst ? { inst } : {}) })}`;
 }
+// El teclado va a la Ficha al mostrarla (Espacio toca, Enter marca)
+function enfocar(t) { try { marcos[t].contentWindow.focus(); } catch (_) {} }
 // Muestra una pestaña; si se pide un recurso distinto del que tiene abierto, lo guarda antes y lo cambia
 // inst (NE): en el Arreglo, el instrumento que se muestra (o 'mapa')
 async function ir(t, asset, inst) {
+    // Entre la Ficha y un editor suena uno solo, como cuando estaban en pestañas distintas del Workspace (OI)
+    if (t !== tab && (t === 'ficha' || tab === 'ficha')) { try { marcos[tab]?.contentWindow.postMessage({ tipo: 'ws-callar' }, '*'); } catch (_) {} }
     tab = t;
     if (!marcos[t]) {
         const f = document.createElement('iframe');
-        f.title = t === 'melodia' ? 'Editor de Melodías' : t === 'armonia' ? 'Armonía' : 'Editor de Arreglos';
+        f.title = t === 'ficha' ? 'Ficha de la canción' : t === 'melodia' ? 'Editor de Melodías' : t === 'armonia' ? 'Armonía' : 'Editor de Arreglos';
         f.allow = 'autoplay; fullscreen';
         pedido[t] = asset === undefined ? recursos[t][0]?.id || null : asset;
         f.src = srcDe(t, pedido[t], inst);
-        f.addEventListener('load', () => { if (t === tab) pintarRecursos(); });
+        f.addEventListener('load', () => { if (t === tab) { pintarRecursos(); if (t === 'ficha') enfocar(t); } });
         $('cuerpo').appendChild(f);
         marcos[t] = f;
     } else if (asset !== undefined && asset !== assetDe(t)) {
@@ -128,10 +135,11 @@ async function ir(t, asset, inst) {
         try { marcos[t].contentWindow.postMessage({ tipo: 'editor-inst', inst }, '*'); } catch (_) {}
     }
     pintarPestanas(); pintarRecursos();
+    if (t === 'ficha') enfocar(t);
     try { marcos[t].contentWindow.postMessage({ tipo: 'editor-visible' }, '*'); } catch (_) {}   // LW: el editor relee sus listas
     try { history.replaceState(null, '', `?${new URLSearchParams({ cancion: cancionId, tab: t })}`); } catch (_) {}
 }
-document.querySelectorAll('.pest').forEach(b => b.onclick = () => { ir(b.dataset.tab); b.blur(); });
+document.querySelectorAll('.pest').forEach(b => b.onclick = () => { b.blur(); ir(b.dataset.tab); });
 $('recurso').addEventListener('mousedown', async () => { await cargarRecursos(); pintarRecursos(); });
 $('recurso').onchange = e => { ir(tab, e.target.value || null); e.target.blur(); };
 // Un recurso nuevo recién guardado en el editor aparece solo en la lista
@@ -160,13 +168,15 @@ window.addEventListener('message', async e => {
     const deEditor = Object.values(marcos).some(f => f.contentWindow === e.source);
     if (deEditor) {
         if (m.tipo === 'ws-guardado' && esperas.has(m.reqId)) { const ok = esperas.get(m.reqId); esperas.delete(m.reqId); ok(m.ok !== false); return; }
+        // El Arreglo pide la Ficha de esta misma canción (OI): se muestra aquí
+        if (m.tipo === 'ws-abrir' && m.key === `editor:${cancionId}` && EDITORES[m.ir?.tab]) { ir(m.ir.tab, m.ir.asset, m.ir.inst); return; }
         if (window.parent !== window && typeof m.tipo === 'string' && m.tipo.startsWith('ws-') && m.tipo !== 'ws-sonando') {
-            try { window.parent.postMessage(m, '*'); } catch (_) {}          // ws-abrir (Ficha, Entrenador…) al Workspace
+            try { window.parent.postMessage(m, '*'); } catch (_) {}          // ws-abrir (Entrenador…) al Workspace
         }
         return;
     }
     if (e.source !== window.parent) return;
-    if (m.tipo === 'ws-guardar') {           // el Workspace cierra la pestaña: se guarda lo de los dos editores
+    if (m.tipo === 'ws-guardar') {           // el Workspace cierra la pestaña: se guarda lo de todos los editores
         const oks = await Promise.all(Object.keys(marcos).map(guardarEditor));
         window.parent.postMessage({ tipo: 'ws-guardado', reqId: m.reqId, ok: oks.every(Boolean) }, '*');
     } else if (m.tipo === 'ws-ir') {          // la Biblioteca pide otra pestaña o recurso de esta misma canción
@@ -241,7 +251,7 @@ async function elegirCancion() {
 </script>
 <script>
 // 📍 ⌨ Anotar rápido (deuda IV): qué pestaña tenía abierta el Editor musical
-window.anotarContexto = () => `Editor de arreglos de "${cancionNombre || '?'}" · pestaña ${tab === 'arreglo' ? '🎼 Arreglo' : tab === 'armonia' ? '🎶 Armonía' : '♬ Melodía'}${cancionId ? ` [canción ${cancionId}]` : ''}`;
+window.anotarContexto = () => `Editor de arreglos de "${cancionNombre || '?'}" · pestaña ${tab === 'ficha' ? '📋 Ficha' : tab === 'arreglo' ? '🎼 Arreglo' : tab === 'armonia' ? '🎶 Armonía' : '♬ Melodía'}${cancionId ? ` [canción ${cancionId}]` : ''}`;
 </script>
 </body>
 </html>

@@ -71,7 +71,8 @@
 |---|---|
 | Biblioteca, ficha de la canción | ＋ y ✏️ de Melodía y de Arreglo, "+ Arreglo de piano": `abrirEditorMusical(cancion, tab, asset)` → una pestaña `editor:<canción>` del Workspace (si ya está, `ws-ir` cambia de pestaña o recurso) |
 | Workspace, menú + | 🎼 Editor de arreglos (entrada `melodias`): lista de canciones · también 🎼 Crear un arreglo del 🎹 Piano (`TECLADO/`, FZ) |
-| Adentro | ♬ Melodía = `MELODIA/` · 🎹 Arreglo de piano = `ARREGLO/` (cada uno tal cual; sus avisos pasan al Workspace) |
+| 📋 Ficha de la canción (OI) | ⏱ Tempo y ✏️ de la Ficha en la Biblioteca · 📋 del Entrenador (también en el mínimo del Plan) · botones Tempo del Arreglo → pestaña `ficha` del editor de esa canción |
+| Adentro | 📋 Ficha = `TEMPO/` (primera) · ♬ Melodía = `MELODIA/` · 🎹 Arreglo de piano = `ARREGLO/` (cada uno tal cual; sus avisos pasan al Workspace) |
 
 ## Arreglo de piano (`ARREGLO/index.html` + `PIANO/?r=`, deuda ES)
 
