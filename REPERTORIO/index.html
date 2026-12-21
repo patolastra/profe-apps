@@ -3801,6 +3801,17 @@ async function sbUpsertAsset(a) {
     const { error } = await sb.from('repertorio_assets').upsert(a);
     if (error) throw error;
 }
+// Un recurso que ya existe se guarda solo con los campos que cambiaron (OH): reenviarlo entero devolvía a lo antiguo lo
+// cambiado en otra ventana (publicado, etiqueta…). Lo que no se editó aquí se toma de lo guardado, en todas las copias.
+async function sbActualizarAsset(a, campos) {
+    const cambios = Object.fromEntries(campos.map(k => [k, a[k] ?? null]));
+    const { data, error } = await sb.from('repertorio_assets').update(cambios).eq('id', a.id).select('id, estado, etiqueta, mensaje, orden');
+    if (error) throw error;
+    const fila = data?.[0];
+    if (!fila) throw new Error('el recurso ya no existe o falta entrar con la cuenta');
+    const copia = canciones.find(c => c.id === a.cancion_id)?.assets?.find(x => x.id === a.id);
+    for (const x of new Set([a, copia])) if (x) Object.assign(x, fila);
+}
 
 // ⭐ Personal: marca propia de la canción (no es un curso). Solo toca su fila PERSONAL.
 async function sbGuardarPersonal(cancionId, on) {
@@ -5793,7 +5804,7 @@ async function ritmoEdGuardar() {
             const a = (c.assets || []).find(x => x.id === ritmoEd.assetId);
             if (!a) { toast('Asset no encontrado'); return; }
             const updated = { ...a, etiqueta, contenido };
-            await sbUpsertAsset(updated);
+            await sbActualizarAsset(updated, ['etiqueta', 'contenido']);
             Object.assign(a, updated);
             toast('Ritmo actualizado ✓');
         } else {
@@ -8624,7 +8635,7 @@ async function entBusqUsar(i) {
     }
     if (!confirm('¿Reemplazar la letra actual de la canción por esta?\nLa sincronización anterior se pierde.')) return;
     const nuevo = { ...actual, contenido, synced, lrclib_id: h.id };
-    try { await sbUpsertAsset(nuevo); }
+    try { await sbActualizarAsset(nuevo, ['contenido', 'synced', 'lrclib_id']); }
     catch (e) { toast('⚠ No se pudo guardar la letra — revisa la conexión'); return; }
     for (const lista of [song.assets, canciones.find(c => c.id === song.id)?.assets]) {
         const a = (lista || []).find(x => x.id === actual.id);
@@ -9666,7 +9677,7 @@ function entEditLineaContextMenu(e, i) {
                 if (asset) {
                     asset.contenido = entrenadorLines.map(l => l.text).join('\n');
                     if (asset.synced) asset.synced = entrenadorLines.filter(l => l.text.trim()).map(l => `[${msToLrcTs(l.time)}${l.timeOut !== undefined ? '-' + msToLrcTs(l.timeOut) : ''}]${l.text}`).join('\n');
-                    entGuardarAssetActivo(asset);
+                    entGuardarAssetActivo(asset, asset.synced ? ['contenido', 'synced'] : ['contenido']);
                     const songAsset = (entrenadorSong?.assets || []).find(a => a.id === asset.id);
                     if (songAsset) { songAsset.contenido = asset.contenido; if (asset.synced) songAsset.synced = asset.synced; }
                 }
@@ -11627,7 +11638,12 @@ function entSalirEdicion() {
 
     const asset = entrenadorAssetActivo;
     if (asset) {
-        if ('segunda_voz' in asset) entPonerVoz2EnAsset(asset);
+        const campos = teniaSync ? ['contenido', 'synced'] : ['contenido'];   // OH: solo lo que cambia
+        if ('segunda_voz' in asset) {
+            const antes = JSON.stringify(asset.segunda_voz || null);
+            entPonerVoz2EnAsset(asset);
+            if (JSON.stringify(asset.segunda_voz) !== antes) campos.push('segunda_voz');
+        }
         asset.contenido = entrenadorLines.map(l => l.text).join('\n');
         if (teniaSync) {
             asset.synced = entrenadorLines.filter(l => l.text.trim()).map(l => {
@@ -11635,7 +11651,7 @@ function entSalirEdicion() {
                 return `${ts}${l.text}`;
             }).join('\n');
         }
-        entGuardarAssetActivo(asset);
+        entGuardarAssetActivo(asset, campos);
         const songAsset = (entrenadorSong?.assets || []).find(a => a.id === asset.id);
         if (songAsset) { songAsset.contenido = asset.contenido; if (teniaSync) songAsset.synced = asset.synced; }
     }
@@ -11714,21 +11730,25 @@ function entAjustarSync(i, delta) {
 
 // ── ÚNICO PUNTO OFICIAL DE PERSISTENCIA DEL ENTRENADOR ────────────────────────
 // Regla del sistema: TODO guardado del asset del Entrenador pasa por acá.
-// Ningún otro código del Entrenador debe llamar a sbUpsertAsset() directamente.
+// Ningún otro código del Entrenador debe guardar el asset directamente. `campos`: los que cambiaron (OH).
 //  · Serializa las escrituras (una a la vez → orden de persistencia determinista).
 //  · Espera (await) el resultado; nunca traga el error: lo registra y avisa por toast.
 //  · Un fallo NO bloquea los guardados siguientes (la cadena continúa igual).
 let entSaveChain = Promise.resolve();
-function entGuardarAssetActivo(asset) {
+const entSinGuardar = new Map();   // id → campos de un guardado que falló: van con el siguiente (OH)
+function entGuardarAssetActivo(asset, campos) {
     if (!asset || asset._prueba) return entSaveChain;   // la letra en prueba nunca se guarda
     const run = async () => {
+        const todos = [...new Set([...(entSinGuardar.get(asset.id) || []), ...campos])];
         try {
-            await sbUpsertAsset(asset);
+            await sbActualizarAsset(asset, todos);
+            entSinGuardar.delete(asset.id);
             if (asset.tipo === 'letra') cancionPublicaAlDia(asset.cancion_id, asset);   // EQ: la versión estudiante al día
             if (asset.tipo === 'letra' && window.AlDia) AlDia.avisar({ cancion: asset.cancion_id, tipo: 'letra', id: asset.id });   // HG: la Ficha abierta la sigue
         } catch (e) {
+            entSinGuardar.set(asset.id, todos);
             console.error('Error guardando asset del Entrenador:', e);
-            toast('⚠ No se pudo guardar — revisá la conexión');
+            toast('⚠ No se pudo guardar — revisa la conexión');
         }
     };
     entSaveChain = entSaveChain.then(run, run);
@@ -11744,7 +11764,7 @@ async function entGuardarSyncAsset() {
     }).join('\n');
     const songAsset = (entrenadorSong?.assets || []).find(a => a.id === asset.id);
     if (songAsset) songAsset.synced = asset.synced;
-    return entGuardarAssetActivo(asset);
+    return entGuardarAssetActivo(asset, asset.contenido ? ['contenido', 'synced'] : ['synced']);   // el texto y sus tiempos van juntos
 }
 
 function entTapMoveCursor(i) {

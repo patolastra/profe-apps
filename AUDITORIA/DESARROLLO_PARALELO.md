@@ -12756,3 +12756,14 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador y sin escribir en la base):** ✏️ y "+ Agregar recurso → Letra", con y sin letra; escribir y salir conserva los tiempos; pegar una
   letra y reemplazarla con el buscador; una canción que recordaba otro recurso abierto; los demás tipos de "+ Agregar recurso". **Sin probar:** guardar de verdad con la cuenta.
 - **Commit:** `dd15990`.
+
+### OH. Guardar una letra o un ritmo envía solo lo que cambió — HECHA (2026-12-21)
+- **Origen:** nota técnica de Claude en Notion (05/10), no un error visto por el PO; aprobada por el PO el 21/12.
+- **Problema:** al guardar se reenviaba el recurso entero desde la memoria de esa ventana: lo cambiado en otra (p. ej. publicarlo) volvía atrás sin aviso.
+- **Cómo:** `sbActualizarAsset(asset, campos)` en `REPERTORIO/index.html`. Letra (editar, un verso, Sync, reemplazar con el buscador): texto y tiempos, y la 2ª voz solo si
+  cambió; ritmo: etiqueta y contenido. Al guardar trae el estado, etiqueta, mensaje y orden vigentes, así lo que ven los estudiantes no usa un estado antiguo. Si el
+  recurso ya no existe o falta la cuenta, avisa que no se guardó. Crear un recurso sigue igual.
+- **Límite:** si dos ventanas cambian el mismo texto, queda lo último guardado.
+- **Probado (2026-12-21, en el computador, con guardado simulado):** editar una letra, agregar un verso con 2ª voz, Sync, reemplazar con el buscador, un ritmo, una letra
+  publicada en otra ventana (sigue publicada, también para los estudiantes) y un guardado que falla (avisa). **Sin probar:** guardar de verdad con la cuenta y editar un
+  solo verso con el mouse.
