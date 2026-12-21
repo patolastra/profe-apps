@@ -12780,3 +12780,22 @@ a HV/HW.*
   guardar la Ficha al cerrar (guardado simulado) y los avisos de la Biblioteca y del Entrenador. El reconocimiento del editor del menú +, solo con datos de ejemplo. **Sin probar:** dentro del
   Workspace con la clave del profe, y el 📋 desde el Plan.
 - **Commit:** `580906b`.
+
+### OJ. 🎼 Arreglo: tres niveles de tono (canción · arreglo · instrumento) — EN CURSO (2026-12-21)
+- **Necesidad (PO):** la Ficha es el insumo de todo arreglo; sobre ella el arreglo puede ir o no en otro tono (p. ej. para la voz de quienes cantan: "un x100to" va en Do por eso) y cada instrumento
+  puede tocar en otra posición (guitarra / ukelele con cejillo, piano transpuesto).
+- **Auditoría:** desde MM no se podía elegir un tono para todo el arreglo (COQUETA y Anacleto lo tenían de antes y salían como "≠ canción"); el tono de un instrumento movía siempre la grabación, así que
+  una guitarra en Sol dejaba de sonar con el grupo y no había cejillo.
+- **Decisión del PO (dibujo A):** tabla en el Mapa: Canción → Arreglo (como la canción u otro) y, por instrumento, "se toca en", cejillo o Transpose calculados y con qué grabación practica. En el Piano
+  del estudiante, elegir con o sin Transpose (notas reales) en el mismo link.
+- **Cómo:** `A.tonica` = tono del arreglo; `A.audio.original` = el de la canción; `A.tonos[inst]` = en qué se toca; `A.practica.piano = 'arreglo'`. Guitarra y ukelele: grabación en el tono del arreglo,
+  `cejillo` en `cuerdas[inst]` (el Lector suena con él; el 0 de la tablatura es el cejillo). Piano: `transpose` y `sinTranspose` (notas, acordes y tono de la grabación) en `arreglo/<id>.json`; `suena` si
+  practica con Transpose puesto. Bajo y metalófono en otro tono: "No calza con el grupo".
+- **Ficha que cambia de tonalidad:** el arreglo **no** se mueve solo (corregir "Do mayor" a "La menor" en dos pasos dañaría los acordes, también los de los estudiantes): el Mapa avisa y un botón lo hace
+  seguir con la misma diferencia. La escritura (Re♭ → Do♯) sigue sola (MV).
+- **Lugares:** Editor de arreglos (Mapa y ① Base, solo lectura) · Lector con arreglo · Piano (estudiante, Plan, copia en la Pizarra, vista previa). Cajón y Ensayo usan el tono del arreglo, sin cambios.
+- **Probado (2026-12-21, en el computador, sin escribir datos):** los seis arreglos guardados dan lo mismo que antes (solo se agregan las notas reales en los dos con piano en otro tono) · "un x100to" en Do
+  completo: mismas notas y grabación, sin Transpose, y vuelta a La · COQUETA con la guitarra en Sol: cejillo 2, acordes de Sol, grabación en La sonando · Go Away: con y sin Transpose en el Piano · Ficha que
+  cambia de tono (simulada). **Sin probar:** guardar con la cuenta, un celular real, la copia en la Pizarra y el Ensayo.
+- **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
+- **Commit:** pendiente.

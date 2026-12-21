@@ -92,6 +92,16 @@
     #sec { height: 34px; width: 150px; background: #24304a; color: var(--texto); border: 1px solid #3b4a6b; border-radius: 8px; padding: 0 6px; }
     #b-rol { width: 112px; }
     #b-rol.oculto { visibility: hidden; }
+    #b-tono { width: 178px; align-items: center; justify-content: center; white-space: nowrap; padding: 0 8px; }
+    body #b-tono.oculto { display: none !important; }
+    /* ¿Tu teclado tiene Transpose? (OJ) */
+    #tono { position: fixed; inset: 0; background: rgba(11,16,32,.92); z-index: 4; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; overflow: auto; }
+    #tono.on { display: flex; }
+    #tono h2 { margin: 0; font-size: 20px; }
+    #tono > div { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+    #tono button { width: min(320px, 90vw); min-height: 104px; text-align: left; padding: 14px 16px; border-radius: 12px; border: 2px solid #3b4a6b; background: var(--panel); color: var(--texto); font-size: 15px; line-height: 1.4; cursor: pointer; }
+    #tono button b { display: block; font-size: 18px; margin-bottom: 4px; }
+    #tono button.on { border-color: #22c55e; }
     #vel { width: 48px; text-align: center; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--texto); }
 </style>
 </head>
@@ -103,6 +113,7 @@
     <div class="grupo solo-arr"><select id="sec" title="Desde dónde tocar"></select></div>
     <div class="grupo" style="display:none"><button class="btn" id="b-rol" title="Cambiar entre la grabación con voz (Melodía) y sin voz (Karaoke)">🎤 Melodía</button></div>
     <div class="grupo solo-arr"><button class="btn" id="vel-menos" title="Más lento">−</button><span id="vel">100%</span><button class="btn" id="vel-mas" title="Más rápido">+</button></div>
+    <button class="btn solo-arr oculto" id="b-tono" title="Elegir según tu teclado: con Transpose o sin Transpose"></button>
     <div class="grupo solo-arr"><button class="btn" id="b-piano" title="Escuchar el piano encima de la grabación">🎹</button></div>
     <div class="grupo solo-mel"><button class="btn" id="tempo-menos">−</button><span id="tempo">♩ 90</span><button class="btn" id="tempo-mas">+</button></div>
     <div class="grupo solo-mel"><button class="btn" id="b-repetir" title="Repetir la melodía subiendo 5 en cada vuelta, con precuenta entre vueltas. Al detener vuelve a la velocidad inicial.">🔁 +5</button>
@@ -114,6 +125,7 @@
 <div id="escena"><canvas id="lienzo"></canvas><div id="aviso">Cargando…</div>
     <button id="b-dedos" title="Números de los dedos">✋</button></div>
 <div id="dedos"></div>
+<div id="tono"><h2>¿Tu teclado tiene Transpose?</h2><div><button data-t="si"></button><button data-t="no"></button></div></div>
 <div id="girar"><div>📱↻</div>Gira el celular para ver el piano</div>
 
 <script>
@@ -398,7 +410,7 @@ function tickArr() {
             if (ini < rep.hasta || ini >= lim) continue;
             const t = ctxDePulso(ini);
             if (t < c.currentTime - 0.05) continue;
-            notaPiano(rep.piano, n.m, Math.max(t, c.currentTime), n.d / 4 * spb() / velocidad * 0.95);
+            notaPiano(rep.piano, n.m + (MEL.suena || 0), Math.max(t, c.currentTime), n.d / 4 * spb() / velocidad * 0.95);
         }
         rep.hasta = lim;
     }
@@ -780,8 +792,50 @@ async function iniciar() {
     }
     aplicarDatos(datos);
 }
+// ══ Con o sin Transpose (OJ) ══ Un arreglo con el piano en otro tono trae las dos versiones: la suya (con Transpose para
+// tocar con el grupo) y las notas reales (`sinTranspose`). Cada estudiante elige según su teclado; se recuerda en su equipo.
+let datosArr = null;
+const claveTono = () => 'piano_tono:' + (Q.get('r') || '');
+const sinTr = () => (EDITOR ? editorSinTr : leer(claveTono(), '') === 'no');
+let editorSinTr = false;
+const conSigno = n => (n > 0 ? '+' : '−') + Math.abs(n);
+const soloTono = t => String(t || '').split(' ')[0];
+function versionTono(d) {
+    if (!d?.sinTranspose || !sinTr()) return d;
+    const { suena, ...r } = d, s = d.sinTranspose;
+    return { ...r, tonalidad: s.tonalidad, notas: s.notas, acordes: s.acordes, audio: d.audio ? { ...d.audio, semitonos: s.semitonos } : d.audio };
+}
+function pintarTono() {
+    const b = document.getElementById('b-tono'), s = datosArr?.sinTranspose;
+    b.classList.toggle('oculto', !s || ESPEJO);
+    if (!s) { document.getElementById('tono').classList.remove('on'); return; }
+    const suyo = soloTono(datosArr.tonalidad), real = soloTono(s.tonalidad), tp = conSigno(datosArr.transpose);
+    b.textContent = sinTr() ? `En ${real}, sin Transpose` : `En ${suyo} · Transpose ${tp}`;
+    const [si, no] = document.querySelectorAll('#tono button');
+    si.innerHTML = `<b>Sí: en ${suyo}</b>Para tocar con el grupo, pon Transpose en ${tp}.` + (datosArr.suena ? ' Úsalo también para practicar aquí.' : ' Para practicar aquí, déjalo en 0.');
+    no.innerHTML = `<b>No: en ${real}</b>Las notas reales. Sirve en cualquier teclado o piano.`;
+    si.classList.toggle('on', !sinTr()); no.classList.toggle('on', sinTr());
+}
+document.getElementById('b-tono').onclick = e => { e.target.blur(); document.getElementById('tono').classList.add('on'); };
+document.getElementById('tono').onclick = e => {
+    const b = e.target.closest('button'); if (!b) { if (e.target.id === 'tono') e.currentTarget.classList.remove('on'); return; }
+    if (EDITOR) editorSinTr = b.dataset.t === 'no'; else anotar(claveTono(), b.dataset.t);
+    document.getElementById('tono').classList.remove('on');
+    cambiarVersion();
+};
+function cambiarVersion() {
+    if (!datosArr) return;
+    const p = rep ? Math.max(0, pulsoArr()) : null;
+    if (rep) detenerArr();
+    aplicarDatos(datosArr);
+    if (p !== null) tocarArr(p, false);
+}
+if (ESPEJO) window.addEventListener('storage', e => { if (e.key === claveTono()) cambiarVersion(); });   // la copia de la Pizarra sigue la elección
 // Pone en pantalla una melodía o un arreglo (también cada vez que el editor manda cambios)
 function aplicarDatos(datos) {
+    datosArr = datos?.tipo === 'arreglo' ? datos : null;
+    datos = versionTono(datos);
+    pintarTono();
     const aviso = document.getElementById('aviso');
     const primera = !MEL;
     MEL = datos;
@@ -810,6 +864,7 @@ function aplicarDatos(datos) {
     pintarBarra();
     pintarMano();
     if (ARR) { llenarSecciones(); pintarArr(); prepararMapa(); }
+    if (ARR && primera && datosArr?.sinTranspose && !EDITOR && !ESPEJO && Q.get('prof') !== '1' && !leer(claveTono(), '')) document.getElementById('tono').classList.add('on');   // OJ: la primera vez
     if (ARR && primera && !EDITOR && !ESPEJO && Q.get('r'))   // IS: abierto desde el Plan en clase, copia en la Pizarra
         window.EspejoArreglo?.emitir({ inst: 'piano', r: Q.get('r'), n: Q.get('n'), seg: () => srcDePulso(ahora().pulso), tocando: () => !!rep });
 }
