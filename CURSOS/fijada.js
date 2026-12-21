@@ -1,6 +1,7 @@
 // ═══════════════════════════════════════════════════════════════════════
 // Fijada — una nota o una clase al lado, a la vista y editable, mientras se recorre lo demás (deuda OC, 2026-12-21).
-// Ocupa el espacio de la Lista y Pendientes (se ve una cosa a la vez) y sigue ahí al cambiar de curso.
+// Ocupa el espacio de la Lista y Pendientes (se ve una cosa a la vez). Se suelta sola al salir de su página
+// (otro curso, otro día de ☀ Hoy, Estudios o Mejoras): decisión del PO, 🐞 4eaf51aa.
 // Es una entrada propia (E.fija), con su editor: la de la página queda sin editor mientras tanto, así el mismo
 // texto nunca está abierto dos veces. Se guarda con lo mismo que las demás (marcarSucio / guardar de index.html).
 // Usa lo de CURSOS/index.html (sb, $, esc, entradas, ctxActual, editorDe, montarEditor, marcarSucio, guardarAhora…).
@@ -106,6 +107,8 @@ const Fijada = (() => {
         recordar();
         if (pendiente) marcarSucio(F);
     }
+    // Al abrir otra página: si la fijada no es de ahí, se suelta (sin conexión y con algo sin guardar, se queda).
+    async function alAbrir(esDeAhi) { if (F && !esDeAhi(F)) await soltar(); }
     async function soltar() {
         if (!F) return true;
         await guardarAhora(F);
@@ -187,5 +190,5 @@ const Fijada = (() => {
         if (e.target.closest('.fj-cab .ent-tit') && (e.key === 'Enter' || e.key === 'ArrowDown')) { e.preventDefault(); F.ed.enfocar('inicio'); }
     });
 
-    return { get E() { return F; }, es, lugar, alPar, pintarCab, ver, soltar, quitar, restaurar, refrescar };
+    return { get E() { return F; }, alAbrir, es, lugar, alPar, pintarCab, ver, soltar, quitar, restaurar, refrescar };
 })();

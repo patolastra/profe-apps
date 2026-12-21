@@ -15,6 +15,7 @@ const Estudios = (() => {
     // ── Abrir el apartado ───────────────────────────────────────────────
     async function abrir(id) {
         await guardarTodo();
+        await Fijada.alAbrir(() => false);
         modoEstudios = true; modoHoy = null; modoMejoras = false; ctxActual = null;
         entradas.forEach(E => E.ed?.destruir()); entradas = [];
         Object.keys(porK).forEach(k => delete porK[k]);

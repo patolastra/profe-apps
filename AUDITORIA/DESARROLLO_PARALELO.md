@@ -12699,7 +12699,9 @@ a HV/HW.*
   ✕ la suelta; sigue ahí al cambiar de curso.
 - **Dónde no va:** el celular (no cabe al lado).
 - **Cómo:** pieza propia, `CURSOS/fijada.js` + `fijada.css`. La fijada tiene su editor y la de la página queda sin el suyo, así el mismo texto nunca está abierto dos
-  veces. Se guarda igual que las demás; si no hay conexión, no se suelta hasta guardar. Se recuerda en el equipo al recargar. Sigue también en ☀ Hoy, Estudios y Mejoras.
+  veces. Se guarda igual que las demás; si no hay conexión, no se suelta hasta guardar. Se recuerda en el equipo al recargar.
+- **Cambio (PO, 🐞 4eaf51aa, 21/12, tras usarla):** ya no sigue al cambiar de curso; se suelta sola al salir de su página (otro curso, otro día de ☀ Hoy, Estudios o
+  Mejoras). Si no hay conexión y falta guardar algo, se queda hasta guardarlo.
 - **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** escribir en la fijada mientras se baja por la página, cambiar de curso, título,
   Lista / Pendientes / Fijada, fijar otra, soltar, sin conexión, un cambio llegado de otro equipo, clase sin bitácora todavía, ☀ Hoy, Estudios, volver a abrir la página, que nada salte
   al fijar, y la barra a 1366 de ancho. **Sin probar:** con la cuenta del PO y dentro del Workspace.
