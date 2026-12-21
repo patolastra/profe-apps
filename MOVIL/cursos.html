@@ -20,7 +20,7 @@
 <script src="../comun/editor-bloques.js"></script>
 <script src="../comun/pendientes.js?v=kg"></script>
 <script src="../comun/tiempo-real.js"></script>
-<script src="../comun/calendario.js?v=ll"></script>
+<script src="../comun/calendario.js?v=oa"></script>
 <script src="../comun/fotos-clase.js?v=nt"></script>
 <link rel="stylesheet" href="../comun/archivos-curso.css">
 <script src="../comun/archivos-curso.js?v=nt"></script>
@@ -260,17 +260,22 @@ async function abrirCurso(id, refresco) {
         if (copia) { armar(copia); pintarPagina(); } else $('pagina').innerHTML = '<div class="msg">Cargando…</div>';
     }
     try {
-        const [ses, pags] = await Promise.all([
+        const [ses, pags, motivo] = await Promise.all([
             esGeneral(id) ? Promise.resolve({ data: [] }) : conTiempo(sb.from('sesiones').select('id, fecha, memorias(contenido, audios, updated_at)').eq('contexto_id', id).lte('fecha', hoyISO())),
             conTiempo(sb.from('bitacora_paginas').select('id, titulo, contenido, fecha, audios, created_at, updated_at').eq('contexto_id', id)),
+            conTiempo(Calendario.motivos(sb)),
         ]);
         if (ses.error || pags.error) throw ses.error || pags.error;
-        if (ctxActual !== id || vista !== 'curso') return;
-        const lista = [];
+        let lista = [];
         (ses.data || []).forEach(s => {
             const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
             lista.push({ tipo: 'clase', sesionId: s.id, fecha: s.fecha, contenido: m?.contenido || '', audios: m?.audios || [], actualizado: m?.updated_at || null });
         });
+        // OA: una clase vacía de un día sin clases no se muestra (la clase en curso, siempre)
+        const viva = E => vivoId() === id && E.fecha === hoyISO();
+        const quedan = new Set(await Calendario.quitarSinClases(sb, lista, motivo, id));
+        lista = lista.filter(E => quedan.has(E) || viva(E));
+        if (ctxActual !== id || vista !== 'curso') return;
         (pags.data || []).forEach(p => lista.push({ tipo: 'nota', id: p.id, fecha: p.fecha || isoDe(new Date(p.created_at)), titulo: p.titulo || '',
             contenido: p.contenido || '', audios: p.audios || [], actualizado: p.updated_at, creado: p.created_at }));
         const c = leerJSON(COPIA_KEY, {}); c[id] = lista; guardarJSON(COPIA_KEY, c);
@@ -296,7 +301,8 @@ function armar(lista) {
     entradas.forEach(E => { E.k = E.tipo === 'clase' ? 'c' + E.fecha : 'n' + E.id; });
     if (!esGeneral(ctxActual)) {
         const hoy = hoyISO();
-        if ((tieneClaseHoy(ctxActual) || vivoId() === ctxActual) && !entradas.some(E => E.tipo === 'clase' && E.fecha === hoy))
+        const nohay = Calendario.motivosCopia()(hoy, ctxActual);   // OA
+        if (((tieneClaseHoy(ctxActual) && !(nohay && !nohay.hayClase)) || vivoId() === ctxActual) && !entradas.some(E => E.tipo === 'clase' && E.fecha === hoy))
             entradas.push({ k: 'c' + hoy, ctx: ctxActual, tipo: 'clase', fecha: hoy, contenido: '', audios: [] });
     }
     Object.entries(cola).forEach(([k, it]) => {
@@ -596,13 +602,17 @@ async function abrirHoy(fecha, refresco) {
         armarHoy(fecha, null); pintarPagina();
     }
     try {
-        const ses = await conTiempo(sb.from('sesiones').select('id, contexto_id, fecha, memorias(contenido, audios, updated_at)').eq('fecha', fecha));
+        const [ses, motivo] = await Promise.all([
+            conTiempo(sb.from('sesiones').select('id, contexto_id, fecha, memorias(contenido, audios, updated_at)').eq('fecha', fecha)),
+            conTiempo(Calendario.motivos(sb)),
+        ]);
         if (ses.error) throw ses.error;
+        const quedan = new Set((await Calendario.quitarSinClases(sb, clasesDelDia(fecha, ses.data || []), motivo)).map(E => E.ctx));
         if (vista !== 'hoy' || fechaDia !== fecha) return;
         if (escribiendo()) { refrescoPend = true; return; }
         refrescoPend = false;
         const y = scrollY;
-        armarHoy(fecha, ses.data || []); pintarPagina();
+        armarHoy(fecha, ses.data || [], quedan); pintarPagina();
         scrollTo(0, y);
         if (!Object.keys(leerJSON(COLA_KEY, {})).length) estado('');
     } catch (_) {
@@ -610,7 +620,12 @@ async function abrirHoy(fecha, refresco) {
         estado(navigator.onLine ? 'No se pudo cargar' : 'sin señal · copia del celular', navigator.onLine ? 'err' : 'pend');
     }
 }
-function armarHoy(fecha, sesiones) {
+// OA: sin las clases vacías de un día sin clases (quedan = los cursos que sí se muestran; sin señal, según la copia)
+function armarHoy(fecha, sesiones, quedan) {
+    const motivo = Calendario.motivosCopia(), viva = E => vivoId() === E.ctx && fecha === hoyISO();
+    entradas = clasesDelDia(fecha, sesiones).filter(E => viva(E) || E.pendiente || (quedan ? quedan.has(E.ctx) : !Calendario.claseSobra(E, motivo)));
+}
+function clasesDelDia(fecha, sesiones) {
     const dia = diaSB(fecha), copia = leerJSON(COPIA_KEY, {}), cola = leerJSON(COLA_KEY, {});
     const valido = id => ctxDe(id) && !esGeneral(id);
     const orden = [];
@@ -618,7 +633,7 @@ function armarHoy(fecha, sesiones) {
         .forEach(h => { if (!orden.includes(h.contexto_id)) orden.push(h.contexto_id); });
     (sesiones || []).forEach(sx => { if (valido(sx.contexto_id) && !orden.includes(sx.contexto_id)) orden.push(sx.contexto_id); });
     Object.values(cola).forEach(it => { if (it.tipo === 'clase' && it.fecha === fecha && valido(it.ctx) && !orden.includes(it.ctx)) orden.push(it.ctx); });
-    entradas = orden.map(cid => {
+    return orden.map(cid => {
         const sx = (sesiones || []).find(x => x.contexto_id === cid);
         const m = sx && (Array.isArray(sx.memorias) ? sx.memorias[0] : sx.memorias);
         const c = !sesiones ? (copia[cid] || []).find(x => x.tipo === 'clase' && x.fecha === fecha) : null;
@@ -633,7 +648,7 @@ function pintarHoy() {
     pintarEntradas(`<div class="pag-cab"><div id="pag-titulo">☀ ${esc(tituloFecha(fechaDia))}</div></div>
         <div class="dia-nav"><button data-dia="-1" aria-label="Día anterior">◀</button><span class="dia-f"></span>
         <button data-dia="0">Hoy</button><button data-dia="1" aria-label="Día siguiente">▶</button></div>`
-        + (entradas.length ? '' : '<div class="msg">No hay clases este día.</div>'));
+        + (entradas.length ? '' : '<div class="msg">' + esc(Calendario.motivosCopia()(fechaDia)?.texto || 'No hay clases este día.') + '</div>'));
 }
 $('pagina').addEventListener('click', e => {
     const b = e.target.closest('.dia-nav [data-dia]'); if (!b || vista !== 'hoy') return;

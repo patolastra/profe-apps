@@ -21,7 +21,7 @@
     <link rel="stylesheet" href="../comun/diapo.css">
     <script src="../comun/diapo.js"></script>
     <link rel="stylesheet" href="../comun/editor-bloques.css?v=lm">
-    <script src="../comun/editor-bloques.js?v=lm"></script>
+    <script src="../comun/editor-bloques.js?v=oa"></script>
     <script src="../comun/emojis.js"></script>
     <link rel="stylesheet" href="../comun/pendientes.css">
     <script src="../comun/pendientes.js?v=kg"></script>
@@ -32,7 +32,7 @@
     <link rel="stylesheet" href="../comun/ensayos.css">
     <script src="../comun/ensayos.js"></script>
     <script src="../comun/tiempo-real.js?v=iu"></script>
-    <script src="../comun/calendario.js?v=ll"></script>
+    <script src="../comun/calendario.js?v=oa"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
     <script src="../comun/compartir.js?v=gk"></script>
     <script src="../comun/pedidos-cancion.js?v=ny"></script>
@@ -7729,19 +7729,21 @@ async function cargarCurso() {
     cursoPintado = true;
     const yaHabia = pane.querySelector('.cur-ent');
     if (!yaHabia) pane.innerHTML = '<div class="cargando">Cargando...</div>';
-    const [ses, pags] = await Promise.all([
+    const [ses, pags, motivo] = await Promise.all([
         sb.from('sesiones').select('id, fecha, memorias(contenido, audios, updated_at)').eq('contexto_id', cid).lt('fecha', fecha),
         sb.from('bitacora_paginas').select('id, titulo, fecha, contenido, audios, created_at, updated_at').eq('contexto_id', cid).lte('fecha', fecha),
+        Calendario.motivos(sb),
     ]);
     if (!sesionActual || sesionActual.id !== sid) return;
     if (ses.error || pags.error) { pane.innerHTML = '<div class="plan-vacio">No se pudo cargar la página del curso — revisa la conexión.</div>'; return; }
+    // OA: una clase vacía de un día sin clases (feriado, fuera del año…) no se muestra
+    const lista = await Calendario.quitarSinClases(sb, (ses.data || []).map(s => {
+        const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
+        return { k: 'c' + s.id, tipo: 'clase', sesionId: s.id, fecha: s.fecha, contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at, creado: '' };
+    }), motivo, cid);
+    if (!sesionActual || sesionActual.id !== sid) return;
     Object.values(cursoEnt).forEach(E => E.ed?.destruir());
     cursoEnt = {};
-    const lista = [];
-    (ses.data || []).forEach(s => {
-        const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
-        lista.push({ k: 'c' + s.id, tipo: 'clase', sesionId: s.id, fecha: s.fecha, contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at, creado: '' });
-    });
     (pags.data || []).forEach(p => lista.push({ k: 'n' + p.id, tipo: 'nota', id: p.id, fecha: p.fecha || p.created_at.slice(0, 10),
         titulo: p.titulo || '', contenido: p.contenido || '', audios: p.audios || [], updated: p.updated_at, creado: p.created_at }));
     // Igual que en Cursos: lo más nuevo arriba; el mismo día, las notas sobre la clase.

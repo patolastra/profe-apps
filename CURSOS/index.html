@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="../comun/editor-bloques.css?v=lm">
 <link rel="stylesheet" href="estudios.css">
 <link rel="stylesheet" href="../comun/citar.css">
-<script src="../comun/editor-bloques.js?v=lm"></script>
+<script src="../comun/editor-bloques.js?v=oa"></script>
 <link rel="stylesheet" href="../comun/pendientes.css">
 <script src="../comun/pendientes.js?v=kg"></script>
 <script src="../comun/tiempo-real.js?v=iu"></script>
-<script src="../comun/calendario.js?v=ll"></script>
+<script src="../comun/calendario.js?v=oa"></script>
 <link rel="stylesheet" href="../comun/cuaderno.css">
 <script src="../comun/cuaderno.js?v=nt"></script>
 <link rel="stylesheet" href="../comun/archivos-curso.css?v=ej1">
@@ -309,28 +309,31 @@ async function abrirCurso(ctxId) {
     pintarBtnPlani();
 
     const esGen = contextos.find(c => c.id === ctxId)?.nombre === 'GENERAL';
-    const [pags, ses] = await Promise.all([
+    const [pags, ses, motivo] = await Promise.all([
         sb.from('bitacora_paginas').select('*').eq('contexto_id', ctxId),
         sb.from('sesiones').select('id, fecha, memorias(contenido, audios, updated_at)')
             .eq('contexto_id', ctxId).lte('fecha', hoyISO()),
+        Calendario.motivos(sb),
         Pendientes.cargar(c => {
             const q = c.from('pendientes').select(Pendientes.COLS).eq('categoria', Pendientes.CAT).in('estado', ['activo', 'completado']);
             return esGen ? q.or(`contexto_id.eq.${ctxId},contexto_id.is.null`) : q.eq('contexto_id', ctxId);
         }),
     ]);
     if (ctxActual !== ctxId) return;
+    // General no tiene clases: solo notas (sus sesiones antiguas quedan intactas, sin mostrarse).
+    const esGeneral = contextos.find(c => c.id === ctxId)?.nombre === 'GENERAL';
+    // OA: una clase vacía de un día sin clases (feriado, fuera del año…) no se muestra
+    const clases = await Calendario.quitarSinClases(sb, (esGeneral ? [] : ses.data || []).map(s => {
+        const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
+        return { k: 'c' + s.id, tipo: 'clase', sesionId: s.id, fecha: s.fecha, titulo: tituloFecha(s.fecha),
+            contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at || null, creado: '' };
+    }), motivo, ctxId);
+    if (ctxActual !== ctxId) return;
     if (pags.error || ses.error) estado('No se pudo cargar todo — revisa conexión.', true); else estado('');
 
     entradas.forEach(E => E.ed?.destruir());
-    entradas = [];
+    entradas = clases;
     Object.keys(porK).forEach(k => delete porK[k]);
-    // General no tiene clases: solo notas (sus sesiones antiguas quedan intactas, sin mostrarse).
-    const esGeneral = contextos.find(c => c.id === ctxId)?.nombre === 'GENERAL';
-    (esGeneral ? [] : ses.data || []).forEach(s => {
-        const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
-        entradas.push({ k: 'c' + s.id, tipo: 'clase', sesionId: s.id, fecha: s.fecha, titulo: tituloFecha(s.fecha),
-            contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at || null, creado: '' });
-    });
     const filas = pags.data || [];
     sinColumnaFecha = filas.length > 0 && !('fecha' in filas[0]);
     filas.forEach(p => entradas.push({ k: 'n' + p.id, tipo: 'nota', id: p.id, fecha: p.fecha || isoLocal(p.created_at),
@@ -426,6 +429,7 @@ $('pagina').addEventListener('click', async e => {
 // ── ☀ Hoy (deuda CM): las bitácoras de todas las clases de un día, en una página ──────────────
 // Clases del día = el horario de ese día de la semana (lun–jue = 0–3) + las sesiones de esa fecha que no estén en él.
 // Una clase sin sesión todavía se ve vacía y la sesión se crea al escribir (como en el Planificador).
+let motivoHoy = null;   // OA: por qué no hay clases ese día
 async function abrirHoy(fecha) {
     await guardarTodo();
     modoHoy = fecha; ctxActual = null; modoMejoras = false; modoEstudios = false;
@@ -444,9 +448,10 @@ async function abrirHoy(fecha) {
     $('ruta').textContent = '☀ Hoy · ' + tituloFecha(fecha);
     $('pagina').innerHTML = '<div class="lat-vacio" style="padding:0">Cargando…</div>';
     const dow = fechaD(fecha).getDay() - 1;
-    const [hor, ses] = await Promise.all([
+    const [hor, ses, motivo] = await Promise.all([
         dow >= 0 && dow <= 3 ? sb.from('horario').select('contexto_id, orden, hora_inicio, activo').eq('dia_semana', dow) : Promise.resolve({ data: [] }),
         sb.from('sesiones').select('id, contexto_id, fecha, memorias(contenido, audios, updated_at)').eq('fecha', fecha),
+        Calendario.motivos(sb),
     ]);
     if (modoHoy !== fecha) return;
     if (hor.error || ses.error) estado('No se pudo cargar todo — revisa conexión.', true); else estado('');
@@ -456,23 +461,25 @@ async function abrirHoy(fecha) {
         .sort((a, b) => String(a.hora_inicio || '').localeCompare(String(b.hora_inicio || '')) || (a.orden ?? 0) - (b.orden ?? 0))
         .forEach(h => { if (!orden.includes(h.contexto_id)) orden.push(h.contexto_id); });
     (ses.data || []).forEach(sx => { if (valido(sx.contexto_id) && !orden.includes(sx.contexto_id)) orden.push(sx.contexto_id); });
-    entradas.forEach(E => E.ed?.destruir());
-    entradas = [];
-    Object.keys(porK).forEach(k => delete porK[k]);
-    orden.forEach(cid => {
+    const delDia = await Calendario.quitarSinClases(sb, orden.map(cid => {
         const sx = (ses.data || []).find(x => x.contexto_id === cid);
         const m = sx ? (Array.isArray(sx.memorias) ? sx.memorias[0] : sx.memorias) : null;
         const info = nombreCtx(cid);
-        entradas.push({ k: sx ? 'c' + sx.id : 'h' + cid, tipo: 'clase', cid, sesionId: sx?.id || null, fecha,
-            titulo: `${info.icono} ${info.label}`, contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at || null, creado: '' });
-    });
+        return { k: sx ? 'c' + sx.id : 'h' + cid, tipo: 'clase', cid, sesionId: sx?.id || null, fecha,
+            titulo: `${info.icono} ${info.label}`, contenido: m?.contenido || '', audios: m?.audios || [], updated: m?.updated_at || null, creado: '' };
+    }), motivo);
+    if (modoHoy !== fecha) return;
+    motivoHoy = motivo(fecha);
+    entradas.forEach(E => E.ed?.destruir());
+    entradas = delDia;
+    Object.keys(porK).forEach(k => delete porK[k]);
     entradas.forEach(E => { porK[E.k] = E; });
     pintarHoy();
     pintarEntradas();
 }
 function pintarHoy() {
     let html = `<div id="pag-titulo">☀ ${esc(tituloFecha(modoHoy))}</div>`;
-    if (!entradas.length) html += '<div class="lat-vacio" style="padding:0">No hay clases este día.</div>';
+    if (!entradas.length) html += '<div class="lat-vacio" style="padding:0">' + esc(motivoHoy?.texto || 'No hay clases este día.') + '</div>';
     entradas.forEach(E => {
         html += `<section class="entrada clase" data-k="${E.k}"><div class="ent-cuerpo">
             <div class="ent-cab"><div class="ent-tit">${esc(E.titulo)}</div>

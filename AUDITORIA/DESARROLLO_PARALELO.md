@@ -12665,3 +12665,19 @@ a HV/HW.*
   pregunta y eso manda, `datos.tema`). **Problemas de aula** = las del Dominio 4 (118). Probado sin tocar la base; publicado.
 - **Cierre provisorio (PO, 2026-12-18):** los pasos 1 a 3 quedan pendientes de aprobación en uso real: que guarden con su cuenta las reflexiones,
   las respuestas y lo marcado en el Temario. Lo que siga del Portafolio se decide con el uso.
+
+### OA. Días sin clases en la Bitácora, ortografía con clic derecho y Recientes en el Editor de arreglos — HECHA (2026-12-21)
+- **Necesidad (3 notas de 🐞 Mejoras, 17/12; aprobadas por el PO el 21/12):** Castigadas aparecía con clase el 17/12, cuando el Calendario ya decía
+  "Sin clases"; el clic derecho sobre una palabra mal escrita no deja ver las correcciones; "Recientes" antes del listado al elegir canción.
+- **Causa de la primera:** el Dashboard sabe que un día está fuera del año escolar (⚙️ Configuración), pero la Bitácora armaba sus clases solo con el horario y las
+  sesiones, que se crean solas; miraba el Calendario apenas para poner un aviso, y ese aviso no conocía el fin del año.
+- **Cómo:** una sola respuesta, `Calendario.motivos` (feriado, licencia, vacaciones y fuera del año). Una clase **vacía** de un día sin clases no se muestra; si
+  tiene texto, audio, fotos o archivos, se queda y dice por qué no hubo clase. El administrativo se sigue mostrando (la hace un colega). No se borra nada en la base.
+- **Lugares:** Bitácoras del computador (curso y ☀ Hoy), del celular (curso y ☀ Hoy, también sin señal) y 🕘 Historial del Plan.
+- **Ortografía:** un clic derecho abre el menú de siempre; otro en el mismo lugar abre el del navegador, con las correcciones (una página no puede leerlas para
+  ponerlas en su propio menú). Vale en todos los editores por bloques del computador.
+- **Recientes:** las 5 últimas canciones abiertas en ese equipo; mientras no haya 5, se completa con las que recibieron el último material.
+- **Fuera de esto, misma causa:** los pendientes también saltan a días fuera del año (el traspaso del jueves y "la próxima clase"). Lo decide el PO.
+- **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** curso y ☀ Hoy en el computador y en tamaño de celular (también sin
+  señal y con algo por subir), Historial del Plan, feriado, licencia, vacaciones, administrativo de media jornada y fuera del año; los dos clics derechos;
+  Recientes, su orden y el buscador. **Sin probar:** con la cuenta del PO, y las correcciones de ortografía a la vista (el navegador de prueba no las muestra).

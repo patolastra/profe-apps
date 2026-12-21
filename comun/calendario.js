@@ -22,6 +22,12 @@
 //                                          ese día, o null (LD: el día se ve solo como vacaciones, sin cursos)
 //   Calendario.avisosClases(sb, [{ el, fecha, cid }]) → bajo el encabezado de cada clase de la bitácora, por qué no hubo
 //                                          clase o la hizo un colega (LI: Cursos PC y celular, 🕘 Historial del Plan)
+//   const motivo = await Calendario.motivos(sb) → motivo(iso, cid) = por qué ese curso no tuvo clase ese día, o null:
+//                                          { texto, nota, hayClase } (hayClase: el administrativo, la hace un colega). Lo mismo
+//                                          que pinta el Dashboard: eventos y fuera del año escolar (OA)
+//   Calendario.motivosCopia()            → lo mismo al tiro, con la última copia del equipo (celular sin señal)
+//   Calendario.quitarSinClases(sb, entradas, motivo, cid) → las entradas de una bitácora sin las clases vacías de esos
+//                                          días (con texto, audios o archivos, se quedan) (OA)
 //   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
 //                                          (💤), una licencia médica (🤒, LJ) o fuera del año escolar (LL: 📋 Sin clases
 //                                          tras el 2º semestre hasta el 31/12; ☀️ Vacaciones de verano hasta el 1er
@@ -126,12 +132,12 @@
     // LL: fuera del año escolar (fechas de ⚙️ Configuración). Del día siguiente al término del 2º semestre hasta el
     // 31 de diciembre: 📋 Sin clases (hay trabajo administrativo); del 1 de enero al día antes del inicio del 1er
     // semestre: ☀️ Vacaciones de verano. Un año sin esas fechas no cambia nada.
-    function fueraDeAnio(iso) {
-        const a = anios.find(x => String(x.anio) === iso.slice(0, 4));
+    function fueraDeAnio(iso, lista = anios) {
+        const a = lista.find(x => String(x.anio) === iso.slice(0, 4));
         const ev = (titulo, vac) => ({ id: null, sintetico: true, tipo: vac ? 'feriado' : 'otro', titulo, fecha: iso, contexto_id: null, nota: '' });
         if (a && a.s2_fin && iso > a.s2_fin) return { evento: ev('Sin clases', false), vacaciones: false, finAnio: true, emoji: '📋' };
         if (a && a.s1_inicio && iso < a.s1_inicio) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
-        const ant = anios.find(x => String(x.anio) === String(+iso.slice(0, 4) - 1));
+        const ant = lista.find(x => String(x.anio) === String(+iso.slice(0, 4) - 1));
         if (!a && ant && ant.s2_fin) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
         return null;
     }
@@ -369,41 +375,77 @@
         if (esVacaciones(e)) return String(e.titulo).trim();
         return 'Feriado' + (e.titulo ? ' · ' + String(e.titulo).trim() : '') + jor;
     }
+    // OA: una sola respuesta para toda la bitácora, la misma del Dashboard (eventos + fuera del año escolar)
+    const COPIA_MOTIVOS = 'profe_cal_motivos';
+    function armarMotivo(d) {
+        const lista = (d?.eventos || []).slice().sort(orden);
+        return (iso, cid) => {
+            const fa = fueraDeAnio(iso, d?.anios || []);
+            if (fa) return { texto: fa.evento.titulo, nota: '', hayClase: false };
+            const e = lista.find(e => cubre(e, iso) && (!e.contexto_id || !cid || e.contexto_id === cid) && afecta(e, cid || null));
+            return e ? { texto: avisoTexto(e), nota: e.nota || '', hayClase: !!tipo(e.tipo).reemplazo } : null;
+        };
+    }
+    function motivosCopia() {
+        try { return armarMotivo(JSON.parse(localStorage.getItem(COPIA_MOTIVOS))); } catch (_) { return () => null; }
+    }
+    async function motivos(cliente) {
+        const c = cliente || sb;
+        if (!c) return motivosCopia();
+        try {
+            const q = cols => c.from('calendario_eventos').select(cols).in('tipo', TIPOS.filter(t => t.sinClases).map(t => t.id));
+            let [ev, an] = await Promise.all([q(COLS), c.from('libro_anios').select('anio, s1_inicio, s2_fin')]);
+            if (ev.error && COLS !== COLS_BASE) ev = await q(COLS_BASE);
+            if (ev.error || an.error) return motivosCopia();
+            const d = { eventos: ev.data || [], anios: an.data || [] };
+            try { localStorage.setItem(COPIA_MOTIVOS, JSON.stringify(d)); } catch (_) {}
+            return armarMotivo(d);
+        } catch (_) { return motivosCopia(); }
+    }
+    // Una clase vacía de un día sin clases (la sesión la crea sola el Dashboard con el horario)
+    const claseSobra = (E, motivo, cid) => {
+        if (E.tipo !== 'clase' || String(E.contenido || '').trim() || (E.audios || []).length || E.pendiente) return false;
+        const m = motivo(E.fecha, E.cid || E.ctx || cid);
+        return !!m && !m.hayClase;
+    };
+    async function quitarSinClases(cliente, entradas, motivo, cid) {
+        const sobran = entradas.filter(E => claseSobra(E, motivo, cid));
+        if (!sobran.length) return entradas;
+        const { data, error } = await (cliente || sb).from('curso_archivos').select('sesion_id, contexto_id, fecha')
+            .in('contexto_id', [...new Set(sobran.map(E => E.cid || E.ctx || cid))]);
+        if (error) return entradas;      // sin saber si tiene fotos o archivos, no se esconde
+        const con = E => (data || []).some(a => a.sesion_id ? a.sesion_id === E.sesionId
+            : a.contexto_id === (E.cid || E.ctx || cid) && a.fecha === E.fecha);
+        const fuera = new Set(sobran.filter(E => !con(E)));
+        return entradas.filter(E => !fuera.has(E));
+    }
     async function avisosClases(cliente, items) {
         const c = cliente || sb;
         items = (items || []).filter(x => x && x.el && x.fecha);
         if (!c || !items.length) return;
-        const fechas = items.map(x => x.fecha).sort();
-        const desde = fechas[0], hasta = fechas[fechas.length - 1];
-        const q = cols => c.from('calendario_eventos').select(cols)
-            .in('tipo', TIPOS.filter(t => t.sinClases).map(t => t.id))
-            .lte('fecha', hasta).or(`fecha.gte.${desde},fecha_fin.gte.${desde}`);
-        let r = await q(COLS);
-        if (r.error && COLS !== COLS_BASE) r = await q(COLS_BASE);
-        if (r.error) return;
+        const motivo = await motivos(c);
         if (!document.getElementById('cal-aviso-estilo')) {
             const st = document.createElement('style');
             st.id = 'cal-aviso-estilo';
             st.textContent = '.cal-aviso-clase{display:inline-block;margin:0 0 8px;font-size:13px;font-style:italic;color:#64748b;background:#f1f5f9;border-radius:6px;padding:3px 10px}';
             document.head.appendChild(st);
         }
-        const lista = (r.data || []).sort(orden);
         items.forEach(x => {
             const sig = x.el.nextElementSibling;
             if (sig && sig.classList.contains('cal-aviso-clase')) sig.remove();
-            const e = lista.find(e => cubre(e, x.fecha) && (!e.contexto_id || !x.cid || e.contexto_id === x.cid) && afecta(e, x.cid || null));
-            if (!e) return;
+            const m = motivo(x.fecha, x.cid);
+            if (!m) return;
             const d = document.createElement('div');
             d.className = 'cal-aviso-clase';
-            d.textContent = avisoTexto(e);
-            if (e.nota) d.title = e.nota;
+            d.textContent = m.texto;
+            if (m.nota) d.title = m.nota;
             x.el.insertAdjacentElement('afterend', d);
         });
     }
 
     window.Calendario = {
         TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones, diaLibre,
-        avisosClases,
+        avisosClases, motivos, motivosCopia, claseSobra, quitarSinClases,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };

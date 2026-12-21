@@ -660,12 +660,23 @@
     });
 
     // Clic derecho sobre un bloque: su menú (solo en editores que pueden crear pendientes).
+    // OA: otro clic derecho en el mismo lugar muestra el del navegador, con las correcciones de ortografía. Una página no
+    // puede leer esas correcciones, por eso no van dentro del menú propio. El menú propio se cierra al apretar, para que
+    // el clic caiga sobre la palabra.
+    let derecho = null, otroDerecho = false;
+    document.addEventListener('mousedown', e => {
+        otroDerecho = e.button === 2 && !!derecho && menuAbierto() && Math.hypot(e.clientX - derecho.x, e.clientY - derecho.y) < 12;
+        derecho = null;
+        if (otroDerecho) cerrarMenus();
+    }, true);
     document.addEventListener('contextmenu', e => {
+        if (otroDerecho) { otroDerecho = false; return; }
         const blq = e.target.closest?.('.eb[data-eb] .eb-blq');
         const I = insDe(blq);
         if (!blq || !(I?.op.alPendiente || I?.op.tactil)) return;
         e.preventDefault();
         const x = e.clientX, y = e.clientY;
+        if (!I.op.tactil) derecho = { x, y };
         menuBloque(blq.dataset.id, { getBoundingClientRect: () => ({ left: x, right: x, top: y, bottom: y }) });
     });
 
@@ -1030,7 +1041,7 @@
             { ico: '🗑', lbl: 'Eliminar', atajo: I.op.tactil ? '' : 'Supr', peligro: true, accion: () => eliminar(id) },
         ], asa, {
             titulo: TIPOS.find(x => x.t === b.t)?.lbl || 'Texto',
-            pie: `${I.actualizado ? 'Última edición: ' + cuando(I.actualizado) + '<br>' : ''}${palabras} palabra${palabras === 1 ? '' : 's'}, ${plano.length} caractere${plano.length === 1 ? '' : 's'}`,
+            pie: `${I.actualizado ? 'Última edición: ' + cuando(I.actualizado) + '<br>' : ''}${palabras} palabra${palabras === 1 ? '' : 's'}, ${plano.length} caractere${plano.length === 1 ? '' : 's'}${derecho ? '<br>Ortografía: otro clic derecho' : ''}`,
             formato: b.t === 'hr' ? null : { ids: [id], txt, rango },
         });
         menuBloqueId = [id];
