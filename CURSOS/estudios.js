@@ -98,7 +98,7 @@ const Estudios = (() => {
         t.addEventListener('input', () => { actual.titulo = t.textContent.trim(); marcar(); });
         t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ed.enfocar('inicio'); } });
         ed = EditorBloques.crear($('pagina').querySelector('.est-editor'), {
-            texto: actual.contenido || '',
+            texto: actual.contenido || '', donde: 'e' + actual.id,
             vacio: 'Escribe, o usa ❝ Citar para traer algo de Profe Apps…',
             alCambiar: marcar,
         });

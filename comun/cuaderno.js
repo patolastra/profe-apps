@@ -97,7 +97,7 @@
                 const src = p.url || (p.path ? urlImg(p.path) : '');
                 return src ? `<img class="cdn-img ${esc(p.tam || 'm')}" src="${esc(src)}" alt="" draggable="false">` : '<div class="cdn-img m cargando"></div>';
             }
-            return p.x && p.x.trim() ? `<div class="cdn-txt">${EditorBloques.html(p.x)}</div>` : '';
+            return p.x && p.x.trim() ? `<div class="cdn-txt">${EditorBloques.html(p.x, { donde: 'h' + h.id })}</div>` : '';
         }).join('');
         return `<div class="cdn-pag ${papel}" data-hoja="${h.id || ''}"><div class="cdn-cont${h.orientacion === 'h' ? ' h' : ''}">
             <div class="cdn-ajuste">${sinFecha(h) ? '' : `<div class="cdn-fecha">${esc(fechaCuaderno(h.fecha))}</div>`}${piezas}</div></div></div>`;
@@ -955,7 +955,7 @@
         E.piezas.forEach((p, j) => {
             if (p.t !== 'txt') return;
             p.ed = EditorBloques.crear(lista.querySelector(`.cdn-pz[data-j="${j}"] .cdn-pz-ed`), {
-                texto: p.x || '', vacio: 'Escribe lo que va en el cuaderno…', alCambiar: () => marcar(),
+                texto: p.x || '', donde: 'h' + E.h.id, vacio: 'Escribe lo que va en el cuaderno…', alCambiar: () => marcar(),
             });
         });
     }

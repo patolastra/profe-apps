@@ -12705,3 +12705,16 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** escribir en la fijada mientras se baja por la página, cambiar de curso, título,
   Lista / Pendientes / Fijada, fijar otra, soltar, sin conexión, un cambio llegado de otro equipo, clase sin bitácora todavía, ☀ Hoy, Estudios, volver a abrir la página, que nada salte
   al fijar, y la barra a 1366 de ancho. **Sin probar:** con la cuenta del PO y dentro del Workspace.
+
+### OD. Títulos desplegables: la línea termina el título, flecha discreta y cada texto recuerda lo suyo — HECHA (2026-12-21)
+- **Necesidad (🐞 40a13852, 14/12, y conversación del 21/12):** lo escrito debajo de una línea separadora quedaba dentro del título anterior (corrido a la derecha y
+  escondido al plegar); un título no siempre es un desplegable; plegar "Cierre" en una clase lo plegaba en todas.
+- **Aprobado por el PO (los tres, vista dibujada antes):** la línea separadora termina todos los títulos abiertos · la flecha se ve solo al pasar el mouse, y siempre si
+  está plegado o en pantallas táctiles · cada clase, nota o actividad recuerda sus propios plegados. Costo aceptado: lo plegado hasta hoy aparece abierto una vez.
+- **El texto guardado no cambia:** es solo cómo se ve.
+- **Cómo:** `comun/editor-bloques.js`, opción `donde` (qué texto es); lo plegado se guarda como texto + nivel + título (`profe_eb_plegados2`). La misma clase se ve igual en
+  Bitácoras y en el Plan del mismo computador. Dos títulos iguales dentro de un mismo texto se siguen plegando juntos.
+- **Lugares:** Bitácoras (curso, ☀ Hoy, Estudios, Fijada), Plan (actividades, vista de clase, bitácoras, grupos, 🕘 Historial, 🧵), Cuaderno, Reflexiones y celular.
+  En Bitácoras del computador la flecha va en el margen y el título queda alineado con el texto; en el Plan no hay margen y el título conserva su lugar.
+- **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** Bitácoras (curso, ☀ Hoy, Fijada, al volver a abrir), escribir la línea con el teclado,
+  la vista de solo lectura y el celular en tamaño de celular. **Sin ver en pantalla:** Plan, Cuaderno, Estudios y Reflexiones.

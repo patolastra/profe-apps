@@ -89,7 +89,7 @@ function armar(E) {
 }
 function montar(E, el) {
     E.ed = EditorBloques.crear(el.querySelector('.texto'), {
-        texto: E.contenido, vacio: 'Escribe lo que viste o pensaste…',
+        texto: E.contenido, donde: 'r' + E.id, vacio: 'Escribe lo que viste o pensaste…',
         alCambiar: () => { E.contenido = E.ed.texto(); marcar(E); },
     });
 }

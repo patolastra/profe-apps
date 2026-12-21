@@ -16,6 +16,7 @@
 //   ed.insertar(texto) → agrega esos bloques después del último bloque donde se escribió (o al final) (deuda EB)
 //   EditorBloques.zona(elemento)   → ahí se puede arrastrar un marco para seleccionar bloques
 //   EditorBloques.html(texto, op)  → vista de solo lectura (HTML); op.objetivo como en crear
+//   donde: qué texto es ('c'+sesión · 'n'+nota · 'a'+actividad · …, o una función que lo diga): cada uno recuerda sus títulos plegados (deuda OD)
 //   objetivo: un párrafo que empieza con "O:" (o "OA:") es el objetivo y se destaca (Actividades del Plan, deuda BP);
 //             uno que empieza con "A:" es el nombre de una actividad y se destaca en azul (🐞 0636c084, deuda LM)
 //   alPendiente(texto) → { ok } (o nada): convertir bloques en pendiente (⋮⋮ / clic derecho) y los comandos (deuda DE):
@@ -201,34 +202,39 @@
         let num = 0;
         const bs = aBloques(texto);
         while (bs.length && bs[bs.length - 1].t === 'p' && !bs[bs.length - 1].x) bs.pop();
-        const pl = plegado(bs.map(b => ({ t: b.t, txt: NIVEL[b.t] ? mdAPlano(b.x) : '' })));
-        return `<div class="eb eb-lectura"><div class="eb-bloques">${bs.map((b, k) => { num = b.t === 'ol' ? num + 1 : 0; return htmlBloque(b, num, false, '', op, pl[k]); }).join('')}</div></div>`;
+        const pl = plegado(bs.map(b => ({ t: b.t, txt: NIVEL[b.t] ? mdAPlano(b.x) : '' })), op?.donde || '');
+        return `<div class="eb eb-lectura"${op?.donde ? ` data-donde="${esc(op.donde)}"` : ''}><div class="eb-bloques">${bs.map((b, k) => { num = b.t === 'ol' ? num + 1 : 0; return htmlBloque(b, num, false, '', op, pl[k]); }).join('')}</div></div>`;
     }
 
     // ── Títulos desplegables (deuda HX, 2026-11-17) ─────────────────────
-    // ▶ (girado = abierto) a la izquierda de cada título pliega lo de abajo hasta el siguiente título de su nivel o mayor. No cambia el
-    // texto: se recuerda en el equipo por nivel + texto del título (localStorage), en todas las vistas a la vez.
+    // ▶ (girado = abierto) a la izquierda de cada título pliega lo de abajo hasta el siguiente título de su nivel o mayor, o hasta
+    // una línea separadora (deuda OD). No cambia el texto: se recuerda en el equipo por texto (op.donde) + nivel + título, en todas sus vistas a la vez.
     const NIVEL = { h1: 1, h2: 2, h3: 3 };
-    const PLEG_KEY = 'profe_eb_plegados';
+    const PLEG_KEY = 'profe_eb_plegados2';
     let plegSet = null;
     function plegados() {
         if (!plegSet) { try { plegSet = new Set(JSON.parse(localStorage.getItem(PLEG_KEY) || '[]')); } catch (_) { plegSet = new Set(); } }
         return plegSet;
     }
-    const clavePleg = (t, txt) => NIVEL[t] && (txt || '').trim() ? NIVEL[t] + ':' + txt.trim() : null;
+    const clavePleg = (t, txt, donde) => NIVEL[t] && (txt || '').trim() ? (donde || '') + '|' + NIVEL[t] + ':' + txt.trim() : null;
+    function dondeDe(el) {
+        const r = el.closest('.eb'), I = instancias[r?.dataset.eb], d = I ? I.op.donde : r?.dataset.donde;
+        return (typeof d === 'function' ? d() : d) || '';
+    }
     // items = [{ t, txt }] en orden → [{ pleg, oculto, prof }]; prof = cuántos títulos lo contienen (sangría, mejora 30/11)
-    function plegado(items) {
+    function plegado(items, donde) {
         const set = plegados();
         let tope = 0;   // nivel del título plegado que tapa lo de abajo (0 = nada)
         const pila = [];   // niveles de los títulos abiertos arriba de este bloque
         return items.map(it => {
+            if (it.t === 'hr') { pila.length = 0; tope = 0; }   // la línea termina los títulos de arriba
             const n = NIVEL[it.t] || 0;
             if (n) while (pila.length && pila[pila.length - 1] >= n) pila.pop();
             const prof = pila.length;
             if (n) pila.push(n);
             if (tope && n && n <= tope) tope = 0;
             const oculto = !!tope;
-            const k = clavePleg(it.t, it.txt);
+            const k = clavePleg(it.t, it.txt, donde);
             const pleg = !!(k && set.has(k));
             if (!oculto && pleg) tope = n;
             return { pleg, oculto, prof };
@@ -237,7 +243,7 @@
     function aplicarPlegado(cont) {
         const els = [...cont.querySelectorAll(':scope > .eb-blq')];
         const tipo = el => (el.className.match(/eb-t-(\w+)/) || [])[1];
-        const pl = plegado(els.map(el => ({ t: tipo(el), txt: NIVEL[tipo(el)] ? el.querySelector('.eb-txt')?.textContent : '' })));
+        const pl = plegado(els.map(el => ({ t: tipo(el), txt: NIVEL[tipo(el)] ? el.querySelector('.eb-txt')?.textContent : '' })), dondeDe(cont));
         els.forEach((el, k) => {
             el.classList.toggle('eb-plegado', pl[k].pleg);
             el.classList.toggle('eb-oculto', pl[k].oculto);
@@ -246,11 +252,11 @@
     }
     function aplicarPlegadoTodo() { document.querySelectorAll('.eb-bloques').forEach(aplicarPlegado); }
     function guardarPleg() {
-        const arr = [...plegados()].slice(-400);
+        const arr = [...plegados()].slice(-1000);
         try { localStorage.setItem(PLEG_KEY, JSON.stringify(arr)); } catch (_) {}
     }
     function plegar(el, si) {
-        const k = clavePleg((el.className.match(/eb-t-(\w+)/) || [])[1], el.querySelector('.eb-txt')?.textContent);
+        const k = clavePleg((el.className.match(/eb-t-(\w+)/) || [])[1], el.querySelector('.eb-txt')?.textContent, dondeDe(el));
         if (!k) return;
         if (si ?? !plegados().has(k)) plegados().add(k); else plegados().delete(k);
         guardarPleg();
@@ -262,9 +268,10 @@
         let p = el.previousElementSibling, n = 9;
         while (p) {
             const t = (p.className.match(/eb-t-(\w+)/) || [])[1];
+            if (t === 'hr') break;
             if (NIVEL[t] && NIVEL[t] < n) {
                 n = NIVEL[t];
-                const k = clavePleg(t, p.querySelector('.eb-txt')?.textContent);
+                const k = clavePleg(t, p.querySelector('.eb-txt')?.textContent, dondeDe(el));
                 if (k) plegados().delete(k);
             }
             p = p.previousElementSibling;
