@@ -12800,7 +12800,7 @@ a HV/HW.*
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
 
-### OK. Abrir un año nuevo desde ⚙️ Configuración — ETAPA 1 LISTA, SIN PUBLICAR (2026-12-21)
+### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPA 1 PUBLICADA (2026-12-21)
 - **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
 - **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
   2026, con franja visible y "Borrar lo de prueba".
@@ -12811,5 +12811,7 @@ a HV/HW.*
 - **Lugares:** Dashboard (3 semanas, Mes, eventos, reemplazos; quinta columna solo si el año tiene viernes), próxima clase de los pendientes, traspaso del jueves, ☀ Hoy de Bitácoras (PC y celular), Memoria y ADMIN.
 - **Orden:** el PO pega el SQL y después se publica. La versión publicada sigue funcionando con el SQL puesto, y la nueva funciona sin él salvo guardar una semana (avisa).
 - **Probado (2026-12-21):** el SQL dos veces en una base temporal con cursos inventados (traspaso con y sin 2027, viernes, sin repetidos) y las pantallas con datos simulados: fechas, arrastrar, quitar, ordenar,
-  guardar, un guardado que falla y su reintento, 2026 intacto, Dashboard con 4 y 5 días, Bitácoras, celular y ADMIN. **Sin probar:** con la cuenta y la base reales, y en un celular real.
+  guardar, un guardado que falla y su reintento, 2026 intacto, Dashboard con 4 y 5 días, Bitácoras, celular y ADMIN. En línea, con la cuenta y sin escribir: la base (14 clases en 2026), el paso Semana y el Dashboard, igual que antes.
+  **Sin probar:** guardar de verdad y un celular real.
+- **Commit (etapa 1):** `eb7a879`. SQL corrido por el PO el 2026-12-21.
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.
