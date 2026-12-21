@@ -12744,7 +12744,7 @@ a HV/HW.*
 - **Aprobado por el PO:** se esconde el botón de la ficha de la canción; se borra más adelante si no se echa de menos.
 - **No cambia:** `crearCifrado` en `REPERTORIO/index.html` y el modo cifrado del Lector siguen en el código. La decisión 3f de `CLAUDE.md` (Cuaderno MIDI en V1) no se tocó.
 
-### OG. Un solo editor de letras: el del Entrenador — HECHA (2026-12-21), sin publicar
+### OG. Un solo editor de letras: el del Entrenador — HECHA (2026-12-21)
 - **Necesidad (buzón de NODO-ZERO, 13/12):** el PO cambia letras en el Entrenador y en la Biblioteca.
 - **Auditoría:** el texto de una letra guardada se cambia solo en el Entrenador. El segundo editor era "+ Agregar recurso → Letra" (cuadro propio y un buscador que
   tomaba el primer resultado sin probarlo; además podía dejar dos letras en una canción). El ✏️ de la letra en la ficha abría etiqueta y mensaje, que ninguna de las 138
@@ -12755,3 +12755,4 @@ a HV/HW.*
 - **No cambia:** al crear una canción, su letra se sigue buscando sola; 👁 sigue siendo solo para mirar.
 - **Probado (2026-12-21, en el computador y sin escribir en la base):** ✏️ y "+ Agregar recurso → Letra", con y sin letra; escribir y salir conserva los tiempos; pegar una
   letra y reemplazarla con el buscador; una canción que recordaba otro recurso abierto; los demás tipos de "+ Agregar recurso". **Sin probar:** guardar de verdad con la cuenta.
+- **Commit:** `dd15990`.
