@@ -12800,7 +12800,7 @@ a HV/HW.*
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
 
-### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPA 1 PUBLICADA, ETAPA 2 LISTA (2026-12-21)
+### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPAS 1 Y 2 PUBLICADAS (2026-12-21)
 - **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
 - **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
   2026, con franja visible y "Borrar lo de prueba".
@@ -12828,4 +12828,5 @@ a HV/HW.*
   como taller; un paralelo que ya existió (también el curso sin letra que era A) vuelve con su historia en vez de crear otro; el choque de nombres se revisa antes de renombrar; la Semana se vuelve a
   leer siempre al guardar Cursos; guardar la escuela pone al día la copia del equipo. Queda como está: quitar un curso del año en curso borra sus clases de todo ese año (también las pasadas del
   Dashboard), y 1° medio usa el mismo ícono que 1° básico.
+- **Commits (etapa 2):** `a01326b`, `395fb62`. SQL corrido por el PO el 2026-12-21. En línea: las páginas abren con la pieza nueva, sin errores (sin la cuenta en el navegador integrado: la base no se pudo mirar desde aquí).
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.
