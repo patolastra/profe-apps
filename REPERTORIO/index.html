@@ -1203,20 +1203,6 @@
         }
         .textarea-asset:focus { border-color: var(--accent); }
 
-        #asset-lrclib-btn {
-            padding: 8px 12px;
-            border-radius: 8px;
-            border: 1.5px solid var(--border);
-            background: #fff;
-            color: var(--text);
-            font-size: 0.8rem;
-            font-weight: 600;
-            cursor: pointer;
-            transition: all 0.12s;
-            width: 100%;
-        }
-        #asset-lrclib-btn:hover { border-color: var(--accent); color: var(--accent); }
-        #asset-lrclib-estado { font-size: 0.75rem; color: var(--muted); text-align: center; }
 
         #modal-asset-footer {
             padding: 16px 20px;
@@ -3172,7 +3158,7 @@
             <div>
                 <div class="form-label" style="margin-bottom:10px">Tipo de asset</div>
                 <div class="tipo-grid" id="tipo-grid">
-                    <button class="tipo-btn" data-tipo="letra" onclick="selTipo(this)">
+                    <button class="tipo-btn" data-tipo="letra" onclick="editarLetra(assetSongId)">
                         <span class="tipo-btn-ico">📝</span>
                         <span class="tipo-btn-label">Letra</span>
                     </button>
@@ -3252,10 +3238,6 @@
                 </div>
                 <div id="asset-contenido-wrap">
                     <div class="form-label" style="margin-bottom:6px">Contenido</div>
-                    <button id="asset-lrclib-btn" style="display:none" onclick="importarLRCLIB()">
-                        ↓ Importar letra desde LRCLIB
-                    </button>
-                    <div id="asset-lrclib-estado"></div>
                     <textarea id="asset-contenido" class="textarea-asset" placeholder="Pega o escribe el contenido aquí…"></textarea>
                     <div id="asset-audio-wrap" style="display:none">
                         <label style="display:flex;align-items:center;gap:8px;font-size:0.85rem;margin-bottom:6px">Este audio es
@@ -5088,7 +5070,9 @@ function assetItemHTML(a, i) {
                    <button class="btn-icon" onclick="abrirCajon('${songActiva.id}','${a.id}')" title="Abrir en el Cajón (tocar y editar)">✏️</button>`
                 : `${a.tipo === 'letra' ? `<button class="btn-icon" onclick="compartirCancion('${songActiva.id}', this)" title="${cancionCompartible(songActiva) ? 'Compartir la canción (audio y letra) con los estudiantes: link, QR o guía QR' : escapar(faltaParaCompartir(songActiva)) + ' para compartir la canción'}">${Compartir.ICONO}</button>` : ''}
                    <button class="btn-icon" onclick="verAsset('${songActiva.id}','${a.id}')" title="Ver">👁</button>
-                   <button class="btn-icon" onclick="abrirEditarAsset('${songActiva.id}','${a.id}')" title="Editar metadata">✏️</button>`}
+                   ${a.tipo === 'letra'
+                    ? `<button class="btn-icon" onclick="editarLetra('${songActiva.id}')" title="Editar la letra">✏️</button>`
+                    : `<button class="btn-icon" onclick="abrirEditarAsset('${songActiva.id}','${a.id}')" title="Editar metadata">✏️</button>`}`}
             ${(a.contenido || a.synced || '').trim() ? `<button class="btn-icon" onclick="event.stopPropagation();descargarAsset('${a.id}')" title="Descargar">⬇</button>` : ''}
             <button class="btn-icon danger" onclick="eliminarAsset('${songActiva.id}','${a.id}')" title="Eliminar">🗑</button>
         </div>
@@ -5465,8 +5449,6 @@ function abrirModalAsset(songId) {
     document.getElementById('asset-upload-bar').style.width = '0%';
     document.getElementById('asset-archivo-file').value = '';
     document.getElementById('asset-cifrado-file').value = '';
-    document.getElementById('asset-lrclib-btn').style.display = 'none';
-    document.getElementById('asset-lrclib-estado').textContent = '';
     document.getElementById('modal-asset-overlay').classList.add('visible');
 }
 
@@ -5852,7 +5834,6 @@ function selTipo(btn) {
     }
 
     const isAudio   = tipoSeleccionado === 'audio';
-    const isLetra   = tipoSeleccionado === 'letra';
     const isArchivo = ['tab', 'metalofono', 'flauta'].includes(tipoSeleccionado);
     const isCifrado = tipoSeleccionado === 'cifrado';
 
@@ -5860,8 +5841,6 @@ function selTipo(btn) {
     document.getElementById('asset-audio-wrap').style.display     = isAudio ? '' : 'none';
     document.getElementById('asset-archivo-wrap').style.display   = isArchivo ? '' : 'none';
     document.getElementById('asset-cifrado-load-wrap').style.display = isCifrado ? '' : 'none';
-    document.getElementById('asset-lrclib-btn').style.display     = isLetra ? '' : 'none';
-    document.getElementById('asset-lrclib-estado').textContent    = '';
 
     if (isArchivo) {
         const accepts = {
@@ -5895,39 +5874,9 @@ function selTipo(btn) {
         metalofono:'O escribe las notas: DO RE MI FA SOL…',
         flauta:    'O escribe las notas: DO RE MI…',
         cifrado:   'Texto ChordPro, o cifrado sincronizado:\n[00:12.00]Am\n[00:15.50]F  C\n[00:18.00]G',
-        letra:     'Pega o escribe la letra aquí…',
     };
     document.getElementById('asset-contenido').placeholder = hints[tipoSeleccionado] || 'Contenido…';
 }
-
-async function importarLRCLIB() {
-    if (!assetSongId) return;
-    const c = canciones.find(x => x.id === assetSongId);
-    if (!c) return;
-
-    const estado = document.getElementById('asset-lrclib-estado');
-    estado.textContent = 'Buscando en LRCLIB…';
-    document.getElementById('asset-lrclib-btn').disabled = true;
-
-    try {
-        const q = encodeURIComponent(`${c.nombre} ${c.artista || ''}`);
-        const res = await fetch(`https://lrclib.net/api/search?q=${q}`);
-        const data = await res.json();
-        if (!data.length) {
-            estado.textContent = 'Sin resultados en LRCLIB. Ingresa la letra manualmente.';
-            return;
-        }
-        const hit = data[0];
-        document.getElementById('asset-contenido').value = hit.plainLyrics || '';
-        document.getElementById('asset-contenido').dataset.synced = hit.syncedLyrics || '';
-        estado.textContent = `Importado: "${hit.trackName}" — ${hit.artistName}${hit.syncedLyrics ? ' · con sync ✓' : ''}`;
-    } catch (e) {
-        estado.textContent = 'Sin conexión. Ingresa la letra manualmente.';
-    } finally {
-        document.getElementById('asset-lrclib-btn').disabled = false;
-    }
-}
-
 
 function manejarAudio(input) {
     audioFile = input.files[0] || null;
@@ -6064,15 +6013,12 @@ async function guardarAsset() {
         return;
     }
 
-    // Texto (letra, cifrado)
+    // Texto (cifrado; la letra se escribe solo en el Entrenador, OG)
     if (!contenido) { toast('Escribe el contenido'); return; }
     if (!c.assets) c.assets = [];
-    const synced = tipoSeleccionado === 'letra'
-        ? (document.getElementById('asset-contenido').dataset.synced || '')
-        : '';
     const asset = {
         id: genId(), cancion_id: c.id, tipo: tipoSeleccionado, etiqueta, mensaje,
-        contenido, synced: synced || '', nombre_archivo: '', storage_path: '', orden: 0, ...metaFields,
+        contenido, synced: '', nombre_archivo: '', storage_path: '', orden: 0, ...metaFields,
     };
     await sbUpsertAsset(asset);
     c.assets.push(asset);
@@ -8242,6 +8188,19 @@ function entPintarSinAudio() {
 function callarBiblioteca() {
     document.querySelectorAll('audio, video').forEach(m => { if (!m.closest('#entrenador-overlay') && m.id !== 'entrenador-audio' && !m.paused) m.pause(); });
 }
+// Una letra se escribe en un solo lugar, el Entrenador (OG): con letra, abre lista para escribir en ella; sin letra, el
+// buscador (o pegarla). La usan "+ Agregar recurso → Letra" y el ✏️ de la letra en la ficha.
+function editarLetra(songId) {
+    const c = canciones.find(x => x.id === songId);
+    if (!c) return;
+    cerrarModalAsset();
+    const l = letraDe(c);
+    abrirEntrenador(songId, !l);
+    if (!l) return;
+    if (entrenadorAssetActivo?.id !== l.id) entSelAsset(l.id);
+    entEntrarEdicion();
+}
+
 function abrirEntrenador(songId, agregarLetra = false) {   // agregarLetra (NV): directo a buscar o pegar la letra
     const c = canciones.find(x => x.id === songId);
     if (!c) return;
@@ -8673,6 +8632,7 @@ async function entBusqUsar(i) {
     }
     if (entPrueba) entPruebaFin();
     entBusqCerrar();
+    entLetraAvisar(actual);
     toast('Letra reemplazada ✓');
     entRenderChips(actual.id);
 }
@@ -8680,6 +8640,11 @@ function entSinLetraPegar() {
     document.getElementById('ent-sl-pegar-zona').hidden = false;
     document.getElementById('ent-sl-btn-pegar').hidden = true;
     document.getElementById('ent-sl-texto').focus();
+}
+// Letra nueva o reemplazada: lo que ven los estudiantes y la Ficha abierta la siguen (OG)
+function entLetraAvisar(a) {
+    cancionPublicaAlDia(a.cancion_id);
+    if (window.AlDia) AlDia.avisar({ cancion: a.cancion_id, tipo: 'letra', id: a.id });
 }
 async function entSinLetraGuardar(texto, synced = '', lrclibId = null) {
     const song = entrenadorSong;
@@ -8692,6 +8657,7 @@ async function entSinLetraGuardar(texto, synced = '', lrclibId = null) {
     song.assets = [...(song.assets || []), asset];
     const enLista = canciones.find(c => c.id === song.id);
     if (enLista && enLista !== song) enLista.assets = [...(enLista.assets || []), asset];
+    entLetraAvisar(asset);
     toast('Letra guardada ✓');
     if (songActiva?.id === song.id) renderPanel();   // el botón de la ficha pasa a "Ver letra" (NV)
     entRenderChips(asset.id);

@@ -12,6 +12,7 @@
 | Lugar | Cómo se abre | Particularidad |
 |---|---|---|
 | Biblioteca, canción suelta | ficha de la canción (`?cancion=`) | lo pintado/escondido se guarda solo en ese equipo |
+| Escribir la letra (único editor, OG) | Biblioteca: "+ Agregar recurso → Letra", ✏️ de la letra y ＋ Agregar letra (`editarLetra`, `abrirEntrenador(id, true)`) | con letra, abre lista para escribir; sin letra, el buscador o pegarla |
 | Entrenador (pestaña) | Workspace 🎵 (`?vista=sesiones`) → repertorio del curso (`?practicar=`) | lo pintado/escondido se guarda en la sesión (deuda CS) |
 | Canción de una actividad del Plan | pestaña del Workspace (`?practicar=&cancion=` o `?cancion=`) | igual que arriba según tenga sesión |
 | Entrenador mínimo del Plan | `?mini=1` sobre Presentación + Vista previa | sin cancionero; en clase abre la Pizarra (`&pizarra=1`) |
