@@ -52,7 +52,6 @@ const Fijada = (() => {
         const on = !!F && visible;
         $('btn-fija').style.visibility = F ? 'visible' : 'hidden';
         $('btn-fija').classList.toggle('on', on);
-        document.body.style.setProperty('--alto-barra', $('barra').offsetHeight + 'px');
         document.body.classList.toggle('con-fija', on);
     }
     function ver(si) {

@@ -12721,7 +12721,8 @@ a HV/HW.*
 
 - **Error corregido (🐞 1383bd8a, 21/12):** en Bitácoras del computador, un título plegado no se podía volver a abrir con el mouse: los botones ＋ ⋮⋮ tapaban la flecha.
   Las pruebas anteriores plegaban por programa y no con el mouse. Además, la columna de la nota fijada guarda siempre el lugar de su barra de desplazamiento, así
-  nada se mueve cuando al plegar ya no hay qué recorrer. El "título de la página quedó así" de la misma nota no se pudo reproducir: falta la imagen del PO.
+  nada se mueve cuando al plegar ya no hay qué recorrer. El título de la nota fijada cortado bajo la barra (imagen del PO): si Bitácoras se
+  cargaba en una pestaña escondida del Workspace, el alto de la barra se medía en 0; ahora se mide siempre que cambia (también vale para la Lista).
 
 ### OE. Días sin clases a la vista en Bitácoras: feriado, vacaciones y licencia médica — HECHA (2026-12-21)
 - **Necesidad (🐞 b628a5e4, 21/12):** desde OA, las clases vacías de un feriado no se muestran; el PO ve un salto de fechas y no sabe por qué.
@@ -12737,3 +12738,8 @@ a HV/HW.*
 - **Ajuste (🐞 fe3bcfee y 9bc46745, 21/12):** el título de un feriado o de vacaciones es del mismo tamaño que el de un día normal, en gris e itálica; la marca, más chica.
 - **Límite:** se marcan las clases que el sistema alcanzó a crear; falta, por ejemplo, la de Orientación del 29/06 (vacaciones de invierno), que nunca se creó.
 - **Probado (2026-12-21, con datos inventados y sin escribir en la base):** los tres lugares, escribir en una licencia y el celular sin señal.
+
+### OF. Biblioteca: esconder el botón "Crear cifrado (Cuaderno MIDI)" — HECHA (2026-12-21)
+- **Necesidad (🐞 09ffdbc2, 12/12):** el PO lo ve obsoleto. En la Biblioteca no hay ningún cifrado guardado; los acordes se escriben hoy en la 🎶 Armonía.
+- **Aprobado por el PO:** se esconde el botón de la ficha de la canción; se borra más adelante si no se echa de menos.
+- **No cambia:** `crearCifrado` en `REPERTORIO/index.html` y el modo cifrado del Lector siguen en el código. La decisión 3f de `CLAUDE.md` (Cuaderno MIDI en V1) no se tocó.
