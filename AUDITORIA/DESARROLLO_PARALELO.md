@@ -12767,3 +12767,4 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, con guardado simulado):** editar una letra, agregar un verso con 2ª voz, Sync, reemplazar con el buscador, un ritmo, una letra
   publicada en otra ventana (sigue publicada, también para los estudiantes) y un guardado que falla (avisa). **Sin probar:** guardar de verdad con la cuenta y editar un
   solo verso con el mouse.
+- **Commit:** `6d0b89a`.
