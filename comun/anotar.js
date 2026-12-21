@@ -43,8 +43,7 @@
         const peso = c => {
             const n = String(c.nombre).toUpperCase();
             if (n === 'GENERAL') return -1;
-            if (typeof ctxOrden === 'function') return ctxOrden(n);
-            const i = ORDEN.indexOf(n);
+            const i = c.tipo === 'curso' && typeof ctxOrdenEn === 'function' ? ctxOrdenEn(ORDEN, n) : ORDEN.indexOf(n);
             return i >= 0 ? i : c.tipo === 'taller' ? 100 : c.tipo === 'jefatura' ? 200 : 300;
         };
         ctxs = (data || []).filter(c => c.nombre).sort((a, b) => peso(a) - peso(b) || a.nombre.localeCompare(b.nombre));

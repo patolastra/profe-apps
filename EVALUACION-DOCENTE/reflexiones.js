@@ -236,7 +236,7 @@ async function cargar() {
 }
 async function cargarContextos() {
     const { data } = await sb.from('contextos').select('id, nombre, activo');
-    const pos = n => n === 'GENERAL' ? -1 : (typeof ctxOrden === 'function' ? ctxOrden(n) : 99);
+    const pos = n => typeof ctxOrdenEn === 'function' ? ctxOrdenEn(ORDEN_CTX, n) : (ORDEN_CTX.indexOf(n) < 0 ? 99 : ORDEN_CTX.indexOf(n));
     contextos = (data || []).filter(c => (typeof ctxVigente === 'function' ? ctxVigente(c) : c.activo !== false)).sort((a, b) => pos(a.nombre) - pos(b.nombre));
 }
 

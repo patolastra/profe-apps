@@ -128,6 +128,17 @@ function ctxOrden(nombre) {
     const i = Object.keys(CTX_IDENTIDAD).indexOf(String(nombre || '').toUpperCase());
     return i < 0 ? 999 : i;
 }
+// Lugar en la lista propia de una página (su orden de siempre). Uno que no está en ella va junto a su vecino en el orden
+// del sistema: 1° B después de 1°, prekínder antes de 1°.
+function ctxOrdenEn(lista, nombre) {
+    const n = String(nombre || '').toUpperCase(), i = lista.indexOf(n);
+    if (i >= 0) return i;
+    const claves = Object.keys(CTX_IDENTIDAD), k = claves.indexOf(n);
+    if (k < 0) return 999;
+    for (let j = k - 1; j >= 0; j--) { const p = lista.indexOf(claves[j]); if (p >= 0 && claves[j] !== 'GENERAL') return p + 0.5 + k / 1000; }
+    for (let j = k + 1; j < claves.length; j++) { const p = lista.indexOf(claves[j]); if (p >= 0 && claves[j] !== 'GENERAL') return p - 0.5 + k / 1000; }
+    return lista.length + k / 1000;
+}
 function ctxAnioVigente(iso) {
     const d = CtxDatos.datos();
     if (!d || !d.anios || !d.anios.length) return null;

@@ -127,6 +127,7 @@
         if (sobran.length) revisar(await sb.from('escuela_anios').delete().eq('anio', anio).in('escuela_id', sobran));
         todas = [...todas.filter(t => !lista.some(e => e.id === t.id)), ...lista.map(e => ({ ...e }))];
         guardada = true; sucio = false;
+        if (typeof CtxDatos !== 'undefined') CtxDatos.cargar();   // la copia del equipo, con la sigla y el color nuevos
         pintar();
     }
 

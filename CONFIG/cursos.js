@@ -93,17 +93,29 @@
         while (usadas.has(nueva)) nueva = String.fromCharCode(nueva.charCodeAt(0) + 1);
         return { nueva, sinLetra };
     }
+    // Si ese paralelo ya existió (también el que no tenía letra y fue A), vuelve con su historia.
+    function previoDe(k, nueva) {
+        const n = nivel(k), marcados = mismoNivel(k);
+        return [...lista, ...todos].find(c => c.nivel === k && !marcados.some(m => m.id === c.id)
+            && (c.paralelo === nueva || (nueva === 'A' && c.nombre === n.nombre)));
+    }
     function crearParalelo(k) {
         const n = nivel(k), { nueva, sinLetra } = letras(k);
+        const previo = previoDe(k, nueva);
+        const nombreTec = previo ? previo.nombre : n.nombre + ' ' + nueva;
+        if (choca(nombreTec, 'curso')) { panel.error = 'Ya existe un taller con ese nombre.'; pintar(); return; }
         sinLetra.forEach(c => { c.paralelo = 'A'; c.label = n.label + ' A'; c.cambia = true; });
-        usarOCrear(n.nombre + ' ' + nueva, { tipo: 'curso', icono: n.icono, label: n.label + ' ' + nueva, nivel: k, paralelo: nueva });
+        usarOCrear(nombreTec, { tipo: 'curso', icono: n.icono, label: n.label + ' ' + nueva, nivel: k, paralelo: nueva });
     }
+    const RESERVADOS = ['GENERAL', 'PERSONAL'];
+    const choca = (nombreTec, tipo) => RESERVADOS.includes(nombreTec)
+        || todos.some(c => c.nombre === nombreTec && TIPO[c.tipo] !== TIPO[tipo]);
     // Un nombre que ya existió vuelve con su historia; si no, nace al guardar.
     function usarOCrear(nombreTec, v) {
         const ya = lista.find(c => c.nombre === nombreTec);
         if (ya) { ya.sigue = true; Object.assign(ya, { label: v.label, paralelo: v.paralelo, cambia: true }); panel = null; ordenar(); cambio(); return; }
         const t = todos.find(c => c.nombre === nombreTec);
-        if (t && TIPO[t.tipo] !== TIPO[v.tipo]) { panel.error = 'Ya existe otro curso o taller con ese nombre.'; pintar(); return; }
+        if (choca(nombreTec, v.tipo)) { panel.error = 'Ese nombre ya lo usa otro curso o taller.'; pintar(); return; }
         lista.push(t
             ? { id: t.id, nombre: t.nombre, tipo: t.tipo, icono: t.icono || v.icono, label: v.label, nivel: v.nivel, paralelo: v.paralelo,
                 sigue: true, escuela_id: escuelas[0] ? escuelas[0].id : null, jefatura: false, cambia: true, revive: t.activo === false }
@@ -140,7 +152,8 @@
                 p.appendChild(f);
             });
             const f = el('div', 'cur-fila');
-            f.append(el('span', 'cur-ico', n.icono), el('span', 'cur-nom', n.label + ' ' + nueva), el('span', 'cur-nuevo', 'nuevo'));
+            f.append(el('span', 'cur-ico', n.icono), el('span', 'cur-nom', n.label + ' ' + nueva),
+                previoDe(panel.k, nueva) ? el('span', 'cur-tenue', 'vuelve, con su historia') : el('span', 'cur-nuevo', 'nuevo'));
             p.appendChild(f);
             const pie = el('div', 'cur-pie');
             const si = el('button', 'cur-si', 'Crear ' + n.label + ' ' + nueva); si.type = 'button';

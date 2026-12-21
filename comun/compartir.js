@@ -174,7 +174,7 @@ const Compartir = (() => {
     async function cursosConCantidad(sb) {
         const { data, error } = await sb.from('contextos').select('id, nombre, tipo, activo');
         if (error) throw error;
-        const pos = n => typeof ctxOrden === 'function' ? ctxOrden(n) : (ORDEN.indexOf(n) < 0 ? 99 : ORDEN.indexOf(n));
+        const pos = n => typeof ctxOrdenEn === 'function' ? ctxOrdenEn(ORDEN, n) : (ORDEN.indexOf(n) < 0 ? 99 : ORDEN.indexOf(n));
         return (data || []).filter(c => (c.tipo === 'curso' || c.tipo === 'taller') && (typeof ctxVigente === 'function' ? ctxVigente(c) : c.activo !== false))
             .sort((a, b) => pos(a.nombre) - pos(b.nombre) || a.nombre.localeCompare(b.nombre));
     }

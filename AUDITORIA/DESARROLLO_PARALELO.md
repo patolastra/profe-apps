@@ -12824,4 +12824,8 @@ a HV/HW.*
   **Probado:** el SQL dos veces en una base temporal; con datos simulados: escuela propuesta y guardada, dos escuelas (sigla en la Semana), agregar 1° B (pantalla del paralelo) y un taller con el mouse,
   quitar un taller (se borra su clase de 2027), jefatura, sin el SQL (avisa y la Semana sigue como antes), 2026 solo para mirar; menú de Bitácoras y Biblioteca con cursos de un año simulado; las funciones de
   `contextos.js` con y sin copia. **Sin probar:** guardar de verdad, el Dashboard con dos escuelas en pantalla y un celular real.
+  **Segunda mirada (otra sesión, 2026-12-21), corregido:** las listas mantienen su orden de siempre (`ctxOrdenEn`: un curso nuevo va junto a su vecino); "General" y "Personal" no se pueden usar
+  como taller; un paralelo que ya existió (también el curso sin letra que era A) vuelve con su historia en vez de crear otro; el choque de nombres se revisa antes de renombrar; la Semana se vuelve a
+  leer siempre al guardar Cursos; guardar la escuela pone al día la copia del equipo. Queda como está: quitar un curso del año en curso borra sus clases de todo ese año (también las pasadas del
+  Dashboard), y 1° medio usa el mismo ícono que 1° básico.
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.
