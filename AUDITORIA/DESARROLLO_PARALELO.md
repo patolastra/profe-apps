@@ -12718,3 +12718,17 @@ a HV/HW.*
   En Bitácoras del computador la flecha va en el margen y el título queda alineado con el texto; en el Plan no hay margen y el título conserva su lugar.
 - **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** Bitácoras (curso, ☀ Hoy, Fijada, al volver a abrir), escribir la línea con el teclado,
   la vista de solo lectura y el celular en tamaño de celular. **Sin ver en pantalla:** Plan, Cuaderno, Estudios y Reflexiones.
+
+### OE. Días sin clases a la vista en Bitácoras: feriado, vacaciones y licencia médica — HECHA (2026-12-21)
+- **Necesidad (🐞 b628a5e4, 21/12):** desde OA, las clases vacías de un feriado no se muestran; el PO ve un salto de fechas y no sabe por qué.
+- **Aprobado por el PO:**
+  - **Feriado y vacaciones (invierno y septiembre):** una sola línea gris en itálica, en la lista de fechas y en la página: *Lunes 7 de diciembre (feriado)*. Sin escribir.
+  - **Licencia médica:** "(licencia médica)" junto a la fecha en ambas partes, y **se puede escribir** (a veces averigua qué pasó y lo anota).
+  - **Vacaciones de verano y días tras el término del año:** siguen escondidos (OA).
+- **Lugares:** Bitácoras (curso y ☀ Hoy), celular y 🕘 Historial del Plan.
+- **Cómo:** `comun/calendario.js`: `quitarSinClases` esconde solo lo de fuera del año escolar y anota en cada clase `E.marca` y `E.libre` (una sola línea);
+  `marcaHtml` escribe la marca. El nombre del feriado queda al pasar el mouse. Un feriado con algo escrito o con archivos se ve completo, con su marca. La marca reemplaza
+  al aviso gris de LI en feriado, vacaciones y licencia; el administrativo lo conserva.
+- **☀ Hoy:** si ese día nadie tuvo clases sigue el mensaje único ("Feriado · …"); con licencia se ven los cursos para escribir.
+- **Límite:** se marcan las clases que el sistema alcanzó a crear; falta, por ejemplo, la de Orientación del 29/06 (vacaciones de invierno), que nunca se creó.
+- **Probado (2026-12-21, con datos inventados y sin escribir en la base):** los tres lugares, escribir en una licencia y el celular sin señal.

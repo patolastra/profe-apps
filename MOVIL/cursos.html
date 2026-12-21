@@ -20,7 +20,7 @@
 <script src="../comun/editor-bloques.js"></script>
 <script src="../comun/pendientes.js?v=kg"></script>
 <script src="../comun/tiempo-real.js"></script>
-<script src="../comun/calendario.js?v=oa"></script>
+<script src="../comun/calendario.js?v=oe"></script>
 <script src="../comun/fotos-clase.js?v=nt"></script>
 <link rel="stylesheet" href="../comun/archivos-curso.css">
 <script src="../comun/archivos-curso.js?v=nt"></script>
@@ -73,6 +73,7 @@ body.menu-abierto #velo { opacity: 1; pointer-events: auto; }
 .msg { color: var(--suave); font-size: 15px; line-height: 1.5; padding: 30px 4px; text-align: center; }
 
 .entrada { padding: 18px 0 12px; border-top: 1px solid var(--linea); scroll-margin-top: 70px; }
+.entrada.libre { padding: 12px 0; font-size: 15px; }
 .entrada:first-of-type { border-top: 0; padding-top: 4px; }
 .ent-cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
 .ent-tit { font-size: 21px; font-weight: 700; line-height: 1.25; outline: none; word-break: break-word; flex: 1; min-width: 60%; }
@@ -302,8 +303,8 @@ function armar(lista) {
     if (!esGeneral(ctxActual)) {
         const hoy = hoyISO();
         const nohay = Calendario.motivosCopia()(hoy, ctxActual);   // OA
-        if (((tieneClaseHoy(ctxActual) && !(nohay && !nohay.hayClase)) || vivoId() === ctxActual) && !entradas.some(E => E.tipo === 'clase' && E.fecha === hoy))
-            entradas.push({ k: 'c' + hoy, ctx: ctxActual, tipo: 'clase', fecha: hoy, contenido: '', audios: [] });
+        if (((tieneClaseHoy(ctxActual) && !(nohay && !nohay.hayClase && !nohay.escribe)) || vivoId() === ctxActual) && !entradas.some(E => E.tipo === 'clase' && E.fecha === hoy))
+            entradas.push(Calendario.marcar({ k: 'c' + hoy, ctx: ctxActual, tipo: 'clase', fecha: hoy, contenido: '', audios: [] }, () => nohay));
     }
     Object.entries(cola).forEach(([k, it]) => {
         if (it.tipo === 'clase' && it.ctx === ctxActual) {
@@ -324,6 +325,7 @@ function armar(lista) {
         const E = entradas.find(x => x.tipo === 'clase' && x.fecha === f);
         if (E && !cola[`c|${cx}|${f}`]) { E.contenido = it.contenido; E.pendiente = true; }
     });
+    entradas.forEach(E => { if (E.pendiente || (vivoId() === ctxActual && E.fecha === hoyISO())) E.libre = false; });   // OE
     entradas.sort((a, b) => b.fecha.localeCompare(a.fecha)
         || (a.tipo === b.tipo ? 0 : a.tipo === 'nota' ? -1 : 1)
         || String(b.creado || '').localeCompare(String(a.creado || '')));
@@ -343,10 +345,12 @@ function pintarEntradas(h) {
     const hoy = hoyISO();
     entradas.forEach(E => {
         const ic = infoCtx(E.ctx);
+        // OE: feriado o vacaciones sin nada escrito → una sola línea, sin editor
+        if (E.libre) { h += `<section class="entrada clase libre" data-k="${E.k}"><div class="cal-libre">${esc(vista === 'hoy' ? ((ic.icono || '') + ' ' + ic.label).trim() : tituloFecha(E.fecha))}${Calendario.marcaHtml(E)}</div></section>`; return; }
         const cab = E.tipo === 'clase' && vista === 'hoy'
-            ? `<div class="ent-tit">${esc(((ic.icono || '') + ' ' + ic.label).trim())}</div><div class="ent-meta">Clase</div>`
+            ? `<div class="ent-tit">${esc(((ic.icono || '') + ' ' + ic.label).trim())}${Calendario.marcaHtml(E)}</div><div class="ent-meta">Clase</div>`
             : E.tipo === 'clase'
-            ? `<div class="ent-tit">${esc(tituloFecha(E.fecha))}</div><div class="ent-meta">${E.fecha === hoy ? '<span class="hoy">Hoy</span>' : 'Clase'}</div>`
+            ? `<div class="ent-tit">${esc(tituloFecha(E.fecha))}${Calendario.marcaHtml(E)}</div><div class="ent-meta">${E.fecha === hoy ? '<span class="hoy">Hoy</span>' : 'Clase'}</div>`
             : `<div class="ent-tit" contenteditable="plaintext-only" spellcheck="true"></div>
                <div class="ent-meta">📝 <input type="date" value="${E.fecha}" max="${hoy}"><button class="ent-menu" title="Opciones de la nota">⋯</button></div>`;
         h += `<section class="entrada ${E.tipo}" data-k="${E.k}"><div class="ent-cab">${cab}</div><div class="ent-audios"></div><div class="ent-fotos"></div><div class="ent-editor"></div></section>`;
@@ -356,6 +360,7 @@ function pintarEntradas(h) {
     if (window.Calendario) Calendario.avisosClases(sb, entradas.filter(E => E.tipo === 'clase')
         .map(E => ({ el: secDe(E.k)?.querySelector('.ent-cab'), fecha: E.fecha, cid: E.ctx || ctxActual })));
     entradas.forEach(E => {
+        if (E.libre) return;
         const sec = secDe(E.k);
         if (E.tipo === 'nota') sec.querySelector('.ent-tit').textContent = E.titulo || '';
         const a = Array.isArray(E.audios) ? E.audios : [];
@@ -554,6 +559,7 @@ const refrescar = () => {
 };
 function aplicarRemoto(E, r) {
     if (enviados.has(Date.parse(r.updated))) return;
+    if (E.libre) { if (String(r.contenido || '').trim()) refrescar(); return; }   // OE: otro equipo escribió en ese día
     if (r.contenido === (E.ed ? E.ed.texto() : E.contenido) && (E.tipo === 'clase' || ((r.titulo ?? E.titulo) === E.titulo && (r.fecha ?? E.fecha) === E.fecha))) return;
     if (leerJSON(COLA_KEY, {})[claveCola(E)]) { TiempoReal.aviso('Esta entrada cambió en otro equipo mientras escribías: quedó tu versión.'); return; }
     if (document.activeElement?.closest?.(`.entrada[data-k="${E.k}"]`)) { E.remoto = r; return; }
@@ -607,7 +613,7 @@ async function abrirHoy(fecha, refresco) {
             conTiempo(Calendario.motivos(sb)),
         ]);
         if (ses.error) throw ses.error;
-        const quedan = new Set((await Calendario.quitarSinClases(sb, clasesDelDia(fecha, ses.data || []), motivo)).map(E => E.ctx));
+        const quedan = new Map((await Calendario.quitarSinClases(sb, clasesDelDia(fecha, ses.data || []), motivo)).map(E => [E.ctx, E]));
         if (vista !== 'hoy' || fechaDia !== fecha) return;
         if (escribiendo()) { refrescoPend = true; return; }
         refrescoPend = false;
@@ -624,6 +630,13 @@ async function abrirHoy(fecha, refresco) {
 function armarHoy(fecha, sesiones, quedan) {
     const motivo = Calendario.motivosCopia(), viva = E => vivoId() === E.ctx && fecha === hoyISO();
     entradas = clasesDelDia(fecha, sesiones).filter(E => viva(E) || E.pendiente || (quedan ? quedan.has(E.ctx) : !Calendario.claseSobra(E, motivo)));
+    // OE: feriado, vacaciones y licencia con su marca; si nadie tuvo clase, solo el mensaje
+    entradas.forEach(E => {
+        const q = quedan?.get(E.ctx);
+        Calendario.marcar(E, motivo);
+        if (viva(E) || (q && !q.libre)) E.libre = false;
+    });
+    if (entradas.every(E => E.libre)) entradas = [];
 }
 function clasesDelDia(fecha, sesiones) {
     const dia = diaSB(fecha), copia = leerJSON(COPIA_KEY, {}), cola = leerJSON(COLA_KEY, {});

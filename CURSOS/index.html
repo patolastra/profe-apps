@@ -18,7 +18,7 @@
 <script src="../comun/pendientes.js?v=kg"></script>
 <script src="../comun/asistencia.js"></script>
 <script src="../comun/tiempo-real.js?v=iu"></script>
-<script src="../comun/calendario.js?v=oa"></script>
+<script src="../comun/calendario.js?v=oe"></script>
 <link rel="stylesheet" href="../comun/cuaderno.css">
 <script src="../comun/cuaderno.js?v=od"></script>
 <link rel="stylesheet" href="../comun/archivos-curso.css?v=ej1">
@@ -129,6 +129,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #vacio-ini { color: var(--suave); text-align: center; margin-top: 30vh; font-size: 15px; }
 
 .entrada { padding: 22px 0 18px; border-top: 1px solid var(--linea); scroll-margin-top: 48px; }
+.entrada.libre { padding: 12px 0; font-size: 15px; }
 .entrada:first-of-type { border-top: 0; }
 .ent-cab { display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px; }
 .ent-tit { font-size: 26px; font-weight: 700; line-height: 1.25; outline: none; word-break: break-word; flex: 1; min-width: 0; }
@@ -350,7 +351,7 @@ async function abrirCurso(ctxId) {
     if (ctxActual !== ctxId) return;
     // General no tiene clases: solo notas (sus sesiones antiguas quedan intactas, sin mostrarse).
     const esGeneral = contextos.find(c => c.id === ctxId)?.nombre === 'GENERAL';
-    // OA: una clase vacía de un día sin clases (feriado, fuera del año…) no se muestra
+    // OA: una clase vacía de fuera del año escolar no se muestra; feriado, vacaciones y licencia, con su marca (OE)
     const clases = await Calendario.quitarSinClases(sb, (esGeneral ? [] : ses.data || []).map(s => {
         const m = Array.isArray(s.memorias) ? s.memorias[0] : s.memorias;
         return { k: 'c' + s.id, tipo: 'clase', sesionId: s.id, fecha: s.fecha, titulo: tituloFecha(s.fecha),
@@ -503,7 +504,7 @@ async function abrirHoy(fecha) {
     if (modoHoy !== fecha) return;
     motivoHoy = motivo(fecha);
     entradas.forEach(E => E.ed?.destruir());
-    entradas = delDia;
+    entradas = delDia.every(E => E.libre) ? [] : delDia;      // OE: feriado o vacaciones de todos → solo el mensaje
     Object.keys(porK).forEach(k => delete porK[k]);
     entradas.forEach(E => { porK[E.k] = E; });
     pintarHoy();
@@ -513,8 +514,9 @@ function pintarHoy() {
     let html = `<div id="pag-titulo">☀ ${esc(tituloFecha(modoHoy))}</div>`;
     if (!entradas.length) html += '<div class="lat-vacio" style="padding:0">' + esc(motivoHoy?.texto || 'No hay clases este día.') + '</div>';
     entradas.forEach(E => {
+        if (E.libre) { html += lineaLibre(E); return; }
         html += `<section class="entrada clase" data-k="${E.k}"><div class="ent-cuerpo">
-            <div class="ent-cab"><div class="ent-tit">${esc(E.titulo)}</div>
+            <div class="ent-cab"><div class="ent-tit">${esc(E.titulo)}${Calendario.marcaHtml(E)}</div>
                 <div class="ent-meta">${BTN_FIJAR}<button class="ent-ir" data-ctx="${E.cid}" title="Abrir la página de este curso">Abrir curso →</button></div></div>
             <div class="ent-audios"></div>
             <div class="ent-fotos"></div>
@@ -527,13 +529,15 @@ function pintarHoy() {
         .map(E => ({ el: secDe(E.k)?.querySelector('.ent-cab'), fecha: E.fecha, cid: E.cid || ctxActual })));
     $('principal').scrollTop = 0;
     entradas.forEach(E => {
-        const sec = secDe(E.k);
+        if (E.libre) return;
         pintarAudios(E);
         montarEditor(E);
     });
     pintarPendientes();
     pintarFotos();
 }
+// OE: feriado o vacaciones sin nada escrito → una sola línea, sin editor
+const lineaLibre = E => `<section class="entrada clase libre" data-k="${E.k}"><div class="cal-libre">${esc(E.titulo)}${Calendario.marcaHtml(E)}</div></section>`;
 function moverDia(n) {
     if (!modoHoy) return;
     const d = fechaD(modoHoy);
@@ -581,8 +585,8 @@ function pintarEntradas() {
         const m = mesAnio(E.fecha);
         if (m !== mes) { mes = m; html += `<div class="mes-lat">${esc(m)}</div>`; }
         if (E.tipo === 'clase') {
-            html += `<div class="fila clase${tieneAlgo(E) ? ' con' : ' vacia'}" data-k="${E.k}" title="${esc(E.titulo)}${tieneAlgo(E) ? '' : ' — sin bitácora'}">
-                <span class="punto"></span><span class="nom">${esc(cortoFecha(E.fecha))}</span></div>`;
+            html += `<div class="fila clase${tieneAlgo(E) ? ' con' : ' vacia'}${E.libre ? ' cal-libre' : ''}" data-k="${E.k}" title="${esc(E.titulo)}${E.libre ? '' : tieneAlgo(E) ? '' : ' — sin bitácora'}">
+                <span class="punto"></span><span class="nom">${esc(cortoFecha(E.fecha))}${Calendario.marcaHtml(E)}</span></div>`;
         } else {
             html += `<div class="fila nota" data-k="${E.k}" title="${esc(E.titulo || 'Sin título')} · ${esc(tituloFecha(E.fecha))}">
                 <span class="ico">📝</span><span class="nom">${esc(E.titulo || 'Sin título')}</span></div>`;
@@ -593,8 +597,8 @@ function pintarEntradas() {
 }
 // ☀ Hoy: las clases del día (punto azul = con bitácora); al tocar una, la página salta a ella.
 function pintarEntradasHoy() {
-    $('lista-ent').innerHTML = entradas.length ? entradas.map(E => `<div class="fila clase${tieneAlgo(E) ? ' con' : ' vacia'}" data-k="${E.k}"
-        title="${esc(E.titulo)}${tieneAlgo(E) ? '' : ' — sin bitácora'}"><span class="punto"></span><span class="nom">${esc(E.titulo)}</span></div>`).join('')
+    $('lista-ent').innerHTML = entradas.length ? entradas.map(E => `<div class="fila clase${tieneAlgo(E) ? ' con' : ' vacia'}${E.libre ? ' cal-libre' : ''}" data-k="${E.k}"
+        title="${esc(E.titulo)}${tieneAlgo(E) ? '' : ' — sin bitácora'}"><span class="punto"></span><span class="nom">${esc(E.titulo)}${Calendario.marcaHtml(E)}</span></div>`).join('')
         : '<div class="lat-vacio">No hay clases este día.</div>';
     marcarVisible();
 }
@@ -653,7 +657,7 @@ function pintarPendientes() {
     }
     // Curso: cada pendiente va al lado de la última clase anterior a la suya (lo que esa clase deja para la
     // siguiente; al lado de la más nueva, todo lo que viene). Sin clase anterior en la página → arriba.
-    const clases = entradas.filter(E => E.tipo === 'clase');        // lo más nuevo primero
+    const clases = entradas.filter(E => E.tipo === 'clase' && !E.libre);        // lo más nuevo primero
     const celdaDe = p => (p.fecha && clases.find(E => E.fecha < p.fecha)?.k) || 'otros';
     const otros = $('pend-otros');
     if (otros) listasPend.push(Pendientes.lista(otros.querySelector('.pp-lista'), {
@@ -722,8 +726,9 @@ function pintarHistorico() {
     html += `<div id="pend-otros"><div class="ent-cuerpo">${entradas.some(E => E.tipo === 'clase') ? 'Pendientes sin una clase anterior en esta página' : ''}</div>${COL_PEND}</div>`;
     if (!entradas.length) html += '<div class="lat-vacio" style="padding:0">Todavía no hay clases ni notas. Crea una con ＋ Nota.</div>';
     entradas.forEach(E => {
+        if (E.libre) { html += lineaLibre(E); return; }
         const cab = E.tipo === 'clase'
-            ? `<div class="ent-tit">${esc(E.titulo)}</div><div class="ent-meta">${BTN_FIJAR}Clase</div>`
+            ? `<div class="ent-tit">${esc(E.titulo)}${Calendario.marcaHtml(E)}</div><div class="ent-meta">${BTN_FIJAR}Clase</div>`
             : `<div class="ent-tit" contenteditable="plaintext-only" spellcheck="true"></div>
                <div class="ent-meta">${BTN_FIJAR}📝 Nota · <input type="date" value="${E.fecha}" max="${hoyISO()}" title="Fecha de la nota: muévela en el histórico">
                <button class="ent-menu" data-eb-menu title="Opciones de la nota">⋯</button></div>`;
@@ -739,6 +744,7 @@ function pintarHistorico() {
     if (window.Calendario) Calendario.avisosClases(sb, entradas.filter(E => E.tipo === 'clase')
         .map(E => ({ el: secDe(E.k)?.querySelector('.ent-cab'), fecha: E.fecha, cid: E.cid || ctxActual })));
     entradas.forEach(E => {
+        if (E.libre) return;
         const sec = secDe(E.k);
         if (E.tipo === 'nota') sec.querySelector('.ent-tit').textContent = E.titulo;
         pintarAudios(E);
@@ -957,6 +963,7 @@ const editandoSec = E => !!document.activeElement?.closest?.(E.fija ? '#col-fija
 const curPropios = TiempoReal.propios();   // todos los guardados recientes de esta página (deuda CU)
 function aplicarRemoto(E, r) {
     if (TiempoReal.mismaHora(E.updated, r.updated) || curPropios.es(r.updated)) return;   // es lo que guardó esta página
+    if (E.libre) { if (String(r.contenido || '').trim()) recargarCurso(); return; }          // OE: otro equipo escribió en ese día
     const iguales = r.contenido === (E.ed ? E.ed.texto() : E.contenido)
         && (E.tipo === 'clase' || ((r.titulo ?? E.titulo) === E.titulo && (r.fecha ?? E.fecha) === E.fecha));
     if (iguales) { E.updated = r.updated; return; }

@@ -23,11 +23,16 @@
 //   Calendario.avisosClases(sb, [{ el, fecha, cid }]) → bajo el encabezado de cada clase de la bitácora, por qué no hubo
 //                                          clase o la hizo un colega (LI: Cursos PC y celular, 🕘 Historial del Plan)
 //   const motivo = await Calendario.motivos(sb) → motivo(iso, cid) = por qué ese curso no tuvo clase ese día, o null:
-//                                          { texto, nota, hayClase } (hayClase: el administrativo, la hace un colega). Lo mismo
-//                                          que pinta el Dashboard: eventos y fuera del año escolar (OA)
+//                                          { texto, nota, hayClase, marca, escribe, fuera } (hayClase: el administrativo, la hace un
+//                                          colega; marca: "feriado" | "vacaciones" | "licencia médica"; escribe: la licencia; fuera:
+//                                          fuera del año escolar). Lo mismo que pinta el Dashboard (OA, OE)
 //   Calendario.motivosCopia()            → lo mismo al tiro, con la última copia del equipo (celular sin señal)
-//   Calendario.quitarSinClases(sb, entradas, motivo, cid) → las entradas de una bitácora sin las clases vacías de esos
-//                                          días (con texto, audios o archivos, se quedan) (OA)
+//   Calendario.quitarSinClases(sb, entradas, motivo, cid) → las entradas de una bitácora sin las clases vacías de fuera
+//                                          del año escolar (OA). A las demás de un día sin clases les anota E.marca y, si es
+//                                          feriado o vacaciones y está vacía, E.libre = se ve en una sola línea, sin escribir
+//                                          (OE; con texto, audios o archivos se ve completa)
+//   Calendario.marcar(E, motivo, cid)    → lo mismo para una entrada, sin mirar archivos (celular sin señal)
+//   Calendario.marcaHtml(E)              → ' (feriado)' en itálica para poner junto a la fecha, o ''
 //   Calendario.diaLibre('2026-12-25')     → { evento, vacaciones, emoji } si es vacaciones o un feriado de todo el colegio
 //                                          (💤), una licencia médica (🤒, LJ) o fuera del año escolar (LL: 📋 Sin clases
 //                                          tras el 2º semestre hasta el 31/12; ☀️ Vacaciones de verano hasta el 1er
@@ -381,9 +386,10 @@
         const lista = (d?.eventos || []).slice().sort(orden);
         return (iso, cid) => {
             const fa = fueraDeAnio(iso, d?.anios || []);
-            if (fa) return { texto: fa.evento.titulo, nota: '', hayClase: false };
+            if (fa) return { texto: fa.evento.titulo, nota: '', hayClase: false, fuera: true };
             const e = lista.find(e => cubre(e, iso) && (!e.contexto_id || !cid || e.contexto_id === cid) && afecta(e, cid || null));
-            return e ? { texto: avisoTexto(e), nota: e.nota || '', hayClase: !!tipo(e.tipo).reemplazo } : null;
+            return e ? { texto: avisoTexto(e), nota: e.nota || '', hayClase: !!tipo(e.tipo).reemplazo, escribe: e.tipo === 'licencia',
+                marca: e.tipo === 'licencia' ? 'licencia médica' : e.tipo === 'feriado' ? (esVacaciones(e) ? 'vacaciones' : 'feriado') : '' } : null;
         };
     }
     function motivosCopia() {
@@ -403,20 +409,38 @@
         } catch (_) { return motivosCopia(); }
     }
     // Una clase vacía de un día sin clases (la sesión la crea sola el Dashboard con el horario)
-    const claseSobra = (E, motivo, cid) => {
-        if (E.tipo !== 'clase' || String(E.contenido || '').trim() || (E.audios || []).length || E.pendiente) return false;
-        const m = motivo(E.fecha, E.cid || E.ctx || cid);
-        return !!m && !m.hayClase;
-    };
+    const claseVacia = E => E.tipo === 'clase' && !String(E.contenido || '').trim() && !(E.audios || []).length && !E.pendiente;
+    const claseSobra = (E, motivo, cid) => claseVacia(E) && !!motivo(E.fecha, E.cid || E.ctx || cid)?.fuera;
+    // OE: por qué no hubo clase, junto a la fecha; feriado y vacaciones sin nada escrito, en una sola línea
+    function marcar(E, motivo, cid) {
+        const m = E.tipo === 'clase' ? motivo(E.fecha, E.cid || E.ctx || cid) : null;
+        E.marca = m?.marca || ''; E.marcaTexto = E.marca ? m.texto + (m.nota ? ' · ' + m.nota : '') : '';
+        E.libre = !!E.marca && !m.escribe && claseVacia(E);
+        return E;
+    }
+    const escHtml = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    const marcaHtml = E => E.marca ? ` <span class="cal-marca" title="${escHtml(E.marcaTexto)}">(${E.marca})</span>` : '';
+    function estiloMarca() {
+        if (document.getElementById('cal-aviso-estilo')) return;
+        const st = document.createElement('style');
+        st.id = 'cal-aviso-estilo';
+        st.textContent = '.cal-aviso-clase{display:inline-block;margin:0 0 8px;font-size:13px;font-style:italic;color:#64748b;background:#f1f5f9;border-radius:6px;padding:3px 10px}'
+            + '.cal-marca{font-style:italic;font-weight:400;font-size:min(.8em,17px);color:#64748b}'
+            + '.cal-libre,.cal-libre .cal-marca{font-style:italic;font-weight:400;color:#64748b}.cal-libre .cal-marca,.cal-libre .nom{font-size:inherit;color:inherit}';
+        document.head.appendChild(st);
+    }
     async function quitarSinClases(cliente, entradas, motivo, cid) {
-        const sobran = entradas.filter(E => claseSobra(E, motivo, cid));
+        estiloMarca();
+        entradas.forEach(E => marcar(E, motivo, cid));
+        const sobran = entradas.filter(E => E.libre || claseSobra(E, motivo, cid));
         if (!sobran.length) return entradas;
         const { data, error } = await (cliente || sb).from('curso_archivos').select('sesion_id, contexto_id, fecha')
             .in('contexto_id', [...new Set(sobran.map(E => E.cid || E.ctx || cid))]);
-        if (error) return entradas;      // sin saber si tiene fotos o archivos, no se esconde
+        if (error) { sobran.forEach(E => { E.libre = false; }); return entradas; }      // sin saber si tiene fotos o archivos, no se esconde
         const con = E => (data || []).some(a => a.sesion_id ? a.sesion_id === E.sesionId
             : a.contexto_id === (E.cid || E.ctx || cid) && a.fecha === E.fecha);
-        const fuera = new Set(sobran.filter(E => !con(E)));
+        sobran.forEach(E => { if (E.libre && con(E)) E.libre = false; });
+        const fuera = new Set(sobran.filter(E => !E.libre && !E.marca && !con(E)));
         return entradas.filter(E => !fuera.has(E));
     }
     async function avisosClases(cliente, items) {
@@ -424,17 +448,12 @@
         items = (items || []).filter(x => x && x.el && x.fecha);
         if (!c || !items.length) return;
         const motivo = await motivos(c);
-        if (!document.getElementById('cal-aviso-estilo')) {
-            const st = document.createElement('style');
-            st.id = 'cal-aviso-estilo';
-            st.textContent = '.cal-aviso-clase{display:inline-block;margin:0 0 8px;font-size:13px;font-style:italic;color:#64748b;background:#f1f5f9;border-radius:6px;padding:3px 10px}';
-            document.head.appendChild(st);
-        }
+        estiloMarca();
         items.forEach(x => {
             const sig = x.el.nextElementSibling;
             if (sig && sig.classList.contains('cal-aviso-clase')) sig.remove();
             const m = motivo(x.fecha, x.cid);
-            if (!m) return;
+            if (!m || m.marca) return;      // OE: feriado, vacaciones y licencia ya van junto a la fecha
             const d = document.createElement('div');
             d.className = 'cal-aviso-clase';
             d.textContent = m.texto;
@@ -445,7 +464,7 @@
 
     window.Calendario = {
         TIPOS, tipo, texto, conectar, cargar, delDia, sinClases, buscarSinClases, editar, vacaciones, esVacaciones, emojiVacaciones, diaLibre,
-        avisosClases, motivos, motivosCopia, claseSobra, quitarSinClases,
+        avisosClases, motivos, motivosCopia, claseSobra, quitarSinClases, marcar, marcaHtml,
         alCambiar: cb => oyentes.push(cb),
         get falta() { return falta; },
     };
