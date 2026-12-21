@@ -17,9 +17,13 @@
         const filas = ok(await sb.from('libro_anios').select('*'));   // se vuelve a mirar: nunca un año que ya empezó
         if (!es(anio, filas) || !(Number(anio) > new Date().getFullYear() - 1)) throw new Error(`${anio} ya empezó: no se borra.`);
         const fila = filas.find(f => Number(f.anio) === Number(anio));
-        // Primero la semana: si ya hay clases planificadas, se detiene antes de borrar nada más
-        const h = await sb.from('horario').delete().eq('anio', Number(anio));
-        if (h.error) throw new Error('ya hay clases de ' + anio + ' planificadas; no se borró nada.');
+        // Primero la semana. Las clases ya planificadas de ese año se quedan con su plan: solo se sueltan de la semana
+        // (sesiones.horario_id, que ninguna pantalla usa) para poder borrarla.
+        const hs = ok(await sb.from('horario').select('id').eq('anio', Number(anio))).map(x => x.id);
+        if (hs.length) {
+            ok(await sb.from('sesiones').update({ horario_id: null }).in('horario_id', hs));
+            ok(await sb.from('horario').delete().in('id', hs));
+        }
         if (fila) {
             // Listas: las matrículas del año y los estudiantes que solo existían para él
             const ids = [...new Set(ok(await sb.from('libro_matriculas').select('estudiante_id').eq('anio_id', fila.id)).map(m => m.estudiante_id))];

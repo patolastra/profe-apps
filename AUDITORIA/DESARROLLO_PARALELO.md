@@ -12849,6 +12849,10 @@ a HV/HW.*
   - **Probado con datos inventados (base falsa):** propuesta de 2027 (2 paralelos, egreso de 8°), mover y quitar con el mouse, pegar en tres formatos, agregar con sugerencia y nuevo, guardar (n° por
     apellido, vínculo de Orientación), Borrar lo de prueba (2026 intacto, "Segundo" recupera su nombre), año en curso (retiro, reingreso sin duplicar, números siguientes), 2026 solo para mirar,
     reglas de año en node, páginas que usan la regla abren. **Sin probar:** guardar de verdad, el cambio real del 1 de marzo, celular.
+  - **Borrar lo de prueba con clases ya planificadas (PO, 2026-12-21: en marcha blanca se borra todo):** las clases planificadas de ese año se sueltan de la semana (`sesiones.horario_id` a vacío,
+    que ninguna pantalla usa) y se borra igual; su plan se queda.
+- **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
+  como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
     nombre exacto y si sigue la duda se avisa "Más de uno calza: agrégalos a mano" (y nadie sale por eso); Deshacer un movimiento saca la copia del otro paralelo; un estudiante creado aquí y
     quitado después se borra al guardar; Borrar lo de prueba parte por la semana y, si ya hay clases planificadas, no borra nada; un año sin fechas no rige para las listas de cursos (igual que
