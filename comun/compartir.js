@@ -174,8 +174,8 @@ const Compartir = (() => {
     async function cursosConCantidad(sb) {
         const { data, error } = await sb.from('contextos').select('id, nombre, tipo, activo');
         if (error) throw error;
-        const pos = n => { const i = ORDEN.indexOf(n); return i < 0 ? 99 : i; };
-        return (data || []).filter(c => (c.tipo === 'curso' || c.tipo === 'taller') && c.activo !== false)
+        const pos = n => typeof ctxOrden === 'function' ? ctxOrden(n) : (ORDEN.indexOf(n) < 0 ? 99 : ORDEN.indexOf(n));
+        return (data || []).filter(c => (c.tipo === 'curso' || c.tipo === 'taller') && (typeof ctxVigente === 'function' ? ctxVigente(c) : c.activo !== false))
             .sort((a, b) => pos(a.nombre) - pos(b.nombre) || a.nombre.localeCompare(b.nombre));
     }
     let anioLibro;   // id del año activo del Libro (para contar estudiantes)

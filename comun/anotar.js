@@ -43,6 +43,7 @@
         const peso = c => {
             const n = String(c.nombre).toUpperCase();
             if (n === 'GENERAL') return -1;
+            if (typeof ctxOrden === 'function') return ctxOrden(n);
             const i = ORDEN.indexOf(n);
             return i >= 0 ? i : c.tipo === 'taller' ? 100 : c.tipo === 'jefatura' ? 200 : 300;
         };
@@ -62,7 +63,7 @@
             pats.sort((a, b) => b.length - a.length);
             alias.push({ re: new RegExp(`^(?:${pats.join('|')})(?![a-z0-9])[\\s:,.-]*`, 'i'), nombre: n });
         });
-        sel.innerHTML = ctxs.map(c => `<option value="${esc(String(c.nombre).toUpperCase())}">${esc(disp(c.nombre))}</option>`).join('');
+        sel.innerHTML = ctxs.filter(c => typeof ctxEnAnio !== 'function' || ctxEnAnio(c.nombre)).map(c => `<option value="${esc(String(c.nombre).toUpperCase())}">${esc(disp(c.nombre))}</option>`).join('');
     }
     const ctxDe = nombre => ctxs.find(c => String(c.nombre).toUpperCase() === nombre) || null;
     const generalId = () => ctxDe('GENERAL')?.id || null;

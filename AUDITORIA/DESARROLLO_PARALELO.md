@@ -12800,7 +12800,7 @@ a HV/HW.*
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
 
-### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPA 1 PUBLICADA (2026-12-21)
+### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPA 1 PUBLICADA, ETAPA 2 LISTA (2026-12-21)
 - **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
 - **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
   2026, con franja visible y "Borrar lo de prueba".
@@ -12814,4 +12814,14 @@ a HV/HW.*
   guardar, un guardado que falla y su reintento, 2026 intacto, Dashboard con 4 y 5 días, Bitácoras, celular y ADMIN. En línea, con la cuenta y sin escribir: la base (14 clases en 2026), el paso Semana y el Dashboard, igual que antes.
   **Sin probar:** guardar de verdad y un celular real.
 - **Commit (etapa 1):** `eb7a879`. SQL corrido por el PO el 2026-12-21.
+- **Etapa 2 — plan aprobado por el PO (2026-12-21):** (1) paso **Escuela** al comienzo: nombre, sigla y color; 2027 parte con la escuela actual; se puede sumar una segunda. (2) paso **Cursos** antes de Semana: los del año anterior vienen marcados; quitar, agregar (nombre, ícono, curso / taller / jefatura), cambiar la jefatura y la escuela de cada uno. (3) nombre e ícono de cada curso pasan del código (`CTX_IDENTIDAD`) a la base; los 15 se copian tal cual. (4) la Semana ofrece solo los cursos del año. (5) las listas de cursos de toda la app muestran los del año en curso (hasta marzo, los 15); uno que no sigue queda con su historia (etapa 4). (6) con dos escuelas, cada clase de la Semana y del Dashboard lleva sigla y color de su escuela. SQL lo pega el PO. Antes de programar: 2 o 3 opciones dibujadas de Escuela y Cursos.
+- **Etapa 2 — hecho (2026-12-21):** dibujos aprobados: Escuela opción A (ficha simple) y Cursos con dos botones, niveles de prekínder a 4° medio y paralelos. SQL `supabase/cursos_anio.sql`:
+  `contextos` + `icono`, `label`, `nivel` (PK, K, B1…B8, M1…M4), `paralelo`; tablas `escuelas`, `escuela_anios`, `contexto_anios` (con `escuela_id` y `jefatura`), política `profe`; 2026 = los 14 de hoy, la
+  escuela actual y la jefatura de 8°. Pasos: 1. Escuela (`CONFIG/escuela.js`) · 2. Cursos (`CONFIG/cursos.js`) · 3. Fechas · 4. Semana · 5. Listo. Un año sin escuelas o cursos parte con los del anterior, como
+  propuesta. Paralelo: el que ya estaba pasa a "… A" (nombre visible; su nombre técnico no cambia) y nace "… B" (`PRIMERO B`); un nombre que ya existió vuelve con su historia. Un curso que sale del año pierde sus
+  clases de ese año en la Semana. El nombre visible queda igual en todos los años (al crear un paralelo, la historia de 2026 también dice "Primero A"). `supabase/contextos.js`: copia `profe-cursos` en el equipo,
+  `ctxOrden`, `ctxVigente`, `ctxEnAnio`, `ctxDelAnio`, `ctxEscuela`. Listas por año y sigla de escuela: ver `LUGARES_DE_USO.md`.
+  **Probado:** el SQL dos veces en una base temporal; con datos simulados: escuela propuesta y guardada, dos escuelas (sigla en la Semana), agregar 1° B (pantalla del paralelo) y un taller con el mouse,
+  quitar un taller (se borra su clase de 2027), jefatura, sin el SQL (avisa y la Semana sigue como antes), 2026 solo para mirar; menú de Bitácoras y Biblioteca con cursos de un año simulado; las funciones de
+  `contextos.js` con y sin copia. **Sin probar:** guardar de verdad, el Dashboard con dos escuelas en pantalla y un celular real.
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.

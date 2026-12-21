@@ -236,8 +236,8 @@ async function cargar() {
 }
 async function cargarContextos() {
     const { data } = await sb.from('contextos').select('id, nombre, activo');
-    const pos = n => { const i = ORDEN_CTX.indexOf(n); return i < 0 ? 99 : i; };
-    contextos = (data || []).filter(c => c.activo !== false).sort((a, b) => pos(a.nombre) - pos(b.nombre));
+    const pos = n => n === 'GENERAL' ? -1 : (typeof ctxOrden === 'function' ? ctxOrden(n) : 99);
+    contextos = (data || []).filter(c => (typeof ctxVigente === 'function' ? ctxVigente(c) : c.activo !== false)).sort((a, b) => pos(a.nombre) - pos(b.nombre));
 }
 
 // ── Al instante entre equipos: nunca se pisa lo que se está escribiendo ──

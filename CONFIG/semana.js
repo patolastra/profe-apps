@@ -4,14 +4,14 @@
 // último año que la tenga, como propuesta: no se guarda hasta "Guardar y seguir".
 //
 //   Semana.iniciar(sb, { bandeja, dias, alCambiar })
-//   await Semana.cargar(anio, editable)   → lanza si no se pudo leer
+//   await Semana.cargar(anio, editable, delAnio)   → lanza si no se pudo leer; delAnio = los cursos del año (paso Cursos):
+//     [{ id, nombre, sigla?, color? }]; sin ellos, todos los activos. Con sigla, cada curso la muestra (dos escuelas).
 //   await Semana.guardar()                → lanza si no se pudo guardar
 //   Semana.pintarResumen(caja) · Semana.sucio() · Semana.sinHorario() · Semana.guardada() · Semana.base() · Semana.clases()
 // ═══════════════════════════════════════════════════════════════════════
 (function () {
     const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes'];
-    const ORDEN = Object.keys(CTX_IDENTIDAD);
-    const lugar = n => { const i = ORDEN.indexOf(n); return i < 0 ? 99 : i; };
+    const lugar = n => ctxOrden(n);
     let sb = null, caja = {}, anio = 0, editable = false, sucio = false, base = true;
     let cursos = [], filas = [], semana = DIAS.map(() => []), llevando = null, pedido = 0;
 
@@ -20,13 +20,15 @@
 
     function iniciar(cliente, opciones) { sb = cliente; caja = opciones; }
 
-    async function cargar(a, puede) {
+    async function cargar(a, puede, delAnio) {
         const n = ++pedido;
         const [cx, ho] = await Promise.all([sb.from('contextos').select('id, nombre, activo'), Horario.leer(sb)]);
         if (n !== pedido) return;
         if (cx.error || ho.error) throw (cx.error || ho.error);
         anio = a; editable = puede; filas = ho.data || [];
-        cursos = (cx.data || []).filter(c => c.activo !== false && c.nombre !== 'GENERAL')
+        const delAno = (delAnio || []).length ? delAnio : null;
+        cursos = (cx.data || []).filter(c => delAno ? delAno.some(d => d.id === c.id) : c.activo !== false && c.nombre !== 'GENERAL')
+            .map(c => ({ ...c, ...((delAno || []).find(d => d.id === c.id) || {}), nombre: c.nombre }))
             .sort((x, y) => lugar(x.nombre) - lugar(y.nombre) || x.nombre.localeCompare(y.nombre));
         base = !filas.length || filas.every(h => h.anio != null);   // la base ya guarda el año de cada fila
         const rigen = Horario.vigentes(filas, a + '-12-31');
@@ -54,6 +56,12 @@
         const t = document.createElement('span');
         t.textContent = nombre(id); t.title = nombre(id);
         el.appendChild(t);
+        const cur = cursos.find(c => c.id === id);
+        if (cur && cur.sigla) {
+            const e = document.createElement('i');
+            e.className = 'sem-esc'; e.textContent = cur.sigla; e.style.background = cur.color || '#378ADD';
+            el.insertBefore(e, t);
+        }
         el.dataset.curso = id;
         if (!editable) return el;
         el.draggable = true;
