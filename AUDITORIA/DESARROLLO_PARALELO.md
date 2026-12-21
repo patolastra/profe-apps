@@ -12681,3 +12681,12 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** curso y ☀ Hoy en el computador y en tamaño de celular (también sin
   señal y con algo por subir), Historial del Plan, feriado, licencia, vacaciones, administrativo de media jornada y fuera del año; los dos clics derechos;
   Recientes, su orden y el buscador. **Sin probar:** con la cuenta del PO, y las correcciones de ortografía a la vista (el navegador de prueba no las muestra).
+
+### OB. Lista del curso en Bitácoras — HECHA (2026-12-21)
+- **Necesidad (nota ✨ de 🐞 Mejoras, 21/12):** tener presente a los estudiantes del curso mientras escribe, en el mismo espacio de Pendientes.
+- **Aprobado por el PO (opción B, vista dibujada antes):** n° de lista, nombre y apellido, de la A a la Z, en una columna; botón Lista al lado de Pendientes;
+  al abrir una se cierra la otra; queda quieta al bajar por la página. Solo para mirar.
+- **Cómo:** `Asistencia.poblacion`, la misma regla de Pasar lista y del Libro (matrícula al día; una jefatura muestra a su curso; un taller, a sus integrantes, sin n°).
+- **Dónde no va:** General, ☀ Hoy, Estudios y Mejoras. En el celular la lista ya está en 📒 Libros.
+- **Probado (2026-12-21, en el computador, con nombres inventados y sin escribir en la base):** curso, jefatura, taller, General, ☀ Hoy, Estudios, Mejoras, pasar entre
+  Lista y Pendientes, retirados fuera, nombre social, nombre muy largo, lista vacía, y a 1366 de ancho sin que se muevan los botones. **Sin probar:** con la cuenta del PO.

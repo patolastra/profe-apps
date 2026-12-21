@@ -15,6 +15,7 @@
 <script src="../comun/editor-bloques.js?v=oa"></script>
 <link rel="stylesheet" href="../comun/pendientes.css">
 <script src="../comun/pendientes.js?v=kg"></script>
+<script src="../comun/asistencia.js"></script>
 <script src="../comun/tiempo-real.js?v=iu"></script>
 <script src="../comun/calendario.js?v=oa"></script>
 <link rel="stylesheet" href="../comun/cuaderno.css">
@@ -145,12 +146,12 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 
 /* ☑ Pendientes en una 4ª columna ocultable (deuda CQ): al lado de cada clase, los que deja para la
    siguiente (comun/pendientes.js). Parte oculta. */
-#btn-pend {
+#btn-pend, #btn-lista {
     font-size: 13px; padding: 3px 9px; border-radius: 6px; color: var(--suave); font-weight: 500;
     border: 1px solid var(--linea); background: #fff; white-space: nowrap; cursor: pointer;
 }
-#btn-pend:hover { background: var(--hover); color: var(--texto); }
-#btn-pend.on { background: var(--activo); color: var(--texto); }
+#btn-pend:hover, #btn-lista:hover { background: var(--hover); color: var(--texto); }
+#btn-pend.on, #btn-lista.on { background: var(--activo); color: var(--texto); }
 .ent-pcol, #pend-otros { display: none; }
 body.con-pend #pagina { max-width: 1140px; padding-right: 32px; }
 body.con-pend .entrada, body.con-pend #pend-otros:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 28px; }
@@ -160,6 +161,19 @@ body.con-pend .ent-pcol { display: block; border-left: 1px solid var(--linea); p
 .ent-pcol .pd-meta { order: 9; flex-basis: 100%; padding: 0 0 2px 41px; }
 #pend-otros { padding: 0 0 18px; }
 #pend-otros .ent-cuerpo { color: var(--suave); font-size: 14px; padding-top: 2px; }
+
+/* Lista del curso (deuda OB): en el mismo espacio de Pendientes, quieta mientras se baja por la página. Solo para mirar. */
+#col-lista { display: none; }
+body.con-lista #cuerpo-pag { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 28px; max-width: 1140px; margin: 0 auto; padding-right: 32px; }
+body.con-lista #pagina { max-width: none; width: 100%; margin: 0; padding-right: 0; }
+body.con-lista #col-lista {
+    display: block; position: sticky; top: var(--alto-barra, 48px); align-self: start; max-height: calc(100vh - var(--alto-barra, 48px)); overflow-y: auto; overscroll-behavior: contain;
+    border-left: 1px solid var(--linea); padding: 24px 0 24px 16px; font-size: 14px; line-height: 1.6;
+}
+#col-lista .lc-cab { display: flex; justify-content: space-between; color: var(--suave); font-size: 13px; margin-bottom: 4px; }
+#col-lista .lc-est { display: flex; gap: 8px; }
+#col-lista .lc-n { flex: 0 0 20px; text-align: right; color: var(--suave); font-variant-numeric: tabular-nums; }
+#col-lista .lc-nom { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 </style>
 </head>
@@ -182,13 +196,17 @@ body.con-pend .ent-pcol { display: block; border-left: 1px solid var(--linea); p
             <button id="hoy-ant" title="Día anterior">◀</button><button id="hoy-hoy" title="Volver a hoy">Hoy</button><button id="hoy-sig" title="Día siguiente">▶</button>
         </span>
         <span id="estado"></span>
+        <button id="btn-lista" style="visibility:hidden" title="Mostrar u ocultar la lista de estudiantes del curso">Lista</button>
         <button id="btn-pend" style="visibility:hidden" title="Mostrar u ocultar la columna de pendientes (al lado de cada clase, los que deja para la siguiente)">☑ Pendientes</button>
         <button id="btn-cuaderno" style="visibility:hidden" title="Cuaderno de música del curso (lo que está escrito en el cuaderno)">📔 Cuaderno</button>
         <button id="btn-archivos" style="visibility:hidden" title="Archivos del curso: guías QR, documentos, audios, videos e imágenes">📁 Archivos</button>
         <button id="btn-plani" style="visibility:hidden" title="Planificación del mes de este curso para la UTP">🗓️ Planificación del mes</button>
     </div>
-    <div id="pagina">
-        <div id="vacio-ini">Elige un curso a la izquierda.</div>
+    <div id="cuerpo-pag">
+        <div id="pagina">
+            <div id="vacio-ini">Elige un curso a la izquierda.</div>
+        </div>
+        <aside id="col-lista" aria-label="Lista del curso"></aside>
     </div>
 </main>
 
@@ -354,6 +372,7 @@ async function abrirMejoras() {
     Object.keys(porK).forEach(k => delete porK[k]);
     soltarPendientes();
     document.body.classList.remove('con-pend');
+    pintarListaCurso();
     pintarCursos();
     $('col-entradas').hidden = true;
     $('btn-pend').style.visibility = 'hidden';
@@ -443,6 +462,7 @@ async function abrirHoy(fecha) {
     $('btn-plani').style.visibility = 'hidden';
     $('btn-cuaderno').style.visibility = 'hidden';
     $('btn-archivos').style.visibility = 'hidden';
+    pintarListaCurso();
     $('btn-pend').style.visibility = 'visible';
     $('hoy-nav').style.display = '';
     $('ruta').textContent = '☀ Hoy · ' + tituloFecha(fecha);
@@ -645,7 +665,35 @@ function pintarPendientes() {
         }));
     });
 }
-$('btn-pend').addEventListener('click', () => { colPend = !colPend; pintarPendientes(); });
+$('btn-pend').addEventListener('click', () => { colPend = !colPend; if (colPend) { colLista = false; pintarListaCurso(); } pintarPendientes(); });
+
+// Lista del curso (deuda OB): n° de lista, nombre y apellido, A–Z; ocupa el espacio de Pendientes (se abre uno u otro).
+// La misma población de Pasar lista (comun/asistencia.js): matrícula al día, la del curso en una jefatura, integrantes en un taller.
+let colLista = false;
+const listaCurso = new Map();   // ctxId → estudiantes (se muestra al tiro mientras se vuelve a leer)
+async function pintarListaCurso() {
+    const cid = ctxActual, puede = !!cid && !esGeneralActual(), ver = puede && colLista;
+    $('btn-lista').style.visibility = puede ? 'visible' : 'hidden';
+    $('btn-lista').classList.toggle('on', ver);
+    document.body.classList.toggle('con-lista', ver);
+    if (!ver) return;
+    document.body.style.setProperty('--alto-barra', $('barra').offsetHeight + 'px');
+    const caja = $('col-lista'), info = nombreCtx(cid);
+    const dibujar = (L, msg) => {
+        const conN = (L || []).some(e => e.pos != null);
+        const h = `<div class="lc-cab"><span>${esc(info.label)}</span><span>${L ? L.length : ''}</span></div>` + (L && L.length
+            ? L.map(e => { const n = esc(`${e.nombre || ''} ${e.apellido || ''}`.trim()); return `<div class="lc-est">${conN ? `<span class="lc-n">${esc(e.pos ?? '')}</span>` : ''}<span class="lc-nom" title="${n}">${n}</span></div>`; }).join('')
+            : `<div class="lat-vacio" style="padding:0">${msg}</div>`);
+        if (caja.dataset.h !== h) { caja.dataset.h = h; caja.innerHTML = h; }
+    };
+    dibujar(listaCurso.get(cid), 'Cargando…');
+    let L = null;
+    try { L = await Asistencia.poblacion({ ctxNombre: nombreActual(), anio: hoyISO().slice(0, 4), fecha: hoyISO() }); } catch (_) {}
+    if (ctxActual !== cid || !colLista) return;
+    if (L && L.length) listaCurso.set(cid, L);
+    dibujar(listaCurso.get(cid), L && navigator.onLine ? 'No hay estudiantes en la lista de este año.' : 'No se pudo cargar la lista — revisa conexión.');
+}
+$('btn-lista').addEventListener('click', () => { colLista = !colLista; if (colLista && colPend) { colPend = false; pintarPendientes(); } pintarListaCurso(); });
 
 function pintarHistorico() {
     const info = nombreCtx(ctxActual);
@@ -731,6 +779,7 @@ function marcarActiva(k) {
 const CURSOS_PLANI = ['PRIMERO', 'SEGUNDO', 'TERCERO', 'CUARTO', 'QUINTO', 'SEXTO', 'SEPTIMO', 'OCTAVO'];
 function nombreActual() { return contextos.find(c => c.id === ctxActual)?.nombre || ''; }
 function pintarBtnPlani() {
+    pintarListaCurso();
     $('btn-plani').style.visibility = (window.parent !== window && CURSOS_PLANI.includes(nombreActual())) ? 'visible' : 'hidden';
     $('btn-cuaderno').style.visibility = Cuaderno.cursos.includes(nombreActual()) ? 'visible' : 'hidden';
     $('btn-archivos').style.visibility = ctxActual ? 'visible' : 'hidden';
@@ -944,6 +993,7 @@ TiempoReal.alVolver(() => recargarCurso());
 EditorBloques.zona($('principal'));
 TiempoReal.conectar(sb);
 Pendientes.conectar(sb);
+Asistencia.iniciar(sb);
 (async function init() {
     await cargarContextos();
     const prm = new URLSearchParams(location.search);
@@ -957,6 +1007,6 @@ Pendientes.conectar(sb);
 })();
 </script>
 <script src="../comun/citar.js"></script>
-<script src="estudios.js?v=kb"></script>
+<script src="estudios.js?v=ob"></script>
 </body>
 </html>

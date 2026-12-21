@@ -19,7 +19,7 @@ const Estudios = (() => {
         entradas.forEach(E => E.ed?.destruir()); entradas = [];
         Object.keys(porK).forEach(k => delete porK[k]);
         soltarPendientes();
-        document.body.classList.remove('con-pend');
+        document.body.classList.remove('con-pend'); pintarListaCurso();
         try { localStorage.setItem('profe_cursos_ultimo', '__estudios'); } catch (e) {}
         pintarCursos();
         $('col-entradas').hidden = false;
