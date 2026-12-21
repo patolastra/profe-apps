@@ -12719,6 +12719,10 @@ a HV/HW.*
 - **Probado (2026-12-21, en el computador, con datos inventados y sin escribir en la base):** Bitácoras (curso, ☀ Hoy, Fijada, al volver a abrir), escribir la línea con el teclado,
   la vista de solo lectura y el celular en tamaño de celular. **Sin ver en pantalla:** Plan, Cuaderno, Estudios y Reflexiones.
 
+- **Error corregido (🐞 1383bd8a, 21/12):** en Bitácoras del computador, un título plegado no se podía volver a abrir con el mouse: los botones ＋ ⋮⋮ tapaban la flecha.
+  Las pruebas anteriores plegaban por programa y no con el mouse. Además, la columna de la nota fijada guarda siempre el lugar de su barra de desplazamiento, así
+  nada se mueve cuando al plegar ya no hay qué recorrer. El "título de la página quedó así" de la misma nota no se pudo reproducir: falta la imagen del PO.
+
 ### OE. Días sin clases a la vista en Bitácoras: feriado, vacaciones y licencia médica — HECHA (2026-12-21)
 - **Necesidad (🐞 b628a5e4, 21/12):** desde OA, las clases vacías de un feriado no se muestran; el PO ve un salto de fechas y no sabe por qué.
 - **Aprobado por el PO:**
