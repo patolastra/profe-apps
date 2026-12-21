@@ -285,6 +285,7 @@
     }
 
     window.Cursos = {
+        niveles: NIVELES,
         iniciar, cargar, guardar,
         escuelas: esc => { ponerEscuelas(esc); pintar(); },
         delAnio: () => lista.filter(c => c.sigue && !c.nueva).map(c => {

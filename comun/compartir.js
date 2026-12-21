@@ -182,7 +182,8 @@ const Compartir = (() => {
     async function cantidadEstudiantes(sb, ctx) {
         try {
             if (anioLibro === undefined) {
-                const { data } = await sb.from('libro_anios').select('id').eq('activo', true).maybeSingle();
+                const data = typeof libroAnioActual === 'function' ? await libroAnioActual(sb)
+                    : (await sb.from('libro_anios').select('id').eq('activo', true).maybeSingle()).data;
                 anioLibro = data?.id || null;
             }
             if (!anioLibro) return null;

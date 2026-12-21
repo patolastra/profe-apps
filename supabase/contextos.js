@@ -112,8 +112,9 @@ const CtxDatos = (() => {
             pedir('contexto_anios?select=anio,contexto_id,escuela_id,jefatura'),
             pedir('escuelas?select=id,nombre,sigla,color'),
             pedir('escuela_anios?select=anio,escuela_id'),
-        ]).then(([ctx, anios, escuelas, escAnios]) => {
-            const d = { ctx, anios, escuelas, escAnios };
+            pedir('libro_anios?select=anio,s1_inicio,activo'),
+        ]).then(([ctx, anios, escuelas, escAnios, lib]) => {
+            const d = { ctx, anios, escuelas, escAnios, lib };
             if (!ctx.length) return datos;                      // sin la cuenta (páginas para otros): no se pisa la copia
             if (JSON.stringify(d) !== JSON.stringify(datos)) guardar(d);
             return datos;
@@ -139,12 +140,28 @@ function ctxOrdenEn(lista, nombre) {
     for (let j = k + 1; j < claves.length; j++) { const p = lista.indexOf(claves[j]); if (p >= 0 && claves[j] !== 'GENERAL') return p - 0.5 + k / 1000; }
     return lista.length + k / 1000;
 }
+// Un año rige desde su primer día de clases (⚙️ Configuración · Fechas); sin fechas, desde el 1 de enero. Así, en el
+// verano los cursos siguen siendo los del año que termina y el año que se prepara queda de prueba (deuda OK, etapa 3).
 function ctxAnioVigente(iso) {
     const d = CtxDatos.datos();
     if (!d || !d.anios || !d.anios.length) return null;
-    const y = Number(String(iso || new Date().toLocaleDateString('sv')).slice(0, 4));
-    const antes = d.anios.map(a => Number(a.anio)).filter(a => a <= y);
+    const dia = String(iso || new Date().toLocaleDateString('sv')).slice(0, 10);
+    const inicio = y => { const l = (d.lib || []).find(a => Number(a.anio) === y); return (l && l.s1_inicio) || y + '-01-01'; };
+    const antes = [...new Set(d.anios.map(a => Number(a.anio)))].filter(y => inicio(y) <= dia);
     return antes.length ? Math.max(...antes) : null;
+}
+// El año del Libro que rige en una fecha (filas de libro_anios): el último cuyo primer día de clases ya llegó; si
+// ninguno tiene fechas, el marcado activo. Nadie lo cambia a mano: el Libro pasa solo al año nuevo ese día.
+function libroAnioDe(filas, iso) {
+    const dia = String(iso || new Date().toLocaleDateString('sv')).slice(0, 10);
+    const ya = (filas || []).filter(a => a.s1_inicio && a.s1_inicio <= dia);
+    if (ya.length) return ya.reduce((m, a) => Number(a.anio) > Number(m.anio) ? a : m);
+    return (filas || []).find(a => a.activo) || null;
+}
+async function libroAnioActual(sb) {
+    const { data, error } = await sb.from('libro_anios').select('*');
+    if (error) throw error;
+    return libroAnioDe(data);
 }
 function ctxEnAnio(nombre, anio) {
     const d = CtxDatos.datos(), n = String(nombre || '').toUpperCase();

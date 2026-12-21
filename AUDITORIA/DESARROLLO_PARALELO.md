@@ -12829,4 +12829,24 @@ a HV/HW.*
   leer siempre al guardar Cursos; guardar la escuela pone al día la copia del equipo. Queda como está: quitar un curso del año en curso borra sus clases de todo ese año (también las pasadas del
   Dashboard), y 1° medio usa el mismo ícono que 1° básico.
 - **Commits (etapa 2):** `a01326b`, `395fb62`. SQL corrido por el PO el 2026-12-21. En línea: las páginas abren con la pieza nueva, sin errores (sin la cuenta en el navegador integrado: la base no se pudo mirar desde aquí).
+- **Etapa 3 — plan aprobado por el PO (2026-12-21):** (1) paso **Listas** entre Semana y Listo: cada curso de 2027 parte con los de 2026 del nivel anterior (1° → 2° … 7° → 8°; 8° egresa); con
+  paralelos, los que suben van al A y se mueven al B; quitar y agregar (escribir o pegar); cursos nuevos y talleres parten vacíos; Orientación y Enlaces se ligan a la jefatura del año. (2) en marzo se pega la
+  lista oficial y la app muestra nuevos y los que ya no están (quedan retirados, nada se borra). (3) el Libro cambia de año solo el primer día de clases de 2027. (4) marcha blanca hasta ese día: franja
+  "2027 · de prueba" y "Borrar lo de prueba" (deja 2027 en blanco sin tocar 2026). Antes de programar: opciones dibujadas del paso Listas.
+- **Datos si deja la escuela (PO, 2026-12-21):** se mantienen en el histórico de la app.
+- **Etapa 3 — hecho (2026-12-21), opción A del PO (un curso a la vez):** sin SQL nuevo.
+  - **Paso 5. Listas** (`CONFIG/listas.js`): columna de cursos del año (solo tipo curso) con su cantidad y la lista del elegido. Un año sin matrículas parte con los activos del año anterior un nivel
+    más arriba (`CTX_NIVELES`; con paralelos, misma letra o el primero; 8° y 4° medio egresan); curso vacío ofrece "Traer los que suben". Al pasar el mouse: → otro paralelo del nivel y ✕. ＋ Agregar
+    (nombres y apellidos, con sugerencias de estudiantes que ya existen) y Pegar lista (una por línea; tabulada, "Apellidos, Nombres" o texto; en mayúsculas con 3+ palabras parte por los apellidos):
+    muestra siguen / nuevos / vienen de otro curso / ya no están y se aplica. Año de prueba: se guarda entero de nuevo con n° de lista por apellido. Año en curso: reglas del Libro (retirado,
+    reingreso = matrícula nueva, número siguiente). Orientación y Enlaces → `libro_contexto_poblacion` al curso de jefatura del año. Talleres: siguen en el Libro.
+  - **El año rige desde su primer día de clases:** `libroAnioDe` / `libroAnioActual` (`supabase/contextos.js`) eligen el año del Libro por la fecha de inicio (sin fechas, el `activo`): Libros PC,
+    Dashboard (abrir Libro), `semestres.js` (Libro, Libros del celular), Apoderados, 📁 Archivos, guía QR y el año que abre Configuración. `ctxAnioVigente` usa la misma regla (copia `profe-cursos`
+    con `lib`). Nadie cambia `activo` a mano. El horario sigue por año calendario (en el verano no hay clases).
+  - **Marcha blanca** (`CONFIG/prueba.js`): franja "2027 · de prueba hasta el 1 de marzo" (espacio reservado) y **Borrar lo de prueba** (con confirmación): matrículas, pertenencias y vínculos del
+    año, los estudiantes que solo existían para él, semana, cursos, escuela del año, fechas y vacaciones en el Calendario; un curso que quedó "A" por un paralelo de prueba vuelve a su nombre.
+    Revisa de nuevo que el año no haya empezado; nunca toca otro año.
+  - **Probado con datos inventados (base falsa):** propuesta de 2027 (2 paralelos, egreso de 8°), mover y quitar con el mouse, pegar en tres formatos, agregar con sugerencia y nuevo, guardar (n° por
+    apellido, vínculo de Orientación), Borrar lo de prueba (2026 intacto, "Segundo" recupera su nombre), año en curso (retiro, reingreso sin duplicar, números siguientes), 2026 solo para mirar,
+    reglas de año en node, páginas que usan la regla abren. **Sin probar:** guardar de verdad, el cambio real del 1 de marzo, celular.
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.

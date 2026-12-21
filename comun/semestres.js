@@ -31,10 +31,11 @@
     async function cargar(sb, anioId) {
         try {
             let q = sb.from('libro_anios').select('*');
-            q = anioId ? q.eq('id', anioId) : q.eq('activo', true);
-            const { data, error } = await q.limit(1);
+            if (anioId) q = q.eq('id', anioId);
+            const { data, error } = await q;
             if (error) throw error;
-            const a = data && data[0];
+            // Sin año pedido: el que rige hoy (pasa solo al nuevo el primer día de clases; deuda OK)
+            const a = anioId ? data && data[0] : (typeof libroAnioDe === 'function' ? libroAnioDe(data) : (data || []).find(x => x.activo));
             if (!a) return null;
             const s = { anioId: a.id, anio: a.anio, s1_inicio: a.s1_inicio || null, s1_fin: a.s1_fin || null,
                         s2_inicio: a.s2_inicio || null, s2_fin: a.s2_fin || null };

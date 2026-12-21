@@ -164,8 +164,9 @@
     async function alumnos(cid) {
         if (alumnosCache.has(cid)) return alumnosCache.get(cid);
         const ctx = ctxs.get(cid);
-        const { data: an } = await sb.from('libro_anios').select('id').eq('activo', true).limit(1);
-        const anioId = an?.[0]?.id;
+        const an = typeof libroAnioActual === 'function' ? await libroAnioActual(sb).catch(() => null)
+            : ((await sb.from('libro_anios').select('id').eq('activo', true).limit(1)).data || [])[0];
+        const anioId = an?.id;
         if (!ctx || !anioId) return [];
         let ids = [];
         if (ctx.tipo === 'taller') {

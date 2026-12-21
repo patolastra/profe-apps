@@ -143,7 +143,8 @@ const ArchivosCurso = (() => {
         if (estudiantesCurso?.ctx === contextoId) return estudiantesCurso.lista;
         let lista = [];
         try {
-            const { data: an } = await sb.from('libro_anios').select('id').eq('activo', true).maybeSingle();
+            const an = typeof libroAnioActual === 'function' ? await libroAnioActual(sb)
+                : (await sb.from('libro_anios').select('id').eq('activo', true).maybeSingle()).data;
             const { data: ctx } = await sb.from('contextos').select('tipo').eq('id', contextoId).maybeSingle();
             if (an && ctx) {
                 const sel = 'estudiante:libro_estudiantes(id, nombre, apellido, nombre_social)';
