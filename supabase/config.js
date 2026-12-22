@@ -33,6 +33,16 @@ window.Consulta = (() => {
     sp.setItem = function (k, v) { if (deja(this, k)) return set.call(this, k, v); };
     sp.removeItem = function (k) { if (deja(this, k)) return rem.call(this, k); };
     sp.clear = function () { if (this !== window.localStorage) return clr.call(this); };
+    // Las subidas a Storage de la Biblioteca van por XMLHttpRequest, no por fetch: también se rechazan
+    const xo = XMLHttpRequest.prototype.open, xs = XMLHttpRequest.prototype.send;
+    XMLHttpRequest.prototype.open = function (m, u, ...r) {
+        this._consultaNo = !/^(GET|HEAD)$/i.test(m) && String(u).startsWith(SUPABASE_URL);
+        return xo.call(this, m, u, ...r);
+    };
+    XMLHttpRequest.prototype.send = function (...a) {
+        if (!this._consultaNo) return xs.apply(this, a);
+        setTimeout(() => { this.dispatchEvent(new ProgressEvent('error')); this.dispatchEvent(new ProgressEvent('loadend')); });
+    };
     document.documentElement.classList.add('consulta');
     if (window.top === window) {   // blanco y negro una sola vez: la ventana de arriba tiñe también lo que lleva dentro
         const st = document.createElement('style');
@@ -88,7 +98,7 @@ window.Sesion = (() => {
         if (!/^\/(rest|storage)\/v1\//.test(camino) || /^\/storage\/v1\/object\/public\//.test(camino)) return fetchReal(pedido, op);
         const h = new Headers(op?.headers || (typeof pedido === 'object' && pedido.headers) || {});
         const mirar = /^(GET|HEAD)$/i.test(op?.method || pedido?.method || 'GET');
-        if (Consulta.activa && !mirar)   // consulta de un año anterior: solo lectura
+        if (Consulta.activa && !mirar && !/^\/storage\/v1\/object\/(sign|list)\//.test(camino))   // consulta de un año anterior: solo lectura (firmar y listar solo leen)
             return new Response(JSON.stringify({ message: `Consultando ${Consulta.anio}: solo lectura`, code: 'consulta' }),
                 { status: 403, headers: { 'Content-Type': 'application/json' } });
         const con = t => { const x = new Headers(h); x.set('apikey', SUPABASE_ANON); x.set('Authorization', 'Bearer ' + t); return fetchReal(pedido, { ...op, headers: x }); };

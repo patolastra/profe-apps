@@ -12862,6 +12862,9 @@ a HV/HW.*
   en la barra del Workspace. La marca vive en `sessionStorage` (esa pestaña y las ventanas que abra). Probado en este computador sin cuenta: fecha, rechazo de escritura (403), equipo sin
   cambios, pantallas dentro con la marca, Salir y pestaña normal intacta. **Sin probar:** recorrerlo con la cuenta y datos de verdad (hoy no hay año anterior: 2026 es el primero). Los botones de
   editar siguen a la vista; se esconden a medida que molesten con el uso.
+- **Etapa 4 — segunda mirada (otra sesión), corregido:** el Lector no carga `config.js` y escribía igual (ahora lo carga en la pestaña de consulta); las subidas de la Biblioteca van por
+  XMLHttpRequest y se saltaban el bloqueo (ahora también se rechazan); firmar y listar archivos de Storage (`sign`, `list`) son lecturas aunque vayan por POST: se dejan pasar, así se ven las fotos
+  y audios privados de los cursos. Probado: Lector en consulta con fecha 2026 y escritura rechazada (fetch y XMLHttpRequest); Lector normal sin cambios.
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
