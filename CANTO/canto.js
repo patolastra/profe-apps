@@ -198,8 +198,6 @@ function marcar(seg) {
         nSil.forEach((e, i) => { const ya = i <= n; if (e && e._ya !== ya) { e._ya = ya; e.classList.toggle('ya', ya); } });
         nSil[n]?.classList.add('on');
     }
-    // Un silencio largo después de la última sílaba: se apaga
-    if (nSil[n]) nSil[n].classList.toggle('on', seg - S[n].s.t < 3);
     if (v !== marcado.v) {
         nVerso[marcado.v]?.classList.remove('aqui'); nVerso[v]?.classList.add('aqui');
         if (nVerso[v] && Date.now() > manualHasta) nVerso[v].scrollIntoView({ block: 'center', behavior: marcado.v < 0 ? 'auto' : 'smooth' });
@@ -219,7 +217,9 @@ let palmasOn = localStorage.getItem('canto_palmas') !== 'no', volPalmas = +(loca
 function audioCtx() {
     if (ctx) return ctx;
     ctx = new (window.AudioContext || window.webkitAudioContext)();
-    gMaster = ctx.createGain(); gMaster.connect(ctx.destination);
+    // Un tope a la salida: la palma va fuerte sobre la canción sin que el sonido se reviente
+    const tope = ctx.createDynamicsCompressor(); tope.threshold.value = -3; tope.knee.value = 0; tope.ratio.value = 20; tope.attack.value = 0.001; tope.release.value = 0.08;
+    gMaster = ctx.createGain(); gMaster.connect(tope).connect(ctx.destination);
     gVoz = ctx.createGain(); gVoz.connect(gMaster);
     gPalmas = ctx.createGain(); gPalmas.connect(gMaster);
     reproductorNuevo();
@@ -235,7 +235,7 @@ function reproductorNuevo() {
     grab.duracion = 0;
     return g;
 }
-function volumenPalmas() { if (gPalmas) gPalmas.gain.value = Math.pow(volPalmas / 80, 1.5) * 0.9; }
+function volumenPalmas() { if (gPalmas) gPalmas.gain.value = Math.pow(volPalmas / 80, 1.5) * 2.4; }
 // La palmada del Ritmo del Entrenador (ritmo-render.js, copia: ráfagas cortas de ruido y una cola)
 let ruido = null;
 function palmada(t) {

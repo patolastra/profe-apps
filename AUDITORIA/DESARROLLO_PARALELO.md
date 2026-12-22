@@ -12954,3 +12954,9 @@ a HV/HW.*
 - **Hecho (② Sílabas y palmas):** cada fila llega hasta donde empieza el verso que sigue; si falta más de compás y medio, los compases de entremedio van en filas "Sin canto". La primera parte en el 1 de su compás. Fondo por tiempo (también en los cuadros de arriba) y barra gruesa con su número.
 - **Cambio en las palmas:** suenan de corrido desde el compás de la primera sílaba hasta el de la última, también entre versos (antes se cortaban en los silencios de más de un compás). En una parte sin canto se quitan con un clic.
 - **Probado** sin guardar: "Cantó el gallo" (18 filas sin saltos, todas las palmas a la vista) y un 4/4 inventado con 9 compases sin canto.
+
+### OT. Canto con palmas: la letra queda encendida y el clap se oye — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 22/12):** que la letra no se apague cuando ya pasó, y que suene un clap donde hay golpes.
+- **Hecho:** lo cantado queda celeste hasta el final (al volver atrás se apaga lo que falta), en Ver, en el Entrenador y en las filas de ② Sílabas y palmas. El clap ya sonaba en cada palma, pero tapado: medido, 0,39 contra 0,94 de la canción. Ahora sale a la par (1,0), con un tope a la salida para que la mezcla no se reviente. Su volumen sigue en 👏.
+- **Lectura del pedido:** "golpes" = las palmas, no cada sílaba de la melodía.
+- **Probado** sin guardar con "Cantó el gallo": ninguna muestra sobre el máximo en 7 s de reproducción. Falta el oído del PO.
