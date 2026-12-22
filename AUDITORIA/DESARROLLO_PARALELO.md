@@ -12874,7 +12874,17 @@ a HV/HW.*
     muestra solo evaluaciones del año en curso.
   - **Probado (2026-12-22, base falsa):** 31/12, 1/1, 20/1 y 1/3 simulados (año, franja, Archivo); Borrar lo de prueba el 20/1 con el mouse borra las evaluaciones de 2027, también una cerrada, y deja 2026 igual;
     el 1/3 ya no deja. La consulta abre igual desde el Archivo. **Sin probar:** con la cuenta y la base real (las protecciones de borrado del Libro se leyeron, no se ejecutaron), Libros del PC y del celular con datos.
-  - **Falta:** la pantalla de partida en blanco (opciones dibujadas antes). **No publicar la etapa sin ella.**
+  - **Partida en blanco (opción A, elegida por el PO el 2026-12-22):** `comun/anio-nuevo.js` (`AnioNuevo`). Al abrir el Workspace, si al año del calendario le falta escuela, cursos o fechas, pantalla completa
+    "Comienza 2027" con lo listo en ✓; **Seguir** abre ⚙️ Configuración en el paso que falta (`?paso=`), **Ahora no** deja entrar y vuelve la próxima vez. Sin señal, sin la cuenta o en el Archivo no aparece. En el
+    celular, solo el aviso "2027 se arma en el computador". Al guardar los cursos, Bitácoras, Libros y la Biblioteca los muestran solos (evento `ctx-cursos`).
+  - **Segunda mirada (otra sesión), corregido:** guardar Listas en enero ya no reactiva a un retirado en el Libro ni puede dejar el año sin listas (si falla, vuelven las que estaban; si el Libro cambió algo, pide abrir de nuevo);
+    las listas de prueba van sin fecha de ingreso, así se ven en enero y febrero; el Libro y Pasar lista usan el año **de la clase**, no el de hoy; el computador que quedó abierto al cambiar el año guarda y recarga sus
+    pestañas; un año sin semana armada ya no hereda la del anterior en el Dashboard y Bitácoras (`Horario.vigentes`, con `heredar` solo para la propuesta de Configuración y la próxima clase de los pendientes); desde marzo
+    el inicio de clases ya pasado no se puede mover hacia adelante (el año volvería a ser borrable); Evaluar del celular muestra solo lo de este año.
+  - **Queda igual, a propósito:** el traspaso de pendientes del jueves y "la próxima clase" siguen con la semana del año anterior si 2027 no está armado (el PO dijo "por ahora no" a los pendientes en días sin clases).
+  - **Probado (base falsa):** la pantalla en sus casos (falta algo, completo, sin señal), el aviso del celular, Configuración en el paso pedido, listas con retirados, con un corte al guardar y con un cambio en el Libro, el
+    inicio en marzo, la recarga al cambiar el año y la semana sin heredar. **Sin probar:** con la cuenta y la base real.
+  - **Publicado el 2026-12-22:** `0351ea8` y `a313ef6`.
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
