@@ -12907,9 +12907,9 @@ a HV/HW.*
 - **Probado** con una base de mentira: grabar (micrófono simulado), unir, marcar, palmas, guardar, borrar, Entrenador, mínimo y copia de la Pizarra. Palmas contra el audio: ±5 ms al 100 %, ±15 ms al 70 %, ±30 ms al 50 % (`adelanto()` compensa el estirado).
 - **Sin probar:** micrófono real, guardar con la cuenta, clase en curso con proyector, el botón del Plan. En una clase de reemplazo, uno hecho sobre grabación propia no se ofrece (es privada).
 
-- **DECISIÓN del PO (2026-12-22), por implementar:** crear un Canto con palmas exige primero el **tempo de la Ficha** y después la **rítmica de la melodía escrita** (Editor de Melodías); sin eso no se puede hacer. Marcar las sílabas directo ahí (● Marcar) le parece raro: deja de ser el camino.
+- **DECISIÓN del PO (2026-12-22), hecha en OQ:** crear un Canto con palmas exige primero el **tempo de la Ficha** y después la **rítmica de la melodía escrita** (Editor de Melodías); sin eso no se puede hacer. Marcar las sílabas directo ahí (● Marcar) le parece raro: deja de ser el camino.
   También exige la **letra** de la canción (PO, 22/12): si falta, la pide antes. Entonces: letra, tempo y rítmica; con las tres se crea el canto.
-  Por definir con él: qué pasa con la grabación propia (su propio tempo y su rítmica) y que las sílabas sigan solas a la melodía cuando se corrige.
+  **La grabación propia queda en pausa "hasta nuevo aviso"** (PO, 22/12): sin botón; el código queda. Idea en pausa: usar la misma rítmica a la velocidad del clic.
 
 ### ON. Ficha: la rueda acerca hacia el cursor, no hacia el mouse — PUBLICADA (2026-12-22)
 - **Necesidad (PO, marcando el tempo de "Cantó el gallo"):** el zoom de la rueda se iba al lugar del mouse y se perdía de vista lo que estaba trabajando. Lo espera como en Reaper.
@@ -12927,3 +12927,13 @@ a HV/HW.*
 - **Causa:** el recuadro se salía del lienzo y lo agrandaba, y la vista seguía ese borde nuevo.
 - **Hecho (`MELODIA/index.html`):** el recuadro queda dentro del lienzo y la vista no baja más allá de su final. Doble clic en una nota la borra en ①, ② y ③ (Ctrl + Z la devuelve); en ④ Digitación no, porque ahí se hace clic para poner dedos.
 - **Probado** con el mouse sobre su melodía (sin guardar): recuadro hasta fuera de la ventana, doble clic, dos clics lentos (no borran), clic en notas vecinas, deshacer y ④.
+
+### OQ. Canto con palmas: pide letra, tempo y rítmica, y las sílabas siguen a la melodía — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 22/12):** armar las sílabas directo en Canto con palmas "me parece raro": debe pedir primero la letra, el tempo de la Ficha y la rítmica escrita; sin eso no se puede hacer.
+- **Hecho:** ① Preparar muestra las tres con ✓ o el botón que lleva a hacer la que falta (se pone al día sola); ②, ③ y Ver quedan apagados y no se guarda nada hasta tenerlas. Con varias melodías se elige una.
+  ② cada sílaba toma un golpe de la melodía. Panel: cuántas sílabas o golpes sobran. Arrastrar une (sinalefa) · − / + = golpes que toma una sílaba · "La melodía empieza aquí" · "Este verso no se canta". Un cambio en un verso se copia a los iguales que vienen después.
+  Se quitaron ● Marcar, borrar marcas y mover sílabas en la onda: el ritmo se corrige en la melodía.
+- **Datos (sin SQL):** `melodia: <id>` en el contenido y `g` por sílaba (0 = no se canta, 2 o más = varios golpes). `t` se calcula de la melodía y la Ficha (`silabasAlDia()`), también en el Entrenador y la Pizarra, así que corregir cualquiera de las dos mueve sílabas y palmas.
+- **Editor de arreglos:** `&nueva=1&inst=completa` abre una melodía nueva sobre la canción completa (si no, partía en la ✂ adaptación, que el canto no puede usar). **Biblioteca:** al borrar una melodía avisa también qué cantos la usan.
+- **Probado** sin guardar, sobre "Cantó el gallo" (162 golpes: caen igual que en el Editor de Melodías) y otras canciones: falta letra, tempo o rítmica; unir, golpes, empezar en otro verso, deshacer, corregir melodía y Ficha, reproducir.
+- **Sin probar:** guardar con la cuenta, y los botones dentro del Workspace.

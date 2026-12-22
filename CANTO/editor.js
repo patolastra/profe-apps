@@ -37,12 +37,21 @@ function versosDeLetra(L, viejos = []) {
     }
     return out;
 }
+// ── Lo que necesita (OQ, decisión del PO): letra, tempo en la Ficha y rítmica; sin las tres no se crea ──
+const melodias = () => recursos.filter(a => a.tipo === 'melodia').map(a => ({ a, d: datosMelodia(a) }));
+const falta = () => C.fuente === 'grabacion' ? null : !C.versos.length ? 'letra' : !mapa ? 'tempo' : !golpesMelodia() ? 'ritmo' : null;
+function completar() {
+    if (!C.versos.length) { C.versos = versosDeLetra(lineasLetra()); indexar(); }
+    if (C.fuente !== 'cancion' || C.melodia || S.some(o => conT(o.s))) return;
+    const L = melodias().filter(m => melodiaSirve(m.d)); if (L.length === 1) C.melodia = L[0].a.id;
+}
 const letraDistinta = () => { const L = lineasLetra(); return L.length > 0 && JSON.stringify(L) !== JSON.stringify(C.versos.map(v => v.x || '')); };
 
 // ── Deshacer y guardar (solo) ─────────────────────────────────────────────────
 const hist = { antes: [], despues: [], actual: '' };
-const foto = () => JSON.stringify({ tempo: C.tempo, tiempos: C.tiempos, auto: C.auto, versos: C.versos, palmas: C.palmas });
+const foto = () => JSON.stringify({ melodia: C.melodia || null, tempo: C.tempo, tiempos: C.tiempos, auto: C.auto, versos: C.versos, palmas: C.palmas });
 function cambio(op = {}) {
+    indexar(); silabasAlDia();
     if (C.auto && !op.sinPalmas) palmasSolas();
     const f = foto();
     if (f !== hist.actual) { hist.antes.push(hist.actual); if (hist.antes.length > 150) hist.antes.shift(); hist.actual = f; hist.despues = []; }
@@ -54,7 +63,7 @@ function deshacer(rehacer) {
     if (!de.length) return;
     a.push(hist.actual); hist.actual = de.pop();
     Object.assign(C, JSON.parse(hist.actual));
-    armarMapa(); pintar(); pintarSel(); pintarPanel(); dibujarOnda(); porGuardar();
+    armarMapa(); todoAlDia(); hist.actual = foto(); pintar(); pintarSel(); pintarPanel(); dibujarOnda(); porGuardar();
 }
 function reiniciarHist() { hist.antes = []; hist.despues = []; hist.actual = foto(); }
 $('b-deshacer').onclick = e => { e.currentTarget.blur(); deshacer(); };
@@ -62,8 +71,8 @@ $('b-deshacer').onclick = e => { e.currentTarget.blur(); deshacer(); };
 const contenido = () => JSON.stringify(C);
 let guardado = { c: '', e: '' }, guardando = null, guardarT = null;
 const pendiente = () => contenido() !== guardado.c || $('etiqueta').value.trim() !== guardado.e;
-// Uno nuevo se crea recién cuando tiene algo propio (abrirlo y cerrarlo no deja nada)
-const conAlgo = () => existe || !!C.grab || S.some(o => conT(o.s)) || !!$('etiqueta').value.trim();
+// Uno nuevo se crea recién cuando tiene las tres cosas (antes, abrirlo y cerrarlo no deja nada)
+const conAlgo = () => existe || !!C.grab || (!!C.melodia && !falta());
 const claveBorr = () => 'canto_borrador:' + (existe ? assetId : 'nuevo:' + cancionId);
 function estado(t, mal) { const e = $('estado'); e.textContent = t; e.classList.toggle('mal', !!mal); e.title = mal || ''; }
 function porGuardar() {
@@ -149,13 +158,14 @@ window.cantoCambioAfuera = async d => {
 };
 window.recursosCambiaron = tipo => {
     if (tipo === 'letra') leerTiemposLetra();
-    if (tipo === 'tempo' && C.fuente === 'cancion' && C.auto && !marcando) { cambio(); return; }
+    if (C.fuente === 'cancion' && !marcando && tipo !== 'audio') { const antes = foto(); completar(); todoAlDia(); if (foto() !== antes) { cambio(); return; } }
     pintarPanel(); dibujarOnda();
 };
 
 // ── Pasos ─────────────────────────────────────────────────────────────────────
 function irPaso(p) {
     pararMarcar(); cortarGrabacion();
+    if (p > 1 && falta()) p = 1;
     paso = p; sel = -1;
     document.body.classList.toggle('edita', p > 0);
     [1, 2, 3].forEach(k => document.body.classList.toggle('paso' + k, p === k));
@@ -171,17 +181,51 @@ const infoTempo = () => {
     const i = TempoMapa.cifraInfo(mapa.cifraTexto());
     return `${mapa.cifraTexto()} · ${i ? `${i.figura} ${Math.round(mapa.bpm * i.mapa / i.pulso)}` : mapa.bpm}`;
 };
+// ① lo que ya está, con ✓ (clic lo abre), y el botón de lo primero que falta
+function panelPreparar() {
+    const f = falta(), orden = ['letra', 'tempo', 'ritmo'], va = f ? orden.indexOf(f) : 3, M = melodias(), sirven = M.filter(m => melodiaSirve(m.d));
+    const listo = (a, t, tit) => `<button class="chip on" data-a="${a}" title="${tit}">✓ ${t}</button>`;
+    const pide = (a, t, b, porque = '') => `<span><b>${t}</b>${porque ? ' · ' + porque : ''}</span><button class="btn pri" data-a="${a}">${b}</button>`;
+    let h = va > 0 ? listo('ir-letra', 'Letra', 'Abrir la letra en la Biblioteca') : pide('ir-letra', 'Falta la letra', 'Escribir la letra');
+    h += va > 1 ? listo('ficha', `Tempo: ${infoTempo()}`, 'Abrir la Ficha') : va === 1 ? pide('ficha', 'Falta el tempo', 'Marcar el tempo en la Ficha') : '<span class="req">Tempo</span>';
+    if (va < 2) return h + '<span class="req">Rítmica</span>';
+    const elegir = sirven.length > 1 || (sirven.length && va === 2) ? `<select id="de-mel" title="La melodía que da el ritmo de la voz">${va === 2 ? '<option value="">Elige la melodía…</option>' : ''}${sirven.map(m => `<option value="${m.a.id}"${m.a.id === C.melodia ? ' selected' : ''}>${esc(m.a.etiqueta || 'Melodía')} · ${cantadas(m.d).length} golpes</option>`).join('')}</select>` : '';
+    if (va === 3) return h + listo('ritmo', 'Rítmica', 'Abrir la melodía en el Editor de Melodías') + elegir + '<button class="btn pri" data-a="seguir">Seguir con las sílabas</button>';
+    if (elegir) return h + '<span><b>Rítmica</b></span>' + elegir;
+    const x = M.find(m => cantadas(m.d).length);
+    return h + pide('ritmo-nuevo', 'Falta la rítmica', 'Escribir el ritmo de la voz')      // las que hay pueden ser de otro instrumento
+        + (x ? '<button class="btn" data-a="ritmo" title="Para que sirva, elige «Canción completa» en el Editor de Melodías">Usar una melodía ya escrita</button>' : '');
+}
+// ② una sílaba por golpe: cuántas sobran de cada lado y, con una elegida, cuántos golpes toma
+function panelSilabas() {
+    const T = golpesMelodia() || [], usa = S.reduce((n, o) => n + golpesSil(o.s), 0), d = usa - T.length, o = S[sel], pl = (n, u, v) => `${n} ${n === 1 ? u : v}`;
+    const der = `<span class="der">${pl(T.length, 'golpe', 'golpes')} · ${pl(S.filter(q => golpesSil(q.s)).length, 'sílaba', 'sílabas')}</span>`;
+    if (o) {
+        const g = golpesSil(o.s);
+        return `<b>“${esc(o.s.x)}”</b><button class="chip" data-a="g-" title="Un golpe menos (−)"${g ? '' : ' disabled'}>−</button><span style="min-width:4.6em;text-align:center">${pl(g, 'golpe', 'golpes')}</span><button class="chip" data-a="g+" title="Un golpe más (+)">+</button>`
+            + (/\s/.test(o.s.x) ? '<button class="btn" data-a="separar">Separar</button>' : '')
+            + `<button class="btn" data-a="empieza" title="Lo de antes no se canta">La melodía empieza aquí</button><button class="btn" data-a="calla">${versoCalla(o.v) ? 'Este verso sí se canta' : 'Este verso no se canta'}</button>` + der;
+    }
+    return (!d ? '<span><b>✓ Calzan</b></span>' : d > 0 ? `<span><b>${d === 1 ? 'Sobra 1 sílaba' : `Sobran ${d} sílabas`}</b> · arrastra de una a otra para unir las que se cantan en un solo golpe</span>`
+        : `<span><b>${d === -1 ? 'Sobra 1 golpe' : `Sobran ${-d} golpes`}</b> · haz clic en la sílaba que se canta en varios</span>`)
+        + '<button class="btn" data-a="ritmo">Corregir el ritmo</button>' + der;
+}
+function abrirEditorDe(tab, asset = null, nueva = false) {
+    const src = `../EDITOR/index.html?${new URLSearchParams({ cancion: cancionId, tab, ...(asset ? { asset } : nueva ? { nueva: 1, inst: 'completa' } : {}) })}`;
+    if (window.parent !== window) window.parent.postMessage({ tipo: 'ws-abrir', key: 'editor:' + cancionId, titulo: `${cancion.nombre} · Editor de arreglos`, ico: '🎼', src, guardarAlCerrar: true, ir: { tab, asset, ...(nueva ? { inst: 'completa' } : {}) } }, '*');
+    else window.open(src, '_blank');
+}
 function pintarPanel() {
     const P = $('panel'), prop = C.fuente === 'grabacion';
     $('b-deshacer').disabled = !hist.antes.length;
+    document.querySelectorAll('#pasos button').forEach(b => { b.disabled = +b.dataset.paso !== 1 && !!falta(); });
     if (!paso) { P.innerHTML = ''; return; }
     const distinta = letraDistinta() && !marcando ? '<button class="btn" data-a="letra" title="Los versos que siguen iguales conservan sus marcas">La letra cambió: actualizarla</button>' : '';
-    if (!C.versos.length) { P.innerHTML = '<span>Esta canción todavía no tiene letra. Escríbela en la Biblioteca y vuelve aquí.</span>'; return; }
+    if (paso === 1 && !prop) { P.innerHTML = panelPreparar() + distinta; return; }
+    if (paso === 2 && !prop) { P.innerHTML = panelSilabas() + distinta; return; }
     if (paso === 1) {
-        let h = `<button class="chip${prop ? '' : ' on'}" data-a="f-cancion">💿 La canción</button><button class="chip${prop ? ' on' : ''}" data-a="f-grab">🎙 Mi grabación</button><span class="sep"></span>`;
-        if (!prop) h += mapa ? `<span>Tempo de la Ficha: ${infoTempo()}</span>`
-            : `<span>Le falta el tempo: sin él, las palmas se ponen a mano.</span><button class="btn" data-a="ficha">Abrir la Ficha</button>`;
-        else if (grabando) h += `<span class="grande" id="cuenta"></span><span id="nivel"><i></i></span><button class="btn rec" data-a="parar">■ Terminar</button><span id="g-t">0:00</span>`;
+        let h = `<button class="chip" data-a="f-cancion">💿 La canción</button><button class="chip on">🎙 Mi grabación</button><span class="sep"></span>`;
+        if (grabando) h += `<span class="grande" id="cuenta"></span><span id="nivel"><i></i></span><button class="btn rec" data-a="parar">■ Terminar</button><span id="g-t">0:00</span>`;
         else if (marcando?.unos) h += `<span>Espacio en el <b>1</b> de cada compás: ${marcando.unos.length}</span><button class="btn rec" data-a="fin">■ Terminar</button>`;
         else {
             h += `<select id="g-cifra" title="Compás">${opcionesCifra(C.tempo?.cifras ? `${C.tempo.cifras[0].n}/${C.tempo.cifras[0].d || 4}` : clicCfg.cifra)}</select>`;
@@ -195,11 +239,10 @@ function pintarPanel() {
         const hechas = S.filter(o => conT(o.s)).length;
         if (marcando) P.innerHTML = `<span>Espacio en cada sílaba</span><span class="grande">${esc(S[marcando.n]?.s.x || '')}</span><span>Retroceso: volver una</span><button class="btn rec" data-a="fin">■ Terminar</button>`;
         else {
-            const o = S[sel], mel = !prop && mapa ? recursos.filter(a => { if (a.tipo !== 'melodia') return false; try { const d = JSON.parse(a.contenido); return d.inicio != null && !d.adaptacion && d.notas?.length; } catch (_) { return false; } }) : [];
+            const o = S[sel];
             P.innerHTML = `<button class="btn pri" data-a="marcar"${grab.duracion ? '' : ' disabled'}>● Marcar ${o ? `desde “${esc(o.s.x)}”` : hechas && hechas < S.length ? 'lo que falta' : ''}</button>`
                 + (o ? (/\s/.test(o.s.x) ? '<button class="btn" data-a="separar">Separar</button>' : '') + (conT(o.s) ? '<button class="btn" data-a="borrar">Quitar la marca</button>' : '')
                     : '<span>Arrastra de una sílaba a otra para unirlas · doble clic en un verso para corregirlo</span>')
-                + (mel.length ? `<select id="de-mel" title="Tomar el ritmo de una melodía ya escrita, una sílaba por nota, desde la sílaba elegida"><option value="">Usar una melodía…</option>${mel.map(a => `<option value="${a.id}">${esc(a.etiqueta || 'Melodía')}</option>`).join('')}</select>` : '')
                 + distinta + `<span class="der">${hechas} de ${S.length}</span>`;
         }
     } else {
@@ -211,11 +254,15 @@ function pintarPanel() {
 }
 const ACC = {
     'f-cancion': () => cambiarFuente('cancion'), 'f-grab': () => cambiarFuente('grabacion'),
-    ficha: () => {
-        const src = `../EDITOR/index.html?${new URLSearchParams({ cancion: cancionId, tab: 'ficha' })}`;
-        if (window.parent !== window) window.parent.postMessage({ tipo: 'ws-abrir', key: 'editor:' + cancionId, titulo: `${cancion.nombre} · Editor de arreglos`, ico: '🎼', src, guardarAlCerrar: true, ir: { tab: 'ficha', asset: null } }, '*');
-        else window.open(src, '_blank');
+    ficha: () => abrirEditorDe('ficha'), 'ritmo-nuevo': () => abrirEditorDe('melodia', null, true),
+    ritmo: () => { const M = melodias(); abrirEditorDe('melodia', (M.find(m => m.a.id === C.melodia) || M.find(m => cantadas(m.d).length) || M[0])?.a.id || null); },
+    'ir-letra': () => {
+        if (window.parent !== window) window.parent.postMessage({ tipo: 'ws-entrenador', cancion: cancionId, ctx: '' }, '*');
+        else window.open('../REPERTORIO/index.html?cancion=' + encodeURIComponent(cancionId), '_blank');
     },
+    seguir: () => irPaso(2),
+    'g-': () => ponerGolpes(sel, golpesSil(S[sel].s) - 1), 'g+': () => ponerGolpes(sel, golpesSil(S[sel].s) + 1),
+    empieza: () => empiezaAqui(sel), calla: () => cantarVerso(S[sel].v),
     grabar: () => grabar(), parar: () => cortarGrabacion(), subir: () => $('g-file').click(), unos: () => marcarUnos(), fin: () => pararMarcar(),
     'corre-': () => correrTempo(-0.01), 'corre+': () => correrTempo(0.01),
     marcar: () => marcar2(), separar: () => separar(sel),
@@ -235,7 +282,7 @@ $('panel').addEventListener('click', e => {
 });
 $('panel').addEventListener('change', e => {
     if (e.target.id === 'g-file') { const f = e.target.files[0]; e.target.value = ''; if (f && !preparando) preparar(subirAudio(f)); }
-    else if (e.target.id === 'de-mel') { const id = e.target.value; e.target.value = ''; e.target.blur(); if (id) deMelodia(id); }
+    else if (e.target.id === 'de-mel') { const id = e.target.value; e.target.blur(); if (id && id !== C.melodia) { C.melodia = id; cambio(); } }
     else if (e.target.id === 'g-bpm') clicCfg.bpm = Math.max(30, Math.min(260, +e.target.value || 90));
     else if (e.target.id === 'g-cifra') {
         clicCfg.cifra = e.target.value; e.target.blur();
@@ -391,24 +438,26 @@ function elegir(n, llevar = true) {
     sel = n; pintarSel(); pintarPanel(); dibujarOnda();
     if (n >= 0 && llevar && conT(S[n].s)) ir(S[n].s.t);
 }
-const mismaDivision = (a, b) => a.length === b.length && a.every((s, i) => s.x === b[i].x && !!s.p === !!b[i].p);
-// Corregir un verso corrige también los iguales que aún no tienen marcas
+const mismaDivision = (a, b) => a.length === b.length && a.every((s, i) => s.x === b[i].x && !!s.p === !!b[i].p && golpesSil(s) === golpesSil(b[i]));
+// Corregir un verso corrige también los iguales: los que vienen después (con rítmica) o los que aún no tienen marcas (grabación)
 function ponerSilabas(v, nuevas) {
     const ve = C.versos[v], antes = ve.s.map(s => ({ ...s }));
     ve.s = nuevas;
-    C.versos.forEach((o, i) => { if (i !== v && o.x === ve.x && o.s && mismaDivision(o.s, antes) && !o.s.some(conT)) o.s = nuevas.map(s => { const { t, ...r } = s; return r; }); });
+    C.versos.forEach((o, i) => { if (i !== v && o.x === ve.x && o.s && mismaDivision(o.s, antes) && (C.fuente === 'cancion' ? i > v : !o.s.some(conT))) o.s = nuevas.map(s => { const { t, ...r } = s; return r; }); });
 }
 function unir(a, b) {
     if (a > b) [a, b] = [b, a];
     const A = S[a], B = S[b]; if (!A || !B || A.v !== B.v || a === b) return;
     const s = C.versos[A.v].s, tr = s.slice(A.i, B.i + 1), primero = tr.find(conT);
     const u = { x: Silabas.texto(tr) }; if (tr[0].p) u.p = 1; if (primero) u.t = primero.t;
+    const g = Math.max(...tr.map(golpesSil)); if (g !== 1) u.g = g;
     ponerSilabas(A.v, [...s.slice(0, A.i), u, ...s.slice(B.i + 1)]);
     sel = a; cambio();
 }
 function separar(n) {
     const o = S[n]; if (!o || !/\s/.test(o.s.x)) return;
-    const partes = o.s.x.split(/\s+/).map((x, i) => i ? { x, p: 1 } : { ...(o.s.p ? { p: 1 } : {}), x, ...(conT(o.s) ? { t: o.s.t } : {}) });
+    const partes = o.s.x.split(/\s+/).map((x, i) => i ? { x, p: 1 } : { ...(o.s.p ? { p: 1 } : {}), x, ...(conT(o.s) ? { t: o.s.t } : {}), ...(o.s.g > 1 ? { g: o.s.g } : {}) });
+    if (o.s.g === 0) partes.forEach(s => { s.g = 0; });
     const s = C.versos[o.v].s;
     ponerSilabas(o.v, [...s.slice(0, o.i), ...partes, ...s.slice(o.i + 1)]); cambio();
 }
@@ -424,8 +473,8 @@ function editarVerso(v) {
         if (!ok || !N.length || inp.value === Silabas.aTexto(ve.s)) { pintar(); pintarSel(); return; }
         if (pelar(Silabas.texto(N)) !== pelar(ve.x)) { breve('Aquí solo se separan sílabas: el texto se cambia en la letra de la canción.', true); pintar(); return; }
         // Cada sílaba nueva hereda la marca de la que empezaba en la misma letra
-        const t = new Map(); let k = 0; ve.s.forEach(s => { t.set(k, s.t); k += pelar(s.x).length; });
-        k = 0; N.forEach(s => { const x = t.get(k); if (typeof x === 'number') s.t = x; k += pelar(s.x).length; });
+        const t = new Map(); let k = 0; ve.s.forEach(s => { t.set(k, s); k += pelar(s.x).length; });
+        k = 0; N.forEach(s => { const x = t.get(k); if (x && conT(x)) s.t = x.t; if (x?.g !== undefined) s.g = x.g; k += pelar(s.x).length; });
         ponerSilabas(v, N); sel = -1; cambio();
     };
     inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') fin(true); else if (e.key === 'Escape') fin(false); };
@@ -493,19 +542,19 @@ function pararMarcar() {
     if (sel >= S.length) sel = -1;
     cambio();
 }
-// Una melodía del Editor de Melodías en la canción: una sílaba por nota, desde la sílaba elegida. Sirve también solo el
-// ritmo, sin notas puestas (grado null); el grado 0 es silencio
-function deMelodia(id) {
-    let d; try { d = JSON.parse(recursos.find(a => a.id === id).contenido); } catch (_) { return; }
-    const [n, den] = (d.cifra || `${d.compas || 4}/4`).split('/').map(Number), porPulso = 16 / den;     // la melodía cuenta en semicorcheas
-    const p0 = mapa.pulsoDeCompas(d.inicio), T = d.notas.filter(x => x[2] !== 0).map(x => +mapa.segDePulso(p0 + x[0] / porPulso).toFixed(3));
-    let k = sel; if (k < 0) { k = S.findIndex(o => !conT(o.s)); if (k < 0) k = 0; }
-    const m = Math.min(T.length, S.length - k); if (m <= 0) return;
-    if (S.slice(k, k + m).some(o => conT(o.s)) && !confirm(`Reemplaza las marcas de ${m} sílabas. ¿Seguir?`)) return;
-    for (let i = 0; i < m; i++) S[k + i].s.t = T[i];
-    S.slice(k + m).forEach(o => { if (conT(o.s) && o.s.t <= T[m - 1]) o.s.t = null; });
-    S.slice(0, k).forEach(o => { if (conT(o.s) && o.s.t >= T[0]) o.s.t = null; });
-    cambio(); breve(`${m} sílabas tomadas de la melodía`);
+// ── Con la rítmica (OQ): cada sílaba toma un golpe ──
+function ponerGolpes(n, g) {
+    const o = S[n]; if (!o) return;
+    const s = C.versos[o.v].s.map(x => ({ ...x }));
+    g = Math.max(0, Math.min(12, g)); if (g === 1) delete s[o.i].g; else s[o.i].g = g;
+    ponerSilabas(o.v, s); cambio();
+}
+const versoCalla = v => C.versos[v].s.every(s => golpesSil(s) === 0);
+function cantarVerso(v) { const si = versoCalla(v); C.versos[v].s.forEach(s => { if (si) delete s.g; else s.g = 0; }); cambio(); }
+function empiezaAqui(n) {
+    S.slice(0, n).forEach(o => { o.s.g = 0; });
+    for (let k = n; k < S.length && golpesSil(S[k].s) === 0; k++) delete S[k].s.g;
+    cambio(); ir(S[n].s.t ?? pos);
 }
 
 // ── ③ Palmas ──────────────────────────────────────────────────────────────────
@@ -518,12 +567,12 @@ $('letra').addEventListener('click', e => {
     const s = e.target.closest('.sil');
     if (s) {
         if (s.dataset.j !== undefined) { quitarPalma(+s.dataset.j); return; }
-        const o = S[+s.dataset.n]; if (!conT(o.s)) { breve('Primero marca cuándo suena esa sílaba, en ② Sílabas.'); return; }
+        const o = S[+s.dataset.n]; if (!conT(o.s)) { breve('Esa sílaba no tiene un golpe en la rítmica: revísalo en ② Sílabas.'); return; }
         ponerPalma(alPulso(o.s.t)); return;
     }
     const h = e.target.closest('.hueco'); if (!h) return;
     const a = S[+h.dataset.a], b = S[+h.dataset.b], ta = a && conT(a.s) ? a.s.t : null, tb = b && conT(b.s) ? b.s.t : null;
-    if (ta === null && tb === null) { breve('Primero marca cuándo suenan esas sílabas, en ② Sílabas.'); return; }
+    if (ta === null && tb === null) { breve('Esas sílabas no tienen un golpe en la rítmica: revísalo en ② Sílabas.'); return; }
     const largo = pulsoSeg(ta ?? tb), d = ta !== null ? ta + tolerancia(ta) : tb - largo * 1.6, f = tb !== null ? tb - tolerancia(tb) : ta + largo * 1.6;
     // Al comienzo de un verso, el pulso más cercano a él; en lo demás, el primero después de la sílaba
     const alFinal = b && a && a.v !== b.v && h.closest('.verso').dataset.v == b.v || ta === null;
@@ -565,7 +614,7 @@ window.dibujarOnda = nuevo => {
 const enOnda = e => { const r = onda.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, W: r.width, H: r.height, seg: w0 + (e.clientX - r.left) / r.width * VENT }; };
 function cosaEn(p) {
     const cerca = 8 / p.W * VENT; let m = null;
-    if (p.y < p.H * 0.52) S.forEach(o => { if (conT(o.s)) { const d = Math.abs(o.s.t - p.seg); if (d < cerca && (!m || d < m.d)) m = { d, sil: o.n }; } });
+    if (p.y < p.H * 0.52) { if (C.fuente === 'cancion') return null; S.forEach(o => { if (conT(o.s)) { const d = Math.abs(o.s.t - p.seg); if (d < cerca && (!m || d < m.d)) m = { d, sil: o.n }; } }); }
     else C.palmas.forEach((s, j) => { const d = Math.abs(s - p.seg); if (d < cerca && (!m || d < m.d)) m = { d, palma: j }; });
     return m;
 }
@@ -610,7 +659,8 @@ window.teclaEditor = e => {
     if (paso === 2 && sel >= 0) {
         if (e.key === 'Escape') { elegir(-1); return true; }
         if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { elegir(Math.max(0, Math.min(S.length - 1, sel + (e.key === 'ArrowRight' ? 1 : -1)))); return true; }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && conT(S[sel].s)) { ACC.borrar(); return true; }
+        if (C.fuente === 'cancion' && (e.key === '+' || e.key === '-')) { ACC['g' + e.key](); return true; }
+        if (C.fuente !== 'cancion' && (e.key === 'Delete' || e.key === 'Backspace') && conT(S[sel].s)) { ACC.borrar(); return true; }
     }
     return false;
 };
@@ -633,10 +683,9 @@ window.abrirEditor = async fila => {
         tomarContenido(b.c); $('etiqueta').value = b.e || '';
         if (C.grab && !C.grab.path) { C.grab = null; C.tempo = null; limpiarMarcas(); breve('La grabación no alcanzó a guardarse: hay que hacerla de nuevo.', true); }
     } else if (b) try { localStorage.removeItem(claveBorr()); } catch (_) {}
-    if (!C.versos.length) C.versos = versosDeLetra(lineasLetra());
     if (!fila && !b?.c) guardado.c = contenido();
-    indexar(); reiniciarHist();
+    completar(); todoAlDia(); reiniciarHist();
     $('estado').textContent = '';
-    irPaso(!S.some(o => conT(o.s)) ? 1 : 0);
+    irPaso(falta() ? 1 : !existe ? 2 : S.some(o => conT(o.s)) ? 0 : 1);
     if (pendiente()) porGuardar();
 };

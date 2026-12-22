@@ -20,6 +20,7 @@
 | Copia en la Pizarra | `?espejo=1`, capa encima de la Pizarra | solo obedece al profe, en silencio, sin barra |
 | Pizarra, tecla T | `?practicar=|cancion=…&proyeccion=1` | barra oculta al abrir; **por eliminar** (Notion, PO 2026-10-24) |
 | 🎶 Armonía dentro del Entrenador | `ARMONIA/?ver=1` en un iframe sin mouse (deuda NW) | vista Partitura, solo mirar; en la copia de la Pizarra, cifrado latino. Un cambio en `pintar()` de la hoja se revisa también en `pintarVer()` |
+| 🎵 Rítmica de una melodía dentro del Canto con palmas (OQ) | `golpesMelodia()` en `CANTO/canto.js` | lee `notas`, `inicio` y `cifra` de la melodía del Editor y calcula sus segundos igual que `segDeTick` de `MELODIA/`: si cambia uno, cambiar el otro |
 | 👏 Canto con palmas dentro del Entrenador | `CANTO/?ver=1` en un iframe (deuda OM) | su propio reproductor (el del Entrenador se esconde y sus teclas pasan al suyo); en la copia de la Pizarra, `&seguir=1` sin sonido; en el celular aún no se ve. Se edita en su pestaña: `CANTO/?asset=` |
 | Metalófono dentro del Entrenador | `#metal-overlay` (iframe del Metalófono) | ver Metalófono |
 | Estudiantes: canción compartida | `CANTAR/index.html` (enlace corto `l/?a=&n=`, deuda EQ) | **otro archivo, copia del estilo** del Entrenador del celular (clases `ent-*`): un cambio de estilo de la letra o del reproductor se repite allá |

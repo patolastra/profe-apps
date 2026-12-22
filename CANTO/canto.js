@@ -12,8 +12,9 @@ const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 let assetId = Q.get('asset') || null, cancionId = Q.get('cancion') || null, cancion = null, existe = false;
 let recursos = [];      // los de la canción: letra, audio, tempo, melodia
-// Lo que se guarda. versos: [{ x: texto del verso, s: [{ x, p: 1 = comienza palabra, t: segundo o null }] }]; verso vacío = { x: '' }
-const vacio = () => ({ v: 1, fuente: 'cancion', grab: null, tempo: null, tiempos: [0], auto: true, versos: [], palmas: [] });
+// melodia (OQ): la del Editor de Melodías que da el ritmo; cada sílaba toma un golpe (g: 0 = no se canta, 2 o más = varios)
+// y su t se calcula de ahí, siempre al día. Lo que se guarda. versos: [{ x: texto del verso, s: [{ x, p: 1 = comienza palabra, t: segundo o null }] }]; verso vacío = { x: '' }
+const vacio = () => ({ v: 1, fuente: 'cancion', melodia: null, grab: null, tempo: null, tiempos: [0], auto: true, versos: [], palmas: [] });
 let C = vacio();
 let paso = 0;           // 0 = ver · 1 audio · 2 sílabas · 3 palmas
 let remoto = null;      // copia de la Pizarra: el último aviso { seg, tocando, vel, enviado }
@@ -73,6 +74,31 @@ function palmasSolas() {
     }
     C.palmas = out;
 }
+// ── La rítmica (OQ): los golpes de una melodía del Editor de Melodías, en segundos de la canción ──
+// Sirve también solo el ritmo, sin notas puestas (grado null); el grado 0 es silencio. La melodía cuenta en semicorcheas
+function datosMelodia(a) { let d = null; try { d = JSON.parse(a?.contenido || 'null'); } catch (_) {} return d; }
+const cantadas = d => (d?.notas || []).filter(x => x[2] !== 0);
+const melodiaSirve = d => !!d && d.inicio !== null && d.inicio !== undefined && !d.adaptacion && cantadas(d).length > 0;
+function golpesMelodia(id = C.melodia) {
+    const d = id ? datosMelodia(recursos.find(a => a.tipo === 'melodia' && a.id === id)) : null;
+    if (!mapa || !melodiaSirve(d)) return null;
+    const [n, den] = (d.cifra || `${d.compas || 4}/4`).split('/').map(Number), T = n * 16 / den;
+    return cantadas(d).map(x => {
+        const k = Math.floor(x[0] / T + 1e-9), c = d.inicio + k;
+        return +mapa.segDePulso(mapa.pulsoDeCompas(c) + (x[0] - k * T) / T * mapa.cifraEn(c)).toFixed(3);
+    }).sort((a, b) => a - b);
+}
+const golpesSil = s => s.g ?? 1;
+function silabasAlDia() {
+    const T = C.fuente === 'cancion' ? golpesMelodia() : null; if (!T) return false;
+    let k = 0, cambia = false;
+    for (const { s } of S) {
+        const g = golpesSil(s), t = g && k < T.length ? T[k] : null; k += g;
+        if ((s.t ?? null) !== t) { s.t = t; cambia = true; }
+    }
+    return cambia;
+}
+function todoAlDia() { indexar(); const a = silabasAlDia(), b = palmasAlDia(); return a || b; }
 // Automáticas y sobre la canción: siguen a la Ficha aunque haya cambiado con esto cerrado (regla 12)
 function palmasAlDia() {
     if (!C.auto || C.fuente !== 'cancion' || !mapa) return false;
@@ -105,7 +131,7 @@ function pintar() {
         ve.s.forEach((s, i) => {
             const k = n++;
             if (s.p || !i) l += (i ? '</span> ' : '') + hueco(k - 1, k) + '<span class="pal">';
-            l += sola(antes.get(k)) + `<span class="sil${enSil.has(k) ? ' k' : ''}${conT(s) ? ' marcada' : ''}${/\s/.test(s.x) ? ' junta' : ''}" data-n="${k}"${enSil.has(k) ? ` data-j="${enSil.get(k)}"` : ''}>${esc(s.x)}</span>`;
+            l += sola(antes.get(k)) + `<span class="sil${enSil.has(k) ? ' k' : ''}${conT(s) ? ' marcada' : ''}${/\s/.test(s.x) ? ' junta' : ''}${golpesSil(s) === 0 ? ' calla' : golpesSil(s) > 1 ? ' larga' : ''}" data-n="${k}"${golpesSil(s) > 1 ? ` data-g="${golpesSil(s)}"` : ''}${enSil.has(k) ? ` data-j="${enSil.get(k)}"` : ''}>${esc(s.x)}</span>`;
         });
         if (vis) { h += `<div class="verso" data-v="${v}" data-n0="${n0}">${l}</span> ${sola(fin.get(v))}${hueco(n - 1, n)}</div>`; abierta = true; }
     });
@@ -265,7 +291,7 @@ async function cargarAudio() {
             if (n !== cargandoN) return;
             aviso('');
         }
-        grab.duracion = g.duracion; if (palmasAlDia()) pintar(); $('b-play').disabled = false;
+        grab.duracion = g.duracion; if (todoAlDia()) pintar(); $('b-play').disabled = false;
         GrabacionTono.cargarLib().catch(() => {});
     } catch (e) {
         if (n === cargandoN) aviso(C.fuente === 'grabacion' ? 'No se pudo abrir tu grabación. Revisa la conexión y que tu cuenta esté abierta en este equipo.' : 'No se pudo abrir el audio de la canción. Revisa la conexión.', { mal: true });
@@ -396,7 +422,7 @@ function tomarContenido(txt) {
     let d = null; try { d = JSON.parse(txt || 'null'); } catch (_) {}
     C = { ...vacio(), ...(d || {}) };
     C.versos = C.versos || []; C.palmas = C.palmas || []; C.tiempos = C.tiempos || [0];
-    armarMapa(); indexar(); palmasAlDia();
+    armarMapa(); todoAlDia();
 }
 async function leerRecursos() {
     const { data, error } = await sb.from('repertorio_assets').select('id, tipo, rol, etiqueta, storage_path, orden, contenido, synced')
@@ -423,7 +449,7 @@ async function abrir() {
         aviso('');
         if (!VER) await window.abrirEditor(fila);
         pintar();
-        if (VER && !S.some(o => conT(o.s))) aviso('Todavía no tiene sílabas marcadas.');
+        if (VER && !S.some(o => conT(o.s))) aviso('Todavía le falta algo: ábrelo con ✏️ en la Biblioteca.');
         await cargarAudio();
         AlDia.conectar(sb);
         AlDia.escuchar(alDia);
@@ -443,13 +469,13 @@ async function alDia(m) {
         const audAntes = JSON.stringify(recursos.filter(a => a.tipo === 'audio').map(a => a.storage_path));
         try { await leerRecursos(); } catch (_) { return; }
         armarMapa();
-        if (VER && palmasAlDia()) pintar();
+        if (VER && todoAlDia()) pintar();
         if (!VER) window.recursosCambiaron?.(m.tipo);
         if (C.fuente === 'cancion' && m.tipo === 'audio' && !tocando && JSON.stringify(recursos.filter(a => a.tipo === 'audio').map(a => a.storage_path)) !== audAntes) cargarAudio();
     }
 }
 // 📍 ⌨ Anotar rápido: qué tenía abierto
-window.anotarContexto = () => [`Canto con palmas${cancion ? ` de "${cancion.nombre}"` : ''}`, ['mirando', 'paso ① Audio', 'paso ② Sílabas', 'paso ③ Palmas'][paso],
+window.anotarContexto = () => [`Canto con palmas${cancion ? ` de "${cancion.nombre}"` : ''}`, ['mirando', 'paso ① Preparar', 'paso ② Sílabas', 'paso ③ Palmas'][paso],
     C.fuente === 'grabacion' ? 'mi grabación' : 'la canción', marcado.n >= 0 && S[marcado.n] ? `en "${C.versos[S[marcado.n].v].x}"` : '', fmtT(posicion()), tocando ? 'sonando' : 'detenido',
     assetId ? `[recurso ${assetId}]` : ''].filter(Boolean).join(' · ');
 window.addEventListener('DOMContentLoaded', abrir);
