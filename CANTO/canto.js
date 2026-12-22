@@ -59,23 +59,23 @@ function ubicarPalmas() {
         return { seg, antes: S.findIndex(o => o.v === sig.v) };
     });
 }
-// El ritmo de las palmas (OR): patron { c: compases que dura, p: ['compás:pulso'], fino } se repite en toda la canción, solo donde
-// se canta (hasta un compás antes y después de cada sílaba). dif: { 'compás de la canción:pulso': 1 | 0 } = puesta o quitada solo ahí
+// El ritmo de las palmas (OR): patron { c: compases que dura, p: ['compás:pulso'], fino } se repite sin cortes desde el compás de la
+// primera sílaba hasta el de la última, también entre versos. dif: { 'compás de la canción:pulso': 1 | 0 } = puesta o quitada solo ahí
 const divPalmas = () => (mapa && /\/8$/.test(mapa.cifraTexto()) ? 1 : 2) * (C.patron.fino ? 2 : 1);      // cuadros por pulso
 const enPatron = (c, q) => { const L = C.patron.c; return C.patron.p.includes(`${((c - 1) % L + L) % L}:${q}`); };
 const hayPalma = (c, q) => { const x = C.dif[`${c}:${q}`]; return x === undefined ? enPatron(c, q) : !!x; };
+const compasEn = p => mapa.compasDePulso(Math.floor(p + 0.05)).compas;
+// Los tiempos que se sienten: 2 en 6/8, 4 en 4/4… (cuántos pulsos dura cada uno en ese compás)
+const pulsosTiempo = c => compuesta(...mapa.cifraTexto(c).split('/').map(Number)) ? 3 : 1;
 function palmasSolas() {
     const T = S.filter(o => conT(o.s)).map(o => o.s.t).sort((a, b) => a - b), out = [];
     if (!mapa || !T.length) { C.palmas = []; return; }
-    const n0 = tiemposMax(), c0 = mapa.compasDePulso(Math.floor(mapa.pulsoDeSeg(T[0]))).compas - 2, c1 = mapa.compasDePulso(Math.ceil(mapa.pulsoDeSeg(T[T.length - 1]))).compas + 2;
-    let k = 0;
-    for (let c = c0; c <= c1; c++) for (let i = 0, p0 = mapa.pulsoDeCompas(c); i < mapa.cifraEn(c) * 4; i++) {
+    const D = Object.keys(C.dif).filter(k => C.dif[k]).map(k => +k.split(':')[0]), a = compasEn(mapa.pulsoDeSeg(T[0])), z = compasEn(mapa.pulsoDeSeg(T[T.length - 1]));
+    for (let c = Math.min(a, ...D), c1 = Math.max(z, ...D); c <= c1; c++) for (let i = 0, p0 = mapa.pulsoDeCompas(c); i < mapa.cifraEn(c) * 4; i++) {
         if (!hayPalma(c, i / 4)) continue;
         const seg = mapa.segDePulso(p0 + i / 4);
         if (seg < 0 || (grab.duracion && seg > grab.duracion)) continue;
-        const comp = pulsoSeg(seg) * n0 * 1.02;
-        while (k < T.length - 1 && T[k + 1] <= seg) k++;
-        if (C.dif[`${c}:${i / 4}`] || Math.abs(T[k] - seg) <= comp || (k + 1 < T.length && T[k + 1] - seg <= comp)) out.push(+seg.toFixed(3));
+        if (C.dif[`${c}:${i / 4}`] || (c >= a && c <= z)) out.push(+seg.toFixed(3));
     }
     C.palmas = out;
 }

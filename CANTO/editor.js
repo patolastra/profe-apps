@@ -205,7 +205,7 @@ function panelPreparar() {
 // ② el ritmo de las palmas y cuántos versos calzan
 function panelSilabas() {
     const d = divPalmas(), n = tiemposMax(), P = C.patron, Fs = filas.filter(f => f.B !== null), bien = Fs.filter(f => !f.sobran && !f.libres).length, sueltas = Object.keys(C.dif).length;
-    const cel = Array.from({ length: P.c }, (_, c) => `<span class="cels">${Array.from({ length: n * d }, (_, i) => { const q = i / d; return `<button class="chip tiempo${P.p.includes(c + ':' + q) ? ' on' : ''}${i % d ? ' medio' : ''}" data-pal="${c}:${q}" title="Compás ${c + 1}, tiempo ${Math.floor(q) + 1}${q % 1 ? ' y algo' : ''}">${i % d ? '·' : q + 1}</button>`; }).join('')}</span>`).join('');
+    const cel = Array.from({ length: P.c }, (_, c) => `<span class="cels">${Array.from({ length: n * d }, (_, i) => { const q = i / d, tpo = Math.floor(q / pulsosTiempo(1)) % 4; return `<button class="chip tiempo t${tpo}${P.p.includes(c + ':' + q) ? ' on' : ''}${i % d ? ' medio' : ''}" data-pal="${c}:${q}" title="Compás ${c + 1}, tiempo ${Math.floor(q) + 1}${q % 1 ? ' y algo' : ''}">${i % d ? '·' : q + 1}</button>`; }).join('')}</span>`).join('');
     return `<span>Palmas</span><select id="pal-c" title="Cuánto dura el ritmo antes de repetirse"><option value="1"${P.c === 1 ? ' selected' : ''}>cada compás</option><option value="2"${P.c === 2 ? ' selected' : ''}>cada 2 compases</option></select>${cel}<button class="chip${P.fino ? ' on' : ''}" data-a="fino" title="Dividir cada cuadro en dos">÷2</button>`
         + (sueltas ? `<button class="btn" data-a="sueltas" title="Las que pusiste o quitaste en un solo lugar">Quitar ${sueltas === 1 ? 'el cambio suelto' : `los ${sueltas} cambios sueltos`}</button>` : '')
         + `<button class="btn" data-a="ritmo">Corregir la melodía</button><span class="der">${Fs.length && bien === Fs.length ? '<b>✓ Todo calza</b>' : `Calzan ${bien} de ${Fs.length} versos`}</span>`;
@@ -549,6 +549,7 @@ function pararMarcar() {
 }
 // ── ② Calzar (OR): cada verso en una fila, sus golpes arriba, las sílabas debajo y las palmas en cuadros ──
 let escala = { ancho: 0, U: 0 };      // px por pulso: queda fija mientras se edita, para que nada se mueva
+let huecos = [];        // los compases sin canto entre dos versos: { p0, p1, c0, U, el, pista, cur }
 let filas = [];          // una por verso: { v, B, F, sobran, libres, p0, p1, el, cur }
 const versoCantable = ve => !!ve.s?.length && !ve.no;
 const partesDe = s => (s.j || s.x.split(/\s+/).map((x, i) => ({ x, ...(i || s.p ? { p: 1 } : {}) }))).map(p => ({ ...p }));
@@ -611,26 +612,49 @@ function buscarInicios(G, B, nuevos) {
 }
 window.pintarFilas = () => {
     const G = golpesDe() || [], { B, F } = G.length ? basesVersos(G) : { B: C.versos.map(() => null), F: [] };
-    nSil = []; nVerso = []; golpes = []; filas = [];
+    nSil = []; nVerso = []; golpes = []; filas = []; huecos = [];
     let n0 = 0;
+    const primero = B.findIndex(b => b !== null);
     C.versos.forEach((ve, v) => {
         const f = { v, B: B[v], F: F[v], n0, pasa: !ve.s?.length }; n0 += ve.s?.length || 0;
         if (f.B !== null) {
-            const ult = Math.min(f.F, f.B + ve.s[ve.s.length - 1].k + 1) - 1, usados = new Set(ve.s.map(s => f.B + s.k));
+            const usados = new Set(ve.s.map(s => f.B + s.k));
             f.sobran = ve.s.filter(s => f.B + s.k >= f.F).length;
             f.libres = 0; for (let h = f.B; h < f.F; h++) if (!usados.has(h)) f.libres++;
-            const cif = mapa.cifraEn(mapa.compasDePulso(G[f.B].p).compas), fin = Math.max(ult, f.F - 1);
-            f.p0 = G[f.B].p - 0.25; for (let h = f.B - 1; h >= 0 && h >= f.B - 2 && G[f.B].p - G[h].p <= cif / 2; h--) f.p0 = G[h].p - 0.25;
-            f.p1 = G[fin].p + G[fin].dp + 0.25; for (let h = fin + 1; h < G.length && h <= fin + 2 && G[h].p - G[fin].p <= cif * 0.75; h++) f.p1 = G[h].p + G[h].dp + 0.25;
-            f.desde = G[f.B].t; f.hasta = G[f.F]?.t ?? Infinity;
+            const cif = mapa.cifraEn(mapa.compasDePulso(G[f.B].p).compas), fin = f.F - 1, acaba = G[fin].p + G[fin].dp, sig = G[f.F]?.p;
+            f.p0 = G[f.B].p - 0.08; for (let h = f.B - 1; h >= 0 && h >= f.B - 2 && G[f.B].p - G[h].p <= cif / 2; h--) f.p0 = G[h].p - 0.08;
+            if (v === primero) f.p0 = Math.min(f.p0, mapa.pulsoDeCompas(compasEn(G[f.B].p)) - 0.06);
+            f.c0 = v === primero ? f.p0 : G[f.B].p;
+            // La fila llega hasta el verso que sigue; si falta mucho, los compases de entremedio van en filas propias
+            const compasFin = mapa.pulsoDeCompas(compasEn(acaba - 0.1) + 1);
+            f.p1 = sig === undefined ? compasFin : sig - acaba <= cif * 1.5 ? Math.max(sig, G[fin].p + 0.5) : compasFin;
+            f.sigue = sig !== undefined && sig > f.p1 ? sig : null;
         }
         filas.push(f);
     });
-    const vis = filas.filter(f => f.B !== null), ancho = Math.max(400, $('letra').clientWidth || $('zona').clientWidth - 64);
+    const vis = filas.filter(f => f.B !== null), ancho = Math.max(400, $('letra').clientWidth - 4);
     if (vis.length && (escala.ancho !== ancho || !escala.U)) escala = { ancho, U: Math.max(26, Math.min(64, ancho / Math.max(1, ...vis.map(f => f.p1 - f.p0)))) };
     const U = escala.U || 40;
     const L = $('letra'); L.innerHTML = '';
     const D = (cls, donde, txt) => { const e = document.createElement('div'); e.className = cls; if (txt !== undefined) e.textContent = txt; donde.appendChild(e); return e; };
+    // Compases, tiempos y palmas de una fila
+    const regla = (f, P, X) => {
+        for (let c = mapa.compasDePulso(f.p0).compas; mapa.pulsoDeCompas(c) < f.p1 - 1e-6; c++) {
+            const p0 = mapa.pulsoDeCompas(c), d = divPalmas(), n = mapa.cifraEn(c), pt = pulsosTiempo(c);
+            for (let q = 0, t = 0; q < n; q += pt, t++) {
+                const a = Math.max(f.p0, p0 + q), z = Math.min(f.p1, p0 + Math.min(n, q + pt)); if (z - a < 0.02) continue;
+                const b = D(`fv-tiempo t${t % 4}`, P); b.style.left = X(a); b.style.width = (z - a) * U + 'px';
+            }
+            if (p0 >= f.p0) { D('fv-linea', P).style.left = X(p0); D('fv-num', P, c).style.left = X(p0); }
+            for (let i = 0; i < n * d; i++) {
+                const p = p0 + i / d; if (p < f.p0 - 1e-6 || p >= f.p1 - 1e-6) continue;
+                const s = mapa.segDePulso(p), on = C.palmas.some(y => Math.abs(y - s) < 0.02), b = D('fv-pal' + (on ? ' on' : ''), P, on ? '👏' : '');
+                b.style.left = X(p); b.style.width = U / d - 3 + 'px'; b.dataset.dif = `${c}:${i / d}`; b.title = on ? 'Quitar esta palma, solo aquí' : 'Poner una palma, solo aquí';
+                if (on) golpes.push({ seg: s, el: b });
+            }
+        }
+        f.cur = D('fv-cur', P); f.cur.hidden = true;
+    };
     filas.forEach(f => {
         const ve = C.versos[f.v]; if (f.pasa) { D('fv-pasa', L); return; }
         const el = f.el = D('fv', L), cab = D('fv-cab', el); el.dataset.v = f.v; nVerso[f.v] = el;
@@ -644,16 +668,6 @@ window.pintarFilas = () => {
         if (f.B === null) return;
         const P = D('pista', D('fv-caja', el)), X = p => (p - f.p0) * U + 'px';
         P.style.width = (f.p1 - f.p0) * U + 'px'; f.pista = P; f.U = U;
-        for (let c = mapa.compasDePulso(f.p0).compas; mapa.pulsoDeCompas(c) < f.p1; c++) {
-            const p0 = mapa.pulsoDeCompas(c), d = divPalmas();
-            if (p0 >= f.p0) { D('fv-linea', P).style.left = X(p0); D('fv-num', P, c).style.left = X(p0); }
-            for (let i = 0; i < mapa.cifraEn(c) * d; i++) {
-                const p = p0 + i / d; if (p < f.p0 - 1e-6 || p + 1 / d > f.p1 + 0.3) continue;
-                const s = mapa.segDePulso(p), on = C.palmas.some(y => Math.abs(y - s) < 0.02), b = D('fv-pal' + (on ? ' on' : ''), P, on ? '👏' : '');
-                b.style.left = X(p); b.style.width = U / d - 3 + 'px'; b.dataset.dif = `${c}:${i / d}`; b.title = on ? 'Quitar esta palma, solo aquí' : 'Poner una palma, solo aquí';
-                if (on) golpes.push({ seg: s, el: b });
-            }
-        }
         const ficha = (S0, h, z, propia) => {
             const g = G[h], sig = G[h + 1], w = Math.max(16, (Math.min(g.dp, sig ? sig.p - g.p : g.dp)) * U - 3), e = D('fsil' + (propia ? '' : ' ajena'), P);
             e.style.left = X(g.p); e.style.width = w + 'px';
@@ -668,13 +682,19 @@ window.pintarFilas = () => {
             const b = D('fv-golpe' + (z < 0 ? ' vacio' : '') + (propio ? '' : ' ajeno'), P); b.style.left = X(g.p); b.style.width = Math.max(5, g.dp * U - 3) + 'px';
             if (z >= 0) ficha(C.versos[x.v].s[z], h, z, propio);
         });
-        f.cur = D('fv-cur', P); f.cur.hidden = true;
+        regla(f, P, X);
+        for (let a = f.sigue !== null ? f.p1 : Infinity; a < f.sigue - 1e-6;) {
+            const c = compasEn(a), n = Math.max(1, Math.floor(ancho / U / mapa.cifraEn(c))), h = { p0: a, c0: a, p1: Math.min(f.sigue, mapa.pulsoDeCompas(c + n)), U };
+            h.el = D('fv hueco-fila', L); D('fv-nota', D('fv-cab', h.el), 'Sin canto');
+            h.pista = D('pista', D('fv-caja', h.el)); h.pista.style.width = (h.p1 - h.p0) * U + 'px';
+            regla(h, h.pista, p => (p - h.p0) * U + 'px'); huecos.push(h); a = h.p1;
+        }
     });
 };
 window.cursorFilas = seg => {
     if (!mapa || !filas.length) return;
-    const p = mapa.pulsoDeSeg(seg);
-    filas.forEach(f => { if (!f.cur) return; const si = p >= f.p0 && p <= f.p1 && (seg >= f.desde - 0.02 || f === filas.find(x => x.B !== null) || filas.every(x => x === f || x.B === null || seg < x.desde - 0.02 || seg > mapa.segDePulso(x.p1))) && seg < f.hasta - 0.02; f.cur.hidden = !si; if (si) f.cur.style.left = (p - f.p0) * f.U + 'px'; });
+    const p = mapa.pulsoDeSeg(seg) + 0.01;
+    [...filas, ...huecos].forEach(f => { if (!f.cur) return; const si = p >= f.c0 && p < f.p1; f.cur.hidden = !si; if (si) f.cur.style.left = (p - f.p0) * f.U + 'px'; });
 };
 function trasEditar() { manualHasta = Date.now() + 1500; cambio(); }
 // La sílaba i del verso v (desde su parte m) va al golpe h. Lo que sigue en el verso se corre con ella; sobre el golpe de la
@@ -703,7 +723,7 @@ $('letra').addEventListener('pointerdown', e => {
         if (enPatron(c, q) === pon && k in C.dif) delete C.dif[k]; else C.dif[k] = pon ? 1 : 0;
         trasEditar(); return;
     }
-    const f = filas.find(x => x.el?.contains(e.target)); if (!f?.pista || !f.pista.contains(e.target)) return;
+    const f = [...filas, ...huecos].find(x => x.el?.contains(e.target)); if (!f?.pista || !f.pista.contains(e.target)) return;
     const pulso = x => f.p0 + (x - f.pista.getBoundingClientRect().left) / f.U, el = e.target.closest('.fsil:not(.ajena)');
     if (!el) { ir(mapa.segDePulso(pulso(e.clientX))); return; }
     e.preventDefault();

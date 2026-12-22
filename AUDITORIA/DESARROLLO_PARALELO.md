@@ -12948,3 +12948,9 @@ a HV/HW.*
 - **Datos (sin SQL):** verso `i` (golpe donde empieza, en semicorcheas de la melodía) y `no`; sílaba `k` (golpes desde el comienzo) y `j` (partes unidas); `mi` (compás de inicio de la melodía); `patron { c, p, fino }`, `dif`. Lo guardado con OQ (`g`, `tiempos`) se convierte al abrirlo en el editor.
 - **Probado** sin guardar sobre el canto real del PO: los 18 versos encuentran su inicio (9 calzan enteros de entrada); arrastres con el mouse, unir, separar, deshacer, no se canta, dividir, palmas, reproducir, Ver y Entrenador. Borrar una nota de la melodía cambia solo su verso; correrla entera arrastra todo. También 4/4 y letra sin sincronizar.
 - **Sin probar:** guardar esta versión con la cuenta. Si hace falta otro ritmo de palmas por sección, queda para después.
+
+### OS. Canto con palmas: todos los compases a la vista y un tono por tiempo — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 22/12, calzando "Cantó el gallo"):** un color levemente distinto por tiempo (2 en 6/8, 4 en 4/4), barras de compás más marcadas y ver los compases entre versos (faltaba el 5).
+- **Hecho (② Sílabas y palmas):** cada fila llega hasta donde empieza el verso que sigue; si falta más de compás y medio, los compases de entremedio van en filas "Sin canto". La primera parte en el 1 de su compás. Fondo por tiempo (también en los cuadros de arriba) y barra gruesa con su número.
+- **Cambio en las palmas:** suenan de corrido desde el compás de la primera sílaba hasta el de la última, también entre versos (antes se cortaban en los silencios de más de un compás). En una parte sin canto se quitan con un clic.
+- **Probado** sin guardar: "Cantó el gallo" (18 filas sin saltos, todas las palmas a la vista) y un 4/4 inventado con 9 compases sin canto.
