@@ -13,7 +13,7 @@
     <script src="../comun/clase-vivo.js"></script>
     <script src="../comun/puntero.js"></script>
     <script src="../comun/volumen.js"></script>
-    <script src="../comun/nombre-asset.js?v=jt"></script>
+    <script src="../comun/nombre-asset.js?v=om"></script>
     <link rel="stylesheet" href="../comun/archivos-curso.css?v=ej1">
     <script src="../comun/archivos-curso.js?v=ok3"></script>
     <link rel="stylesheet" href="../comun/compartir.css?v=gk">
@@ -1814,6 +1814,10 @@
         /* 🎶 Armonía (NW): no recibe el mouse; se desplaza la zona y los atajos siguen siendo del Entrenador */
         .ent-armonia { width: 100%; height: 60px; flex: 0 0 auto; border: 0; pointer-events: none; background: transparent; }
         body.movil .ent-armonia { width: calc(100% + 48px); }
+        /* 👏 Canto con palmas (OM): ocupa toda la zona, con su propio reproductor; el del Entrenador se esconde */
+        #ent-zona.con-canto { padding: 0 !important; overflow: hidden !important; }
+        .ent-canto { width: 100%; height: 100%; flex: 1 1 auto; border: 0; display: block; }
+        #ent-zona.con-canto ~ #ent-controles, #ent-zona.con-canto ~ #ent-volver-verso { display: none !important; }
         .ent-tab-card { display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; max-width: 560px; padding: 24px; }
         .ent-tab-ico { font-size: 3rem; }
         .ent-tab-nombre { font-size: 1.15rem; color: #cbd5e1; }
@@ -3194,6 +3198,10 @@
                         <span class="tipo-btn-ico"><i class="ico-cajon"></i></span>
                         <span class="tipo-btn-label">Cajón</span>
                     </button>
+                    <button class="tipo-btn" data-tipo="canto" onclick="abrirCanto(assetSongId, null)">
+                        <span class="tipo-btn-ico">👏</span>
+                        <span class="tipo-btn-label">Canto con palmas</span>
+                    </button>
                     <button class="tipo-btn" data-tipo="arreglo" onclick="abrirEditorArreglo(assetSongId, null)">
                         <span class="tipo-btn-ico">🎼</span>
                         <span class="tipo-btn-label">Arreglo</span>
@@ -3669,12 +3677,13 @@ const TIPOS_ASSET = {
     ritmo:     { ico: '🥁', label: 'Ritmo',      clase: 'ritmo'   },
     melodia:   { ico: '♬',  label: 'Melodía',    clase: 'melodia' },
     cajon:     { ico: Iconos.cajon, label: 'Cajón',      clase: 'cajon'   },
+    canto:     { ico: '👏', label: 'Canto con palmas', clase: 'cajon' },   // OM
     arreglo:   { ico: '🎼', label: 'Arreglo',    clase: 'arreglo' },
     armonia:   { ico: '🎶', label: 'Armonía',    clase: 'arreglo' },   // JT: acordes de la canción (se escriben en el arreglo)
     tempo:     { ico: '📋', label: 'Ficha de la canción', clase: 'tempo' },
 };
 
-const TIPO_ORD  = { letra:0, audio:1, tab:2, cifrado:3, metalofono:4, flauta:5, ritmo:6, melodia:7, cajon:8, arreglo:9, tempo:1 };
+const TIPO_ORD  = { letra:0, audio:1, tab:2, cifrado:3, metalofono:4, flauta:5, ritmo:6, melodia:7, cajon:8, canto:8, arreglo:9, tempo:1 };
 const INST_ORD  = { guitarra:0, ukelele:1, bajo:2, metalofono:3, flauta:4 };
 const DIFIC_ORD = { inicial:0, media:1, dificil:2, experto:3 };
 
@@ -3783,7 +3792,7 @@ function descargarAsset(assetId) {
         bajar(storageUrl(a.storage_path) + '?download=' + encodeURIComponent(nombre), nombre);
         return;
     }
-    const json = ['tempo', 'arreglo', 'cajon'].includes(a.tipo);
+    const json = ['tempo', 'arreglo', 'cajon', 'canto'].includes(a.tipo);
     const deTexto = (texto, ext, tipo) => {
         const url = URL.createObjectURL(new Blob([texto], { type: tipo + ';charset=utf-8' }));
         bajar(url, base + ext); setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -3942,10 +3951,16 @@ async function sbSubirArchivo(tipo, assetId, file, onProgress) {
     });
 }
 
+// 👏 Canto con palmas (OM): las grabaciones propias viven en curso-archivos/canto/<id>/ (privado)
+async function sbBorrarGrabaciones(id) {
+    const { data } = await sb.storage.from('curso-archivos').list(`canto/${id}`);
+    if (data?.length) await sb.storage.from('curso-archivos').remove(data.map(f => `canto/${id}/${f.name}`));
+}
 // Eliminar asset
 async function sbEliminarAsset(a) {
     if (a.storage_path) await sb.storage.from(BUCKET).remove(a.tipo === 'melodia' ? [a.storage_path, `melodia/${a.id}.json`] : [a.storage_path]);
     if (a.tipo === 'cajon') await sb.storage.from(BUCKET).remove([`cajon/${a.id}.json`]);   // versión para estudiantes (EF)
+    if (a.tipo === 'canto') await sbBorrarGrabaciones(a.id);
     if (a.tipo === 'arreglo') await sb.storage.from(BUCKET).remove([`arreglo/${a.id}.json`]);   // versión para estudiantes (ES)
     if (a.tipo === 'tempo') await sb.storage.from(BUCKET).remove([`tempo/${a.cancion_id}.json`]);   // mapa de tempo (EU)
     await sb.from('repertorio_assets').delete().eq('id', a.id);
@@ -3958,6 +3973,7 @@ async function sbEliminarCancion(c) {
     const cajones = (c.assets || []).filter(a => a.tipo === 'cajon' || a.tipo === 'arreglo').map(a => `${a.tipo}/${a.id}.json`);
     if ((c.assets || []).some(a => a.tipo === 'tempo')) cajones.push(`tempo/${c.id}.json`);   // mapa de tempo (EU)
     if (cajones.length) await sb.storage.from(BUCKET).remove(cajones);
+    for (const a of (c.assets || []).filter(x => x.tipo === 'canto')) await sbBorrarGrabaciones(a.id);   // OM
     await sb.from('repertorio_canciones').delete().eq('id', c.id);
 }
 
@@ -4284,6 +4300,7 @@ const GRUPOS_FICHA = [
     { k: 'metalofono', ico: Iconos.metal, t: 'Metalófono' },
     { k: 'piano',      ico: '🎹', t: 'Piano' },
     { k: 'ritmo',      ico: '🥁', t: 'Cajón / Ritmo' },
+    { k: 'canto',      ico: '👏', t: 'Canto con palmas' },   // OM
     { k: 'otros',      ico: '📎', t: 'Otros' },
 ];
 function grupoDeAsset(a) {
@@ -4292,6 +4309,7 @@ function grupoDeAsset(a) {
     if (a.tipo === 'metalofono') return 'metalofono';
     if (a.tipo === 'melodia') { const ins = instrumentosMelodia(a); return !ins.length || ins.includes('piano') || ins.includes('melodica') ? 'piano' : 'metalofono'; }
     if (a.tipo === 'ritmo' || a.tipo === 'cajon') return 'ritmo';
+    if (a.tipo === 'canto') return 'canto';
     if (a.tipo === 'arreglo') return 'arreglo';
     if (a.tipo === 'armonia') return 'armonia';   // JT
     return 'otros';
@@ -5088,6 +5106,9 @@ function assetItemHTML(a, i) {
                 ? `<button class="btn-icon" onclick="abrirTempo('${songActiva.id}')" title="Editar la Ficha de la canción">✏️</button>`
                 : a.tipo === 'armonia'
                 ? `<button class="btn-icon" onclick="abrirArmonia('${songActiva.id}','${a.id}')" title="Editar la armonía (hoja de acordes)">✏️</button>`
+                : a.tipo === 'canto'
+                ? `<button class="btn-icon" onclick="entVerCanto('${songActiva.id}','${a.id}')" title="Ver y tocar en el Entrenador">👁</button>
+                   <button class="btn-icon" onclick="abrirCanto('${songActiva.id}','${a.id}')" title="Editar el Canto con palmas">✏️</button>`
                 : a.tipo === 'cajon'
                 ? `${estadoDe(a) === 'publicado' ? `<button class="btn-icon" onclick="compartirCajon('${a.id}', this)" title="Compartir con los estudiantes (celular): link, QR o guía QR">${Compartir.ICONO}</button>` : ''}
                    <button class="btn-icon" onclick="abrirCajon('${songActiva.id}','${a.id}')" title="Abrir en el Cajón (tocar y editar)">✏️</button>`
@@ -6629,6 +6650,24 @@ async function compartirCancion(cancionId, boton, adaptacion = '') {
 }
 
 // Ritmo de cajón (deuda EF): el Cajón con su programador, en una pestaña cerrable del Workspace.
+// 👏 Canto con palmas (OM): se arma en su propia pestaña y se mira dentro del Entrenador
+function abrirCanto(songId, assetId) {
+    document.getElementById('modal-asset-overlay').classList.remove('visible');
+    const c = canciones.find(x => x.id === songId);
+    const src = `../CANTO/index.html?${new URLSearchParams(assetId ? { asset: assetId } : { cancion: songId })}`;
+    if (window.parent && window.parent !== window) {
+        try {
+            window.parent.postMessage({ tipo: 'ws-abrir', key: `canto:${assetId || 'nuevo:' + songId}`,
+                titulo: `${c?.nombre || 'Canción'} · Canto con palmas`, ico: '👏', src, guardarAlCerrar: true }, '*');
+            return;
+        } catch (_) {}
+    }
+    window.open(src, '_blank');
+}
+function entVerCanto(songId, assetId) {
+    abrirEntrenador(songId);
+    entSelAsset(assetId);
+}
 function abrirCajon(songId, assetId) {
     document.getElementById('modal-asset-overlay').classList.remove('visible');
     const c = canciones.find(x => x.id === songId);
@@ -6827,6 +6866,11 @@ document.addEventListener('keydown', e => {
         // (Enter/Escape + escritura). No interceptamos ningún atajo del Entrenador.
         if (entVersoEnEdicion) return;
         const editando = entModoEdicion;
+        // 👏 Canto con palmas (OM): las teclas del reproductor son del suyo
+        if (entCanto() && /^([ jJkKlL{}+]|Home|Enter|Arrow(Up|Down))$/.test(e.key) && !e.ctrlKey && !e.altKey
+            && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '')) {
+            e.preventDefault(); entCanto().contentWindow?.postMessage({ tipo: 'canto-tecla', key: e.key }, '*'); return;
+        }
         if (entSyncMode && !editando) {
             if (e.key === 'i' || e.key === 'I') { e.preventDefault(); entTapIn();  return; }
             if (e.key === 'o' || e.key === 'O') { e.preventDefault(); entTapOut(); return; }
@@ -6903,6 +6947,7 @@ document.addEventListener('keydown', e => {
             // Entrenador → no puede dejar cambios de sincronización sin persistir.
             if (entSyncMode) { entToggleSync(); return; }
             if (entSonando()) { entrenadorTogglePlay(); return; }   // pausa, no cierra
+            if (entCanto()?.contentWindow?.cantoEstado?.().tocando) { entCanto().contentWindow.postMessage({ tipo: 'canto-tecla', key: ' ' }, '*'); return; }   // OM
             cerrarEntrenador(); return;
         }
         return;
@@ -8308,7 +8353,7 @@ function cerrarEntrenador() {
     // El botón ← y Escape usan esta función también al practicar una sesión: guardar
     // cualquier config pendiente y salir de modo sesión para no contaminar el modo
     // individual (los triggers de pitch/velocidad se guían por estos flags).
-    entFlushConfigSesion();
+    entFlushConfigSesion(); entSoltarCanto();
     entModoSesion = false;
     entModoEditSesion = false;
     if (entRitmoPlayer) { try { entRitmoPlayer.stop(); } catch (_) {} entRitmoPlayer = null; }
@@ -8365,6 +8410,7 @@ function entEsconderSesion() {
 // el sistema genérico de assets: solo cambia la presentación en el header.
 function entRenderChips(preselId, agregarLetra = false) {
     const assets = (entrenadorSong?.assets || [])
+        .filter(a => !(a.tipo === 'canto' && MOVIL))   // OM: en el celular, en la parte 2
         .filter(a => a.tipo !== 'audio' && a.tipo !== 'melodia' && a.tipo !== 'cajon' && a.tipo !== 'arreglo' && a.tipo !== 'tempo')   // Melodía (DK), Cajón (EF), Arreglo (ES) y Mapa de tempo (EU): el Entrenador aún no los abre
         .sort(ordenAssets);
     const wrap = document.getElementById('ent-asset-chips');
@@ -8379,7 +8425,7 @@ function entRenderChips(preselId, agregarLetra = false) {
         wrap.innerHTML = '';
         if (activo) entCargarAsset(activo);
         else {   // canción sin letra ni recursos (p. ej. recién cargada desde un pedido)
-            entrenadorAssetActivo = null;
+            entrenadorAssetActivo = null; entSoltarCanto();
             entPintarSinAudio();   // con audio, el reproductor vuelve aunque la canción anterior no tuviera
             entLimpiarLetra();
             document.getElementById('ent-btn-sync').classList.remove('visible', 'on');
@@ -8684,7 +8730,7 @@ function entLimpiarLetra() {
 }
 
 function entResEtiqueta(a) {
-    const ico = { letra:'🎵', cifrado:'🎸', tab:'📄', metalofono:Iconos.metal, flauta:'🪈', ritmo:'🥁', armonia:'🎶' }[a.tipo] || '📄';
+    const ico = { letra:'🎵', cifrado:'🎸', tab:'📄', metalofono:Iconos.metal, flauta:'🪈', ritmo:'🥁', armonia:'🎶', canto:'👏' }[a.tipo] || '📄';
     return `${ico} ${nombreAsset(a)}`;
 }
 
@@ -8729,6 +8775,8 @@ function entCargarAsset(asset, userInitiated = false) {
     // Recurso sin letra: la letra de la canción anterior no debe quedar viva (se vería o se
     // podría editar encima de este recurso).
     if (asset.tipo !== 'letra' && asset.tipo !== 'cifrado') entLimpiarLetra();
+    zona.classList.toggle('con-canto', asset.tipo === 'canto');
+    ['ent-btn-pitch', 'ent-bajo-grupo', 'ent-vel-label'].forEach(id => document.getElementById(id)?.classList.toggle('ent-tools-disabled', asset.tipo === 'canto'));   // OM: su reproductor es otro
 
     if (asset.tipo === 'letra' || asset.tipo === 'cifrado') {
         if (asset.synced) {
@@ -8764,6 +8812,9 @@ function entCargarAsset(asset, userInitiated = false) {
         syncBtn.classList.remove('on');
         syncBtn.textContent = 'Sync';
         entRenderZona();
+    } else if (asset.tipo === 'canto') {
+        ocultarRow.style.display = ''; ocultarRow.classList.add('ent-tools-disabled');
+        entRenderCanto(asset);
     } else if (asset.tipo === 'armonia') {
         ocultarRow.style.display = ''; ocultarRow.classList.add('ent-tools-disabled');
         entRenderArmonia(asset);
@@ -8803,6 +8854,29 @@ const entArmonia = () => document.querySelector('#ent-zona > .ent-armonia');
 window.addEventListener('message', e => {
     const f = entArmonia();
     if (f && e.source === f.contentWindow && e.data?.tipo === 'armonia-alto') f.style.height = e.data.alto + 'px';
+});
+
+// 👏 Canto con palmas en el Entrenador (OM): CANTO/?ver=1 con su propio reproductor. La copia de la Pizarra (seguir=1) no suena:
+// sigue el segundo que manda el Entrenador del profe (`canto` en espejoEstado).
+function entRenderCanto(asset) {
+    const a = entAudio(); if (!a.paused) a.pause();
+    const puede = !MINI && !ESPEJO && !MOVIL && !(typeof REEMPLAZO !== 'undefined' && REEMPLAZO);
+    document.getElementById('ent-zona').innerHTML = `<iframe class="ent-canto" title="Canto con palmas" allow="autoplay"
+        src="../CANTO/index.html?ver=1&asset=${encodeURIComponent(asset.id)}${entrenadorModoClaro ? '&claro=1' : ''}${ESPEJO ? '&seguir=1' : ''}${puede ? '&editar=1' : ''}"></iframe>`;
+}
+// Al salir o pasar a una canción sin recursos: el canto se detiene y vuelve el reproductor del Entrenador
+function entSoltarCanto() {
+    const z = document.getElementById('ent-zona');
+    if (!z?.classList.contains('con-canto')) return;
+    z.classList.remove('con-canto'); z.innerHTML = '';
+    ['ent-btn-pitch', 'ent-bajo-grupo', 'ent-vel-label'].forEach(id => document.getElementById(id)?.classList.remove('ent-tools-disabled'));
+}
+const entCanto = () => document.querySelector('#ent-zona.con-canto > .ent-canto');
+window.addEventListener('message', e => {
+    const f = entCanto();
+    if (f && e.source === f.contentWindow && e.data?.tipo === 'canto-editar' && entrenadorSong) abrirCanto(entrenadorSong.id, e.data.id);
+    // Con el foco dentro del canto, las teclas que no son suyas (Esc, ← →…) siguen siendo del Entrenador
+    if (f && e.source === f.contentWindow && e.data?.tipo === 'canto-tecla-padre') document.dispatchEvent(new KeyboardEvent('keydown', { key: e.data.key, bubbles: true, cancelable: true }));
 });
 
 // Tablatura en el Entrenador (deuda CF): cuadro con su nombre y botones al Lector (completa y por parte).
@@ -10013,6 +10087,7 @@ function entAplicarTema() {
     const claro = entrenadorModoClaro;
     document.getElementById('entrenador-overlay').classList.toggle('ent-light', claro);
     entArmonia()?.contentWindow?.postMessage({ tipo: 'armonia-tema', claro }, '*');
+    entCanto()?.contentWindow?.postMessage({ tipo: 'canto-tema', claro }, '*');
     const btn = document.getElementById('ent-btn-tema');
     if (btn) {
         btn.textContent = claro ? '🌙' : '☀️';
@@ -10970,6 +11045,7 @@ function abrirEntrenadorConConfig(song, sesionItem) {
 }
 
 function cerrarEntrenadorModoEdicion() {
+    entSoltarCanto();
     if (entModoEdicion) entSalirEdicion();   // guardar la letra en edición antes de cerrar
     const audioEl = entAudio();
     audioEl.pause(); audioEl.src = '';
@@ -11947,6 +12023,7 @@ function espejoEstado() {
         rol: entAudioRol,
         voz2: [...entVoz2], voz2On: entSegundaOn,
         adapt: entAdaptId,
+        canto: (() => { try { return entCanto()?.contentWindow.cantoEstado?.() || null; } catch (_) { return null; } })(),   // OM
         enviado: Date.now(),
     };
 }
@@ -12156,6 +12233,7 @@ function espejoAplicar(e) {
         if (e.sonando && a.paused) a.play().catch(() => {});
         else if (!e.sonando && !a.paused) a.pause();
     }
+    if (e.canto) entCanto()?.contentWindow?.postMessage({ tipo: 'canto-seg', ...e.canto, enviado: e.enviado }, '*');   // OM
     // Detenido: el verso activo puede cambiar sin audio (clic en un verso, ↑/↓).
     if (!e.sonando && e.linea >= 0 && e.linea !== entrenadorLineIdx) entActualizarLinea(e.linea);
     if (!espejoSigueSola()) espejoAplicarScroll(e.scroll);

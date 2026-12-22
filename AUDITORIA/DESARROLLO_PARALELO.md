@@ -12892,3 +12892,17 @@ a HV/HW.*
     quitado después se borra al guardar; Borrar lo de prueba parte por la semana y, si ya hay clases planificadas, no borra nada; un año sin fechas no rige para las listas de cursos (igual que
     el Libro). Queda: evaluaciones de un año de prueba no se borran (el Libro no lo abre antes de su primer día).
 - **Visto de paso, sin tocar:** el selector de cursos del control remoto de la Pizarra busca el día por su nombre y la base lo guarda como número: no encuentra clases.
+
+### OM. 👏 Canto con palmas: la letra por sílabas, con las palmas donde caen — PARTE 1 PUBLICADA (2026-12-22)
+- **Necesidad (PO, bitácora de 6°, "Cantó el gallo con el diablo"):** que los estudiantes aprehendan el compás ternario cantando con palmas en el 1. Ver la letra con las palmas en su lugar, también
+  donde no hay sílaba, y escucharlas con la melodía; compartirlo por link o QR. Considerar la sinalefa ("tó el" = un solo golpe).
+- **Decisiones del PO (2026-12-22):** forma C (la sílaba de la palma en un cuadro; 👏 sola si no hay sílaba) · la letra se enciende **sílaba por sílaba** · nombre **"Canto con palmas"** · se arma sobre
+  la **canción** (con el tempo de su Ficha) o sobre una **grabación propia** hecha ahí mismo con clic, o subida · la grabación vive dentro de ese recurso, con su tempo; no toca la Ficha.
+- **Parte 1 (esta):** armar y ver en el Entrenador y la Pizarra. **Parte 2:** celular y link / QR de estudiantes.
+- **Cómo:** `CANTO/index.html` (editor y vista) + `comun/silabas.js` (división en sílabas). Recurso `repertorio_assets.tipo = 'canto'` (sin SQL nuevo), contenido JSON
+  `{ v, fuente: 'cancion'|'grabacion', grab, tempo, tiempos, versos: [{ x, s: [{ x, p, t }] }], palmas: [seg] }`, todo en segundos del audio. La grabación va a `curso-archivos/canto/<id>/` (privado).
+  En el Entrenador va dentro de su zona (`?ver=1`), con su propio reproductor; la copia de la Pizarra (`&seguir=1`) sigue sin sonar.
+- **Lugares:** Biblioteca (ficha de la canción, ＋ Agregar recurso) · Entrenador (Biblioteca, sesión, mínimo del Plan) · copia en la Pizarra · 🎵 vínculos del Plan. El celular, en la parte 2.
+- **Segunda mirada (otra sesión):** 15 hallazgos, todos corregidos (grabación sin subir al cerrar o al grabar dos veces, eco del propio guardado, micrófono abierto, Esc y salida del Entrenador, 6/8, palmas que siguen a la Ficha). `ws-guardando` alarga la espera del Workspace mientras sube.
+- **Probado** con una base de mentira: grabar (micrófono simulado), unir, marcar, palmas, guardar, borrar, Entrenador, mínimo y copia de la Pizarra. Palmas contra el audio: ±5 ms al 100 %, ±15 ms al 70 %, ±30 ms al 50 % (`adelanto()` compensa el estirado).
+- **Sin probar:** micrófono real, guardar con la cuenta, clase en curso con proyector, el botón del Plan. En una clase de reemplazo, uno hecho sobre grabación propia no se ofrece (es privada).

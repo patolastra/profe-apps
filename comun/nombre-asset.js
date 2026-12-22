@@ -12,7 +12,7 @@
 // Se arma al vuelo con los datos del recurso (quien consulte la tabla debe pedir también clase y simplificado).
 (function () {
     const TIPO = { letra: 'Letra', audio: 'Audio', tab: 'Tab', metalofono: 'Metalófono',
-                   flauta: 'Flauta', cifrado: 'Cifrado', ritmo: 'Ritmo', melodia: 'Melodía', cajon: 'Cajón',
+                   flauta: 'Flauta', cifrado: 'Cifrado', ritmo: 'Ritmo', melodia: 'Melodía', cajon: 'Cajón', canto: 'Canto con palmas',
                    arreglo: 'Arreglo', armonia: 'Armonía', tempo: 'Ficha de la canción' };
     const DIFIC = { inicial: 'Inicial', media: 'Media', dificil: 'Difícil', experto: 'Experto' };
     // Clase del recurso (EP) y cómo se dice "simplificado" con cada una

@@ -63,7 +63,7 @@ window.Sesion = (() => {
     const guardada = () => { try { return JSON.parse(localStorage.getItem(LLAVE)); } catch (_) { return null; } };
     const lib = window.supabase;
     const ruta = decodeURIComponent(location.pathname);
-    const PARA_OTROS = /\/(REEMPLAZO|tabs|REPERTORIO|PIANO|SEPARAR)\//.test(ruta);
+    const PARA_OTROS = /\/(REEMPLAZO|tabs|REPERTORIO|PIANO|SEPARAR|CANTO)\//.test(ruta);
     const PUBLICAS = /^\/rest\/v1\/(repertorio_canciones|repertorio_assets|lecciones|leccion_items)(\?|$)/;
     const sinRed = () => new TypeError('Failed to fetch (sin sesión)');
     const fetchReal = window.fetch.bind(window);

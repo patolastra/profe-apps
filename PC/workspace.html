@@ -498,13 +498,15 @@ function pedirGuardado(t) {
     const reqId = 'g' + (++reqSeq);
     return new Promise(resolve => {
         let resuelto = false;
-        const fin = (ok) => { if (resuelto) return; resuelto = true; cierresPendientes.delete(reqId); resolve(ok); };
+        let tope;
+        const fin = (ok) => { if (resuelto) return; resuelto = true; clearTimeout(tope); cierresPendientes.delete(reqId); resolve(ok); };
+        fin.sigue = () => { clearTimeout(tope); tope = setTimeout(() => fin(true), 20000); };   // OM: 'ws-guardando' = sigue trabajando (sube una grabación)
         cierresPendientes.set(reqId, fin);
         try { t.iframeEl.contentWindow.postMessage({ tipo: 'ws-guardar', reqId }, '*'); }
         catch (_) { fin(true); return; }
         // Tolerancia: si el iframe no responde (no es Portal, etc.), no bloquear. Se espera hasta 20 s (HK): guardar un
         // arreglo o una melodía sube su archivo y su fila, y con 4 s la recarga cortaba el guardado a la mitad.
-        setTimeout(() => fin(true), 20000);
+        fin.sigue();
     });
 }
 
@@ -687,6 +689,8 @@ window.addEventListener('message', (e) => {
     } else if (m.tipo === 'ws-guardado') {
         const cb = cierresPendientes.get(m.reqId);
         if (cb) cb(m.ok !== false);
+    } else if (m.tipo === 'ws-guardando') {   // OM: sigue guardando (p. ej. sube una grabación)
+        cierresPendientes.get(m.reqId)?.sigue?.();
     } else if (m.tipo === 'ws-titulo-ventana') {
         // Título TEMPORAL de la ventana principal (p. ej. nombre del PDF al imprimir desde
         // el Libro: "Guardar como PDF" usa el título de la ventana principal). Confirma

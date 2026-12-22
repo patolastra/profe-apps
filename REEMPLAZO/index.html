@@ -260,6 +260,11 @@ async function cargarExtras(R, acts) {
     if (aids.length) tareas.push(sb.from('repertorio_assets').select('id, tipo, etiqueta').in('id', aids)
         .then(r => (r.data || []).forEach(a => d.recursos.set(a.id, a))));
     await Promise.all(tareas);
+    // 👏 Sobre una grabación propia no se ofrece: es privada y el colega no la podría escuchar (OM). Queda la canción.
+    const cantos = [...d.recursos.values()].filter(a => a.tipo === 'canto').map(a => a.id);
+    if (cantos.length) (await sb.from('repertorio_assets').select('id, contenido').in('id', cantos)).data?.forEach(a => {
+        try { if (JSON.parse(a.contenido).fuente !== 'cancion') d.recursos.delete(a.id); } catch (_) { d.recursos.delete(a.id); }
+    });
     // 🧩 Partes de las melodías del Editor vinculadas (KM): del mismo archivo público que lee el Metalófono
     const mels = [...d.recursos.values()].filter(r => r.tipo === 'melodia');
     d.partes = new Map();
@@ -306,9 +311,10 @@ function botonCancion(x, d) {
     const r = x.asset_id && d.recursos.get(x.asset_id);
     // Melodía para metalófono (la del Editor o un MIDI) y ritmo: el Entrenador abre ese recurso (KL); lo demás, la letra
     const metal = !!r && (r.tipo === 'metalofono' || (r.tipo === 'melodia' && x.inst !== 'piano'));
-    const asset = metal || r?.tipo === 'ritmo' ? x.asset_id : '';
+    const asset = metal || r?.tipo === 'ritmo' || r?.tipo === 'canto' ? x.asset_id : '';
     const tipo = metal ? { ico: Iconos.metal, pal: ' Metalófono', abrir: '▶ Melodía completa' }
         : r?.tipo === 'ritmo' ? { ico: '🥁', pal: ' Ritmo', abrir: '▶ Abrir ritmo' }
+        : r?.tipo === 'canto' ? { ico: '👏', pal: ' Canto con palmas', abrir: '▶ Abrir canto con palmas' }   // OM
         : { ico: '🎵', pal: ' Canción', abrir: '▶ Abrir canción' };
     const sub = asset ? [(r.etiqueta || '').trim(), c.artista || ''].filter(Boolean).join(' · ') : (c.artista || '');
     const card = `<button class="canc" data-cid="${esc(c.id)}" data-asset="${esc(asset)}" title="${esc(c.nombre)}${sub ? ' · ' + esc(sub) : ''}">
