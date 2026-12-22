@@ -12800,7 +12800,7 @@ a HV/HW.*
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
 
-### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPAS 1, 2 Y 3 PUBLICADAS (2026-12-21)
+### OK. Abrir un año nuevo desde ⚙️ Configuración — ETAPAS 1 A 4 PUBLICADAS (2026-12-21); FALTA ARMAR 2027 EN USO REAL
 - **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
 - **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
   2026, con franja visible y "Borrar lo de prueba".
@@ -12864,7 +12864,7 @@ a HV/HW.*
   editar siguen a la vista; se esconden a medida que molesten con el uso.
 - **Etapa 4 — segunda mirada (otra sesión), corregido:** el Lector no carga `config.js` y escribía igual (ahora lo carga en la pestaña de consulta); las subidas de la Biblioteca van por
   XMLHttpRequest y se saltaban el bloqueo (ahora también se rechazan); firmar y listar archivos de Storage (`sign`, `list`) son lecturas aunque vayan por POST: se dejan pasar, así se ven las fotos
-  y audios privados de los cursos. Probado: Lector en consulta con fecha 2026 y escritura rechazada (fetch y XMLHttpRequest); Lector normal sin cambios.
+  y audios privados de los cursos. Commits `a1bfcbf`, `844f3f6`, publicados el 2026-12-21. Probado: Lector en consulta con fecha 2026 y escritura rechazada (fetch y XMLHttpRequest); Lector normal sin cambios.
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
