@@ -12937,3 +12937,14 @@ a HV/HW.*
 - **Editor de arreglos:** `&nueva=1&inst=completa` abre una melodía nueva sobre la canción completa (si no, partía en la ✂ adaptación, que el canto no puede usar). **Biblioteca:** al borrar una melodía avisa también qué cantos la usan.
 - **Probado** sin guardar, sobre "Cantó el gallo" (162 golpes: caen igual que en el Editor de Melodías) y otras canciones: falta letra, tempo o rítmica; unir, golpes, empezar en otro verso, deshacer, corregir melodía y Ficha, reproducir.
 - **Sin probar:** guardar con la cuenta, y los botones dentro del Workspace.
+
+### OR. Canto con palmas: calzar las sílabas verso por verso y escribir el ritmo de las palmas — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 22/12):** el calce por orden de toda la canción era frágil (una sílaba de más corría todo) y el ritmo de las palmas no se podía ingresar. Pidió "una instancia de homologación": ver la rítmica y arrastrar las sílabas a ella.
+- **Decisión del PO:** opción **A, por versos** (de dos dibujadas; la B era una cinta con las sílabas en una bandeja). Las palmas, en cuadrícula como la del Cajón.
+- **Hecho (② Sílabas y palmas; ③ ya no se usa sobre la canción):** una fila por verso: compases, golpes de la melodía, sílabas y palmas. Arrastrar una sílaba corre lo que sigue en ese verso; sobre el golpe de la anterior se une; la segunda parte de una unida se arrastra para separarla; la primera mueve el comienzo del verso.
+  Dice "Sobran: …" o cuántos golpes quedaron sin sílaba (golpe punteado = la anterior se alarga). Un cambio se copia a los versos iguales que vienen después. Al pasar el mouse: Dividir distinto · No se canta.
+  Palmas: ritmo de 1 o 2 compases (÷2 parte cada cuadro) que se repite; un clic en la fila pone o quita una palma solo ahí.
+- **Inicio de cada verso:** se busca solo con la letra sincronizada, los silencios y la cantidad de golpes (`buscarInicios`); sin sincronizar, uno tras otro.
+- **Datos (sin SQL):** verso `i` (golpe donde empieza, en semicorcheas de la melodía) y `no`; sílaba `k` (golpes desde el comienzo) y `j` (partes unidas); `mi` (compás de inicio de la melodía); `patron { c, p, fino }`, `dif`. Lo guardado con OQ (`g`, `tiempos`) se convierte al abrirlo en el editor.
+- **Probado** sin guardar sobre el canto real del PO: los 18 versos encuentran su inicio (9 calzan enteros de entrada); arrastres con el mouse, unir, separar, deshacer, no se canta, dividir, palmas, reproducir, Ver y Entrenador. Borrar una nota de la melodía cambia solo su verso; correrla entera arrastra todo. También 4/4 y letra sin sincronizar.
+- **Sin probar:** guardar esta versión con la cuenta. Si hace falta otro ritmo de palmas por sección, queda para después.

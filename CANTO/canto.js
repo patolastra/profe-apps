@@ -12,9 +12,9 @@ const genId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 
 let assetId = Q.get('asset') || null, cancionId = Q.get('cancion') || null, cancion = null, existe = false;
 let recursos = [];      // los de la canción: letra, audio, tempo, melodia
-// melodia (OQ): la del Editor de Melodías que da el ritmo; cada sílaba toma un golpe (g: 0 = no se canta, 2 o más = varios)
+// melodia (OQ): la del Editor de Melodías que da el ritmo; cada sílaba toma un golpe (i y k, ver basesVersos)
 // y su t se calcula de ahí, siempre al día. Lo que se guarda. versos: [{ x: texto del verso, s: [{ x, p: 1 = comienza palabra, t: segundo o null }] }]; verso vacío = { x: '' }
-const vacio = () => ({ v: 1, fuente: 'cancion', melodia: null, grab: null, tempo: null, tiempos: [0], auto: true, versos: [], palmas: [] });
+const vacio = () => ({ v: 1, fuente: 'cancion', melodia: null, grab: null, tempo: null, patron: { c: 1, p: ['0:0'] }, dif: {}, auto: true, versos: [], palmas: [] });
 let C = vacio();
 let paso = 0;           // 0 = ver · 1 audio · 2 sílabas · 3 palmas
 let remoto = null;      // copia de la Pizarra: el último aviso { seg, tocando, vel, enviado }
@@ -59,18 +59,23 @@ function ubicarPalmas() {
         return { seg, antes: S.findIndex(o => o.v === sig.v) };
     });
 }
-// En qué tiempos del compás van las palmas, solo donde se canta (hasta un compás antes y después de cada sílaba)
+// El ritmo de las palmas (OR): patron { c: compases que dura, p: ['compás:pulso'], fino } se repite en toda la canción, solo donde
+// se canta (hasta un compás antes y después de cada sílaba). dif: { 'compás de la canción:pulso': 1 | 0 } = puesta o quitada solo ahí
+const divPalmas = () => (mapa && /\/8$/.test(mapa.cifraTexto()) ? 1 : 2) * (C.patron.fino ? 2 : 1);      // cuadros por pulso
+const enPatron = (c, q) => { const L = C.patron.c; return C.patron.p.includes(`${((c - 1) % L + L) % L}:${q}`); };
+const hayPalma = (c, q) => { const x = C.dif[`${c}:${q}`]; return x === undefined ? enPatron(c, q) : !!x; };
 function palmasSolas() {
-    const T = S.filter(o => conT(o.s)).map(o => o.s.t).sort((a, b) => a - b);
-    if (!mapa || !T.length || !C.tiempos.length) { C.palmas = []; return; }
-    const n0 = tiemposMax(), out = [];
-    const p0 = Math.floor(mapa.pulsoDeSeg(T[0])) - n0 - 1, p1 = Math.ceil(mapa.pulsoDeSeg(T[T.length - 1])) + n0 + 1;
-    for (let p = p0, k = 0; p <= p1; p++) {
-        const seg = mapa.segDePulso(p);
-        if (seg < 0 || (grab.duracion && seg > grab.duracion) || !C.tiempos.includes(mapa.compasDePulso(p).tiempo - 1)) continue;
+    const T = S.filter(o => conT(o.s)).map(o => o.s.t).sort((a, b) => a - b), out = [];
+    if (!mapa || !T.length) { C.palmas = []; return; }
+    const n0 = tiemposMax(), c0 = mapa.compasDePulso(Math.floor(mapa.pulsoDeSeg(T[0]))).compas - 2, c1 = mapa.compasDePulso(Math.ceil(mapa.pulsoDeSeg(T[T.length - 1]))).compas + 2;
+    let k = 0;
+    for (let c = c0; c <= c1; c++) for (let i = 0, p0 = mapa.pulsoDeCompas(c); i < mapa.cifraEn(c) * 4; i++) {
+        if (!hayPalma(c, i / 4)) continue;
+        const seg = mapa.segDePulso(p0 + i / 4);
+        if (seg < 0 || (grab.duracion && seg > grab.duracion)) continue;
         const comp = pulsoSeg(seg) * n0 * 1.02;
         while (k < T.length - 1 && T[k + 1] <= seg) k++;
-        if (Math.abs(T[k] - seg) <= comp || (k + 1 < T.length && T[k + 1] - seg <= comp)) out.push(+seg.toFixed(3));
+        if (C.dif[`${c}:${i / 4}`] || Math.abs(T[k] - seg) <= comp || (k + 1 < T.length && T[k + 1] - seg <= comp)) out.push(+seg.toFixed(3));
     }
     C.palmas = out;
 }
@@ -79,21 +84,41 @@ function palmasSolas() {
 function datosMelodia(a) { let d = null; try { d = JSON.parse(a?.contenido || 'null'); } catch (_) {} return d; }
 const cantadas = d => (d?.notas || []).filter(x => x[2] !== 0);
 const melodiaSirve = d => !!d && d.inicio !== null && d.inicio !== undefined && !d.adaptacion && cantadas(d).length > 0;
-function golpesMelodia(id = C.melodia) {
+// [{ q: semicorchea dentro de la melodía, p: pulso de la canción, dp: cuántos pulsos dura, t: segundo }]
+function golpesDe(id = C.melodia) {
     const d = id ? datosMelodia(recursos.find(a => a.tipo === 'melodia' && a.id === id)) : null;
     if (!mapa || !melodiaSirve(d)) return null;
     const [n, den] = (d.cifra || `${d.compas || 4}/4`).split('/').map(Number), T = n * 16 / den;
-    return cantadas(d).map(x => {
-        const k = Math.floor(x[0] / T + 1e-9), c = d.inicio + k;
-        return +mapa.segDePulso(mapa.pulsoDeCompas(c) + (x[0] - k * T) / T * mapa.cifraEn(c)).toFixed(3);
-    }).sort((a, b) => a - b);
+    const L = cantadas(d).map(x => {
+        const k = Math.floor(x[0] / T + 1e-9), c = d.inicio + k, u = mapa.cifraEn(c) / T, p = mapa.pulsoDeCompas(c) + (x[0] - k * T) * u;
+        return { q: x[0], p, dp: x[1] * u, t: +mapa.segDePulso(p).toFixed(3) };
+    }).sort((a, b) => a.q - b.q);
+    L.compas = T; L.inicio = d.inicio;
+    return L;
 }
-const golpesSil = s => s.g ?? 1;
+const golpesMelodia = id => golpesDe(id)?.map(g => g.t) || null;
+// Calzar (OR): cada verso guarda i = el golpe (q) donde empieza, y cada sílaba k = cuántos golpes después; no: 1 = no se canta.
+// Si la melodía cambió, el verso toma el golpe más cercano al suyo; mi = compás donde empezaba, por si se corrió entera.
+// Devuelve el golpe de cada verso (o null) y hasta cuál llega (donde empieza el siguiente)
+function basesVersos(G) {
+    const V = C.versos, B = V.map(() => null), en = new Map(G.map((g, h) => [g.q, h])), con = V.map((v, n) => n).filter(n => V[n].s?.length && !V[n].no && typeof V[n].i === 'number');
+    const calzan = o => con.filter(n => en.has(V[n].i + o)).length, corrida = typeof C.mi === 'number' ? (C.mi - G.inicio) * G.compas : 0, off = corrida && calzan(corrida) > calzan(0) ? corrida : 0;
+    let u = -1; con.forEach(n => { const h = en.get(V[n].i + off); if (h !== undefined && h > u) B[n] = u = h; });
+    con.forEach(n => {
+        if (B[n] !== null) return;
+        let a = -1, z = G.length; for (let k = 0; k < n; k++) if (B[k] !== null) a = B[k]; for (let k = V.length - 1; k > n; k--) if (B[k] !== null) z = B[k];
+        let m = null; for (let h = a + 1; h < z; h++) { const d = Math.abs(G[h].q - V[n].i - off); if (d <= G.compas / 2 && (m === null || d < m.d)) m = { d, h }; }
+        if (m) B[n] = m.h;
+    });
+    const F = B.map(() => G.length); let z = G.length;
+    for (let n = V.length - 1; n >= 0; n--) { F[n] = z; if (B[n] !== null) z = B[n]; }
+    return { B, F };
+}
 function silabasAlDia() {
-    const T = C.fuente === 'cancion' ? golpesMelodia() : null; if (!T) return false;
-    let k = 0, cambia = false;
-    for (const { s } of S) {
-        const g = golpesSil(s), t = g && k < T.length ? T[k] : null; k += g;
+    const G = C.fuente === 'cancion' ? golpesDe() : null; if (!G || (VER && !C.versos.some(v => v.i !== undefined))) return false;
+    const { B, F } = basesVersos(G); let cambia = false;
+    for (const { s, v, i } of S) {
+        const h = B[v] === null ? -1 : B[v] + (s.k ?? i), t = h >= 0 && h < F[v] ? G[h].t : null;
         if ((s.t ?? null) !== t) { s.t = t; cambia = true; }
     }
     return cambia;
@@ -118,6 +143,8 @@ const versoVisible = v => paso > 0 || !S.some(o => conT(o.s)) || (C.versos[v].s 
 let nSil = [], nVerso = [], golpes = [];    // nodos por sílaba y por verso · golpes: [{ seg, el }]
 function pintar() {
     indexar();
+    const filas = paso === 2 && C.fuente === 'cancion'; document.body.classList.toggle('filas', filas);
+    if (filas) { window.pintarFilas(); marcado = { n: -1, v: -1 }; tamano(); marcar(posicion()); return; }
     const U = ubicarPalmas(), enSil = new Map(), antes = new Map(), fin = new Map();
     const poner = (m, k, j) => m.set(k, [...(m.get(k) || []), j]);
     U.forEach((u, j) => { if (u.sil !== undefined) enSil.set(u.sil, j); else if (u.antes !== undefined) poner(antes, u.antes, j); else if (u.fin !== undefined) poner(fin, u.fin, j); });
@@ -131,7 +158,7 @@ function pintar() {
         ve.s.forEach((s, i) => {
             const k = n++;
             if (s.p || !i) l += (i ? '</span> ' : '') + hueco(k - 1, k) + '<span class="pal">';
-            l += sola(antes.get(k)) + `<span class="sil${enSil.has(k) ? ' k' : ''}${conT(s) ? ' marcada' : ''}${/\s/.test(s.x) ? ' junta' : ''}${golpesSil(s) === 0 ? ' calla' : golpesSil(s) > 1 ? ' larga' : ''}" data-n="${k}"${golpesSil(s) > 1 ? ` data-g="${golpesSil(s)}"` : ''}${enSil.has(k) ? ` data-j="${enSil.get(k)}"` : ''}>${esc(s.x)}</span>`;
+            l += sola(antes.get(k)) + `<span class="sil${enSil.has(k) ? ' k' : ''}${conT(s) ? ' marcada' : ''}${/\s/.test(s.x) ? ' junta' : ''}" data-n="${k}"${enSil.has(k) ? ` data-j="${enSil.get(k)}"` : ''}>${esc(s.x)}</span>`;
         });
         if (vis) { h += `<div class="verso" data-v="${v}" data-n0="${n0}">${l}</span> ${sola(fin.get(v))}${hueco(n - 1, n)}</div>`; abierta = true; }
     });
@@ -156,7 +183,7 @@ function tamano() {
     const cabe = 40 * ancho / w, tope = alto / 7;
     L.style.fontSize = Math.max(Math.min(24, tope), Math.min(cabe, tope)).toFixed(1) + 'px';
 }
-new ResizeObserver(() => { tamano(); marcado.v = -1; marcar(posicion()); window.dibujarOnda?.(); }).observe($('zona'));
+new ResizeObserver(() => { if (document.body.classList.contains('filas')) { manualHasta = Date.now() + 500; pintar(); } tamano(); marcado.v = -1; marcar(posicion()); window.dibujarOnda?.(); }).observe($('zona'));
 
 let marcado = { n: -1, v: -1 }, manualHasta = 0;
 function marcar(seg) {
@@ -178,6 +205,7 @@ function marcar(seg) {
         if (nVerso[v] && Date.now() > manualHasta) nVerso[v].scrollIntoView({ block: 'center', behavior: marcado.v < 0 ? 'auto' : 'smooth' });
     }
     marcado = { n, v };
+    if (paso === 2) window.cursorFilas?.(seg);
     const sonando = SEGUIR ? remoto?.tocando : tocando;
     for (const g of golpes) g.el.classList.toggle('golpe', !!sonando && seg >= g.seg - 0.01 && seg < g.seg + 0.2);
 }
@@ -421,7 +449,9 @@ window.UnSonido?.alDetener(() => { window.cortarGrabacion?.(); detener(); }, () 
 function tomarContenido(txt) {
     let d = null; try { d = JSON.parse(txt || 'null'); } catch (_) {}
     C = { ...vacio(), ...(d || {}) };
-    C.versos = C.versos || []; C.palmas = C.palmas || []; C.tiempos = C.tiempos || [0];
+    C.versos = C.versos || []; C.palmas = C.palmas || []; C.dif = C.dif || {};
+    if (d?.tiempos && !d.patron) C.patron = { c: 1, p: d.tiempos.map(t => '0:' + t) };      // guardado antes de OR
+    delete C.tiempos;
     armarMapa(); todoAlDia();
 }
 async function leerRecursos() {
@@ -475,7 +505,7 @@ async function alDia(m) {
     }
 }
 // 📍 ⌨ Anotar rápido: qué tenía abierto
-window.anotarContexto = () => [`Canto con palmas${cancion ? ` de "${cancion.nombre}"` : ''}`, ['mirando', 'paso ① Preparar', 'paso ② Sílabas', 'paso ③ Palmas'][paso],
+window.anotarContexto = () => [`Canto con palmas${cancion ? ` de "${cancion.nombre}"` : ''}`, ['mirando', 'paso ① Preparar', 'paso ② Sílabas y palmas', 'paso ③ Palmas'][paso],
     C.fuente === 'grabacion' ? 'mi grabación' : 'la canción', marcado.n >= 0 && S[marcado.n] ? `en "${C.versos[S[marcado.n].v].x}"` : '', fmtT(posicion()), tocando ? 'sonando' : 'detenido',
     assetId ? `[recurso ${assetId}]` : ''].filter(Boolean).join(' · ');
 window.addEventListener('DOMContentLoaded', abrir);
