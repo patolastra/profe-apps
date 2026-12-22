@@ -12800,7 +12800,7 @@ a HV/HW.*
 - **Al publicar:** el botón del Piano aparece en un arreglo ya compartido (Go Away) recién cuando se vuelve a guardar o se pone al día.
 - **Commit:** `5fffd31`.
 
-### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPAS 1 Y 2 PUBLICADAS (2026-12-21)
+### OK. Abrir un año nuevo desde ⚙️ Configuración — EN CURSO: ETAPAS 1, 2 Y 3 PUBLICADAS (2026-12-21)
 - **Necesidad (PO):** dejar 2027 configurado con una pantalla que sirva cada año, también si cambia de escuela. Insumo: `F6A_CONFIGURACION_INICIAL.txt`. No es una versión comercial.
 - **Decisión del PO:** formato A, **paso a paso** (Escuela · Cursos · Semana · Listas · Listo). Sin botón "Empezar": el año cambia solo por fecha. Antes, **marcha blanca**: ver y probar 2027 sin tocar
   2026, con franja visible y "Borrar lo de prueba".
@@ -12851,6 +12851,7 @@ a HV/HW.*
     reglas de año en node, páginas que usan la regla abren. **Sin probar:** guardar de verdad, el cambio real del 1 de marzo, celular.
   - **Borrar lo de prueba con clases ya planificadas (PO, 2026-12-21: en marcha blanca se borra todo):** las clases planificadas de ese año se sueltan de la semana (`sesiones.horario_id` a vacío,
     que ninguna pantalla usa) y se borra igual; su plan se queda.
+- **Commits (etapa 3):** `ab506c1`, `38ddcb6`, `8618278`; publicados el 2026-12-21, sin SQL. En línea: las páginas abren con la regla nueva.
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
