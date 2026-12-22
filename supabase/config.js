@@ -4,6 +4,44 @@
 const SUPABASE_URL  = 'https://bfinpxcwcsteintikrtt.supabase.co';   // sin /rest/v1/ al final
 const SUPABASE_ANON = 'sb_publishable_nKng6T9w2MA0fLrJ778Jog_2ZV_BrsB';                               // eyJ... (la pública, NO la secret)
 
+// ── Consultar un año anterior (deuda OK, etapa 4) ─────────────────────────────────────────────
+// Una pestaña del navegador abierta con workspace.html?consulta=<año>&hoy=<último día de clases> (menú + del Workspace)
+// muestra la app entera como estaba ese año, en blanco y negro y solo para mirar:
+//   1. "hoy" es ese último día de clases (Date), así cada pantalla abre en ese año sin saber nada de esto;
+//   2. nada se guarda en la base (abajo, en fetch: todo pedido que no sea de lectura se rechaza);
+//   3. nada se guarda en el equipo (localStorage), salvo la cuenta: ninguna cola sin señal puede llevarse algo al año actual.
+// La marca vive en sessionStorage (solo esa pestaña y las ventanas que abra). Consulta.salir() la quita.
+window.Consulta = (() => {
+    let c = null;
+    try {
+        const q = new URLSearchParams(location.search);
+        if (window.top === window && q.get('consulta')) {
+            c = { anio: Number(q.get('consulta')), hoy: q.get('hoy') };
+            sessionStorage.setItem('profe-consulta', JSON.stringify(c));
+        } else c = JSON.parse(sessionStorage.getItem('profe-consulta'));
+    } catch (_) { c = null; }
+    if (!c || !c.anio || !/^\d{4}-\d\d-\d\d$/.test(c.hoy || '')) return { activa: false };
+    const DR = Date, desfase = new DR(c.hoy + 'T12:00:00').getTime() - DR.now();
+    function D(...a) {
+        if (!new.target) return new DR(DR.now() + desfase).toString();
+        return a.length ? new DR(...a) : new DR(DR.now() + desfase);
+    }
+    D.prototype = DR.prototype; D.now = () => DR.now() + desfase; D.parse = DR.parse; D.UTC = DR.UTC;
+    window.DateReal = DR; window.Date = D;
+    const sp = Storage.prototype, set = sp.setItem, rem = sp.removeItem, clr = sp.clear;
+    const deja = (st, k) => st !== window.localStorage || k === 'profe-cuenta';
+    sp.setItem = function (k, v) { if (deja(this, k)) return set.call(this, k, v); };
+    sp.removeItem = function (k) { if (deja(this, k)) return rem.call(this, k); };
+    sp.clear = function () { if (this !== window.localStorage) return clr.call(this); };
+    document.documentElement.classList.add('consulta');
+    if (window.top === window) {   // blanco y negro una sola vez: la ventana de arriba tiñe también lo que lleva dentro
+        const st = document.createElement('style');
+        st.textContent = 'html.consulta { filter: grayscale(1); }';
+        document.head.appendChild(st);
+    }
+    return { activa: true, anio: c.anio, hoy: c.hoy, salir: () => sessionStorage.removeItem('profe-consulta') };
+})();
+
 // ── La cuenta del profe en todas las apps (deuda NT) ─────────────────────────────────────────
 // Toda lectura o escritura de datos va con la sesión de este equipo (la abre comun/cuenta.js; clave `profe-cuenta`).
 // Sin sesión, o si el servidor no la acepta, el pedido falla igual que sin internet: así lo anotado sin señal
@@ -30,15 +68,16 @@ window.Sesion = (() => {
     async function token() {
         const g = guardada();
         if (!g?.access_token) return null;
-        if (g.expires_at * 1000 > Date.now() + 60000) return g.access_token;
+        if (g.expires_at * 1000 > (window.DateReal || Date).now() + 60000) return g.access_token;
         if (!navigator.onLine || !cliente()) return null;
         enCurso ||= conTope(cliente().auth.getSession()).then(r => r?.data?.session?.access_token || null).catch(() => null).finally(() => { enCurso = null; });
         return enCurso;
     }
     // El servidor no aceptó la llave: se pide otra (a lo más una vez por minuto)
     async function renovar() {
-        if (!cliente() || Date.now() - ultimoRenuevo < 60000) return null;
-        ultimoRenuevo = Date.now();
+        const ahora = (window.DateReal || Date).now();
+        if (!cliente() || ahora - ultimoRenuevo < 60000) return null;
+        ultimoRenuevo = ahora;
         try { return (await conTope(cliente().auth.refreshSession()))?.data?.session?.access_token || null; } catch (_) { return null; }
     }
 
@@ -49,6 +88,9 @@ window.Sesion = (() => {
         if (!/^\/(rest|storage)\/v1\//.test(camino) || /^\/storage\/v1\/object\/public\//.test(camino)) return fetchReal(pedido, op);
         const h = new Headers(op?.headers || (typeof pedido === 'object' && pedido.headers) || {});
         const mirar = /^(GET|HEAD)$/i.test(op?.method || pedido?.method || 'GET');
+        if (Consulta.activa && !mirar)   // consulta de un año anterior: solo lectura
+            return new Response(JSON.stringify({ message: `Consultando ${Consulta.anio}: solo lectura`, code: 'consulta' }),
+                { status: 403, headers: { 'Content-Type': 'application/json' } });
         const con = t => { const x = new Headers(h); x.set('apikey', SUPABASE_ANON); x.set('Authorization', 'Bearer ' + t); return fetchReal(pedido, { ...op, headers: x }); };
         const t = await token();
         if (!t) {

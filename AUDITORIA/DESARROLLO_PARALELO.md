@@ -12852,6 +12852,16 @@ a HV/HW.*
   - **Borrar lo de prueba con clases ya planificadas (PO, 2026-12-21: en marcha blanca se borra todo):** las clases planificadas de ese año se sueltan de la semana (`sesiones.horario_id` a vacío,
     que ninguna pantalla usa) y se borra igual; su plan se queda.
 - **Commits (etapa 3):** `ab506c1`, `38ddcb6`, `8618278`; publicados el 2026-12-21, sin SQL. En línea: las páginas abren con la regla nueva.
+- **Etapa 4 — plan aprobado por el PO (2026-12-21), en reemplazo del primero:** consultar un año anterior **solo en el PC**, como un apartado aparte: la app entera en blanco y negro, con su año
+  a la vista, **solo lectura** (2026 cerrado queda fijo: el PO descartó corregir notas de años anteriores) y sin traer nada al año actual. Fuera de la consulta, la app muestra solo el año en curso;
+  el celular no cambia. "El uso real dictará cómo tiene que ser".
+- **Etapa 4 — hecho (2026-12-21):** menú + del Workspace → **🗂 Consultar un año anterior** → el año (los anteriores al que rige) → otra pestaña del navegador `workspace.html?consulta=<año>&hoy=<s2_fin>`.
+  Todo vive en `supabase/config.js` (`Consulta`), que cargan todas las pantallas con datos: (1) `Date` = el último día de clases de ese año (cada pantalla abre en ese año sola: Dashboard,
+  Plan, Bitácoras, Libros, cursos del año; la cuenta usa la hora real, `DateReal`); (2) todo pedido a la base que no sea de lectura se rechaza ("Consultando 2026: solo lectura"); (3) nada se guarda en el
+  equipo (`localStorage`), salvo la cuenta, para que ninguna cola sin señal lleve algo al año actual; (4) blanco y negro en la ventana de arriba; franja "Consultando 2026 · solo lectura" con **Salir**
+  en la barra del Workspace. La marca vive en `sessionStorage` (esa pestaña y las ventanas que abra). Probado en este computador sin cuenta: fecha, rechazo de escritura (403), equipo sin
+  cambios, pantallas dentro con la marca, Salir y pestaña normal intacta. **Sin probar:** recorrerlo con la cuenta y datos de verdad (hoy no hay año anterior: 2026 es el primero). Los botones de
+  editar siguen a la vista; se esconden a medida que molesten con el uso.
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
