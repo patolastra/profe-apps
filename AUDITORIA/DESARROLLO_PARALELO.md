@@ -12908,6 +12908,7 @@ a HV/HW.*
 - **Sin probar:** micrófono real, guardar con la cuenta, clase en curso con proyector, el botón del Plan. En una clase de reemplazo, uno hecho sobre grabación propia no se ofrece (es privada).
 
 - **DECISIÓN del PO (2026-12-22), por implementar:** crear un Canto con palmas exige primero el **tempo de la Ficha** y después la **rítmica de la melodía escrita** (Editor de Melodías); sin eso no se puede hacer. Marcar las sílabas directo ahí (● Marcar) le parece raro: deja de ser el camino.
+  También exige la **letra** de la canción (PO, 22/12): si falta, la pide antes. Entonces: letra, tempo y rítmica; con las tres se crea el canto.
   Por definir con él: qué pasa con la grabación propia (su propio tempo y su rítmica) y que las sílabas sigan solas a la melodía cuando se corrige.
 
 ### ON. Ficha: la rueda acerca hacia el cursor, no hacia el mouse — PUBLICADA (2026-12-22)
@@ -12920,3 +12921,9 @@ a HV/HW.*
 - **Causa:** el segundo clic en el mismo compás lo soltaba, y sin compás elegido se parte del comienzo.
 - **Hecho (`MELODIA/index.html`):** otro clic lo deja elegido; deshacer conserva el compás; con varias notas elegidas, ▶ parte en el compás de la primera. Para oír desde el comienzo, clic en el primer compás.
 - **Probado** con el mouse sobre su melodía (sin guardar): dos clics lentos y rápidos, en la zona de notas y en la cabecera, recuadro, onda y deshacer.
+
+### OP. Editor de Melodías: el recuadro no avanza sin fin y doble clic borra una nota — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 🐞 y ✨ del 22/12):** al seleccionar arrastrando hacia abajo la vista avanzaba infinitamente; y borrar una nota con doble clic.
+- **Causa:** el recuadro se salía del lienzo y lo agrandaba, y la vista seguía ese borde nuevo.
+- **Hecho (`MELODIA/index.html`):** el recuadro queda dentro del lienzo y la vista no baja más allá de su final. Doble clic en una nota la borra en ①, ② y ③ (Ctrl + Z la devuelve); en ④ Digitación no, porque ahí se hace clic para poner dedos.
+- **Probado** con el mouse sobre su melodía (sin guardar): recuadro hasta fuera de la ventana, doble clic, dos clics lentos (no borran), clic en notas vecinas, deshacer y ④.

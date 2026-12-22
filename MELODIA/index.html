@@ -1128,10 +1128,10 @@ function pintarPartitura() {
 }
 
 const AYUDA = {
-    1: '<b>● Grabar</b>: precuenta de 1 compás · <b>Espacio</b> tapear (mantener = larga) · <b>Enter</b> terminar · Corregir: <b>Shift+← →</b> acortar/alargar (o arrastrar el borde) · <b>Alt+← →</b> mover (o arrastrar) · <b>D</b> dividir · <b>U</b> unir · <b>Supr</b> borrar · <b>doble clic</b> en un hueco = nota nueva · clic en un compás: <b>Espacio</b> lo escucha desde ahí y ⟲ lo regraba',
+    1: '<b>● Grabar</b>: precuenta de 1 compás · <b>Espacio</b> tapear (mantener = larga) · <b>Enter</b> terminar · Corregir: <b>Shift+← →</b> acortar/alargar (o arrastrar el borde) · <b>Alt+← →</b> mover (o arrastrar) · <b>D</b> dividir · <b>U</b> unir · <b>Supr</b> borrar · <b>doble clic</b> en un hueco = nota nueva, en una nota = borrarla · clic en un compás: <b>Espacio</b> lo escucha desde ahí y ⟲ lo regraba',
     2: 'Elige la tónica y el modo. El <b>1°</b> es siempre la tónica; cambiar la tonalidad mueve toda la melodía.',
     4: 'Marca para qué instrumentos es la melodía y elige cuál digitar · <b>1–5</b> dedo (y avanza) · <b>0 / Retroceso</b> quitar · <b>← →</b> moverse · <b>Espacio</b> escuchar',
-    3: '<b>1–7</b> grado (y avanza) · <b>0</b> silencio · <b>↑ ↓</b> octava · <b>+ −</b> medio tono · <b>← →</b> moverse · <b>arrastrar arriba/abajo</b> cambia la nota · <b>Retroceso</b> borrar · <b>Shift / Alt+← →</b> ritmo · <b>Espacio</b> escuchar desde el compás elegido · <b>Ctrl+S</b> guardar',
+    3: '<b>1–7</b> grado (y avanza) · <b>0</b> silencio · <b>↑ ↓</b> octava · <b>+ −</b> medio tono · <b>← →</b> moverse · <b>arrastrar arriba/abajo</b> cambia la nota · <b>Retroceso</b> borrar (doble clic: borrar también su ritmo) · <b>Shift / Alt+← →</b> ritmo · <b>Espacio</b> escuchar desde el compás elegido · <b>Ctrl+S</b> guardar',
 };
 function pintarBotones() {
     const bv = document.getElementById('b-variante');
@@ -1260,6 +1260,8 @@ document.getElementById('b-deshacer').onclick = e => { e.target.blur(); deshacer
     function seguir() {
         const g = grupo; if (!g || !ultimo) return;
         const p = en(ultimo);
+        // El recuadro no sale del lienzo: si lo hiciera, lo agrandaría y la vista avanzaría sin fin (OP)
+        if (g.tipo === 'recuadro') { p.x = Math.max(0, Math.min(lz.offsetWidth, p.x)); p.y = Math.max(0, Math.min(lz.offsetHeight, p.y)); }
         if (!g.movio) { if (Math.abs(p.x - g.x) < 5 && Math.abs(p.y - g.y) < 5) return; g.movio = true; }
         if (g.tipo === 'recuadro') {
             const x0 = Math.min(g.x, p.x), x1 = Math.max(g.x, p.x), y0 = Math.min(g.y, p.y), y1 = Math.max(g.y, p.y);
@@ -1294,7 +1296,7 @@ document.getElementById('b-deshacer').onclick = e => { e.target.blur(); deshacer
         if (ultimo && grupo.movio) {
             const r = bl.getBoundingClientRect(), v = (p, a, b) => p < a + 40 ? Math.max(-22, (p - a - 40) / 2) : p > b - 40 ? Math.min(22, (p - b + 40) / 2) : 0;
             const x = v(ultimo.clientX, r.left, r.right), y = v(ultimo.clientY, r.top, r.bottom) / 3;
-            if (x || y) { bl.scrollLeft += x; bl.scrollTop += y; seguir(); }
+            if (x || y) { bl.scrollLeft += x; if (y) bl.scrollTop = Math.min(bl.scrollTop + y, Math.max(0, lz.offsetHeight - bl.clientHeight)); seguir(); }
         }
         raf = requestAnimationFrame(cuadro);
     }
@@ -1305,7 +1307,7 @@ document.getElementById('b-deshacer').onclick = e => { e.target.blur(); deshacer
         if (!g.movio) {
             if (g.tipo !== 'grupo') return;          // un clic en un espacio: lo atiende el clic de siempre
             const n = g.nota;
-            if (g.ctrl) { if (selN.has(n)) selN.delete(n); else selN.add(n); } else { selN.clear(); sonarNota(n); }
+            if (g.ctrl) { if (selN.has(n)) selN.delete(n); else selN.add(n); } else { selN.clear(); sonarNota(n); dobleEnNota(n); }
             cursor = M.notas.indexOf(n); compasSel = selN.size > 1 ? null : Math.floor(n.t / tpc());
             pintarTodo(); return;
         }
@@ -1723,6 +1725,7 @@ document.getElementById('lienzo').addEventListener('pointermove', e => {
 document.getElementById('lienzo').addEventListener('pointerup', () => {
     if (!arrastre) return;
     const a = arrastre; arrastre = null;
+    if (!a.movio && paso !== 4 && dobleEnNota(M.notas[a.i])) { cursor = a.i; sinClic = performance.now(); borrarGolpe(); return; }
     cursor = a.i; compasSel = Math.floor(M.notas[cursor].t / tpc());
     if (a.movio) huboCambio(); else sonarNota(M.notas[cursor]);
     pintarTodo();
@@ -1741,6 +1744,13 @@ document.getElementById('lienzo').addEventListener('click', e => {
 // Doble clic en un hueco: una nota nueva de la figura más corta (la que el tapeo no alcanzó a tomar)
 // (el primer clic redibuja el lienzo y el navegador pierde el dblclick: se detecta a mano)
 let clicPrevio = null;
+// Doble clic en una nota: se borra (OP; en ④ no, ahí se elige para poner dedos). Ctrl + Z la devuelve
+let notaPrevia = null;
+function dobleEnNota(n) {
+    const p = notaPrevia, h = performance.now(), si = !!p && p.n === n && h - p.h < 400;
+    notaPrevia = si ? null : { n, h };
+    return si;
+}
 function esDobleClic(e) {
     const p = clicPrevio, ahora = performance.now();
     clicPrevio = { x: e.clientX, y: e.clientY, h: ahora };
