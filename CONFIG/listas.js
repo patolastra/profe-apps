@@ -34,7 +34,6 @@
     async function cargar(a, puede, fila, filas) {
         const n = ++pedido;
         filasAnios = filas || [];
-        const vig = typeof libroAnioDe === 'function' ? libroAnioDe(filas) : null;
         const prev = (filas || []).find(f => Number(f.anio) === a - 1);
         const leer = [
             sb.from('contextos').select('id, nombre, tipo, icono, label, nivel, paralelo'),
@@ -46,8 +45,8 @@
         const [cx, ca, my, mp, es] = await Promise.all(leer.map(q => q || Promise.resolve({ data: [] })));
         if (n !== pedido) return;
         anio = a; sucio = false; panel = null; listas = {}; origen = {};
-        prueba = !vig || a > Number(vig.anio);
-        editable = puede && (!vig || a >= Number(vig.anio));
+        prueba = Prueba.es(a, filas);                       // hasta su primer día de clases
+        editable = puede && a >= new Date().getFullYear();
         const error = [cx, ca, my, mp, es].find(r => r.error);
         if (error) throw error.error;
         const ctx = cx.data || [], filasY = (ca.data || []).filter(f => Number(f.anio) === a), filasP = (ca.data || []).filter(f => Number(f.anio) === a - 1);

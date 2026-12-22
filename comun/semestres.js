@@ -34,7 +34,7 @@
             if (anioId) q = q.eq('id', anioId);
             const { data, error } = await q;
             if (error) throw error;
-            // Sin año pedido: el que rige hoy (pasa solo al nuevo el primer día de clases; deuda OK)
+            // Sin año pedido: el que rige hoy (pasa solo al nuevo el 1 de enero; deuda OK)
             const a = anioId ? data && data[0] : (typeof libroAnioDe === 'function' ? libroAnioDe(data) : (data || []).find(x => x.activo));
             if (!a) return null;
             const s = { anioId: a.id, anio: a.anio, s1_inicio: a.s1_inicio || null, s1_fin: a.s1_fin || null,

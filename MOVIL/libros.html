@@ -9,7 +9,7 @@
     <link rel="apple-touch-icon" href="icono-192.png">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="../supabase/config.js?v=ok4"></script>
-    <script src="../supabase/contextos.js?v=ok3"></script>
+    <script src="../supabase/contextos.js?v=ok5"></script>
     <script src="../comun/cuenta.js?v=nt"></script>
     <script src="../comun/semestres.js?v=ok3"></script>
     <style>
@@ -181,12 +181,14 @@ async function pintarEstado(st) {
 }
 
 // ── 1. Cursos ──
+let anioLibro = null;
 async function cargarCursos() {
     const { data, error } = await sb.from('contextos').select('id, nombre, activo, tipo');
     if (error) throw error;
     instancias = (data || []).filter(c => (typeof ctxVigente === 'function' ? ctxVigente(c) : c.activo !== false) && c.nombre !== 'GENERAL')
         .sort((a, b) => orden(a.nombre) - orden(b.nombre) || a.nombre.localeCompare(b.nombre));
-    const { data: evs } = await sb.from('libro_evaluaciones').select('contexto_id').eq('estado', 'abierto');
+    anioLibro = await libroAnioActual(sb);   // solo las del año en curso (deuda OK)
+    const { data: evs } = anioLibro ? await sb.from('libro_evaluaciones').select('contexto_id').eq('estado', 'abierto').eq('anio_id', anioLibro.id) : {};
     cuenta = {};
     (evs || []).forEach(e => { cuenta[e.contexto_id] = (cuenta[e.contexto_id] || 0) + 1; });
 }
@@ -210,8 +212,8 @@ async function verCurso(nombre) {
     titulo(`${info.icono || ''} ${info.label}`, 'Evaluaciones abiertas');
     msg('Cargando…');
     try {
-        const { data, error } = await sb.from('libro_evaluaciones').select('id, nombre, fecha, anio_id, contexto_id, estado')
-            .eq('contexto_id', curso.id).eq('estado', 'abierto').order('fecha', { ascending: false });
+        const { data, error } = !anioLibro ? { data: [] } : await sb.from('libro_evaluaciones').select('id, nombre, fecha, anio_id, contexto_id, estado')
+            .eq('contexto_id', curso.id).eq('estado', 'abierto').eq('anio_id', anioLibro.id).order('fecha', { ascending: false });
         if (error) throw error;
         evals = data || [];
     } catch (_) { return sinSenal(); }

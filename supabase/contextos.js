@@ -55,7 +55,7 @@ function ctxMinimo(nombre)         { const i = contextoInfo(nombre); return i.ic
 // escuela, en `contexto_anios` (supabase/cursos_anio.sql). Aquí se guarda una copia en el equipo (`profe-cursos`) y se
 // pone al día sola al abrir cada página. Sin la copia (o sin el SQL) todo sigue como antes, con la lista de arriba.
 //   ctxOrden(nombre)            → lugar en el orden del sistema (niveles, paralelos, talleres, General al final)
-//   ctxAnioVigente(iso?)        → el año cuyos cursos rigen en esa fecha (el último que los tenga), o null
+//   ctxAnioVigente(iso?)        → el año cuyos cursos rigen en esa fecha (el del calendario), o null
 //   ctxEnAnio(nombre, anio?)    → ¿es de ese año? (sin datos, sí) · ctxVigente(fila) → activo y del año en curso
 //   ctxDelAnio(anio?)           → nombres técnicos de los cursos y talleres de ese año, en orden (sin General)
 //   ctxEscuela(nombre, iso?)    → { nombre, sigla, color } de su escuela, solo si ese año hay más de una
@@ -112,9 +112,8 @@ const CtxDatos = (() => {
             pedir('contexto_anios?select=anio,contexto_id,escuela_id,jefatura'),
             pedir('escuelas?select=id,nombre,sigla,color'),
             pedir('escuela_anios?select=anio,escuela_id'),
-            pedir('libro_anios?select=anio,s1_inicio,activo'),
-        ]).then(([ctx, anios, escuelas, escAnios, lib]) => {
-            const d = { ctx, anios, escuelas, escAnios, lib };
+        ]).then(([ctx, anios, escuelas, escAnios]) => {
+            const d = { ctx, anios, escuelas, escAnios };
             if (!ctx.length) return datos;                      // sin la cuenta (páginas para otros): no se pisa la copia
             if (JSON.stringify(d) !== JSON.stringify(datos)) guardar(d);
             return datos;
@@ -140,29 +139,18 @@ function ctxOrdenEn(lista, nombre) {
     for (let j = k + 1; j < claves.length; j++) { const p = lista.indexOf(claves[j]); if (p >= 0 && claves[j] !== 'GENERAL') return p - 0.5 + k / 1000; }
     return lista.length + k / 1000;
 }
-// Un año rige desde su primer día de clases (⚙️ Configuración · Fechas); sin fechas, desde el 1 de enero. Así, en el
-// verano los cursos siguen siendo los del año que termina y el año que se prepara queda de prueba (deuda OK, etapa 3).
+// El año que rige es el del calendario: cambia solo el 1 de enero (DECISIÓN del PO 2026-12-22, deuda OK etapa 5). Un año
+// que aún no se arma en ⚙️ Configuración parte en blanco: nunca se sigue escribiendo en el anterior.
 function ctxAnioVigente(iso) {
     const d = CtxDatos.datos();
     if (!d || !d.anios || !d.anios.length) return null;
-    const dia = String(iso || new Date().toLocaleDateString('sv')).slice(0, 10);
-    // Igual que el Libro: un año sin fechas no empieza (salvo el marcado activo); sin datos del Libro, desde el 1 de enero
-    const inicio = y => {
-        const l = (d.lib || []).find(a => Number(a.anio) === y);
-        if (l && l.s1_inicio) return l.s1_inicio;
-        if (l && l.activo) return '0000-01-01';
-        return d.lib && d.lib.length ? '9999-12-31' : y + '-01-01';
-    };
-    const antes = [...new Set(d.anios.map(a => Number(a.anio)))].filter(y => inicio(y) <= dia);
-    return antes.length ? Math.max(...antes) : null;
+    const y = Number(String(iso || new Date().toLocaleDateString('sv')).slice(0, 4));
+    return y < Math.min(...d.anios.map(a => Number(a.anio))) ? null : y;   // antes del primer año con cursos: sin filtro
 }
-// El año del Libro que rige en una fecha (filas de libro_anios): el último cuyo primer día de clases ya llegó; si
-// ninguno tiene fechas, el marcado activo. Nadie lo cambia a mano: el Libro pasa solo al año nuevo ese día.
+// El año del Libro que rige en una fecha (filas de libro_anios): el de esa fecha, o null si todavía no se crea.
 function libroAnioDe(filas, iso) {
-    const dia = String(iso || new Date().toLocaleDateString('sv')).slice(0, 10);
-    const ya = (filas || []).filter(a => a.s1_inicio && a.s1_inicio <= dia);
-    if (ya.length) return ya.reduce((m, a) => Number(a.anio) > Number(m.anio) ? a : m);
-    return (filas || []).find(a => a.activo) || null;
+    const y = Number(String(iso || new Date().toLocaleDateString('sv')).slice(0, 4));
+    return (filas || []).find(a => Number(a.anio) === y) || null;
 }
 async function libroAnioActual(sb) {
     const { data, error } = await sb.from('libro_anios').select('*');

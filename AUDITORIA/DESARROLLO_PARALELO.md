@@ -12865,6 +12865,16 @@ a HV/HW.*
 - **Etapa 4 — segunda mirada (otra sesión), corregido:** el Lector no carga `config.js` y escribía igual (ahora lo carga en la pestaña de consulta); las subidas de la Biblioteca van por
   XMLHttpRequest y se saltaban el bloqueo (ahora también se rechazan); firmar y listar archivos de Storage (`sign`, `list`) son lecturas aunque vayan por POST: se dejan pasar, así se ven las fotos
   y audios privados de los cursos. Commits `a1bfcbf`, `844f3f6`, publicados el 2026-12-21. Probado: Lector en consulta con fecha 2026 y escritura rechazada (fetch y XMLHttpRequest); Lector normal sin cambios.
+- **Etapa 5 — decisiones del PO (2026-12-22):** (1) la app pasa sola a 2027 el **1 de enero**, no el primer día de clases (reemplaza la regla de la etapa 3). (2) La consulta de años anteriores es un
+  apartado de ⚙️ Configuración que se llama **Archivo** (sale del menú +). (3) Si al empezar el año no está armado, la app **parte en blanco** y pide la configuración mínima (escuela, cursos y fechas);
+  después todo se puede modificar. En el espíritu de la v1.0 comercial. (4) "Borrar lo de prueba" sigue disponible hasta el primer día de clases y borra **también las evaluaciones**. (5) El cierre formal
+  del año no existe en el sistema y por ahora queda así; quizá para el próximo año.
+  - **Cómo:** `libroAnioDe` y `ctxAnioVigente` = año del calendario (sin fila o sin cursos: en blanco, nunca el anterior). `Prueba.es` = hasta el primer día de clases, con tope el 1 de abril por si una fecha
+    queda mal escrita. Borrar lo de prueba suma evaluaciones, participaciones, entregas, observaciones y asistencia de ese año. Libros del PC no abre una clase de 2026 dentro de 2027; Libros del celular
+    muestra solo evaluaciones del año en curso.
+  - **Probado (2026-12-22, base falsa):** 31/12, 1/1, 20/1 y 1/3 simulados (año, franja, Archivo); Borrar lo de prueba el 20/1 con el mouse borra las evaluaciones de 2027, también una cerrada, y deja 2026 igual;
+    el 1/3 ya no deja. La consulta abre igual desde el Archivo. **Sin probar:** con la cuenta y la base real (las protecciones de borrado del Libro se leyeron, no se ejecutaron), Libros del PC y del celular con datos.
+  - **Falta:** la pantalla de partida en blanco (opciones dibujadas antes). **No publicar la etapa sin ella.**
 - **Deuda OL (anotada por el PO, 2026-12-21; se resuelve cuando aparezca): dos estudiantes distintos con el mismo nombre completo.** Hoy Listas toma un nombre escrito igual a uno que ya existe
   como el mismo estudiante (avisa "Ya está en…" si ya está en el año) y al pegar avisa "Más de uno calza". Falta poder decir "es otra persona" y distinguirlos (el Libro ya lo pide con un 2° nombre).
   - **Segunda mirada (otra sesión), corregido:** agregar escribiendo un nombre exacto que ya está en el año avisa "Ya está en…"; al pegar, nadie entra dos veces, con dos que calzan se prefiere el
