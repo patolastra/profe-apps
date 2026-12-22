@@ -9,7 +9,7 @@ const PROPIAS = [
     'MOVIL/icono-192.png', 'MOVIL/icono-512.png',
     'MOVIL/cursos.html', 'MOVIL/subir.html', 'MOVIL/recortar.html', 'comun/lame.min.js', 'MEMORIA/index.html',
     'comun/clase-vivo.js', 'comun/asistencia.js', 'comun/horario.js', 'comun/pendientes.js', 'comun/pendientes.css',
-    'comun/editor-bloques.js', 'comun/editor-bloques.css', 'comun/tiempo-real.js', 'comun/volumen.js', 'comun/cuenta.js', 'comun/privados.js', 'comun/mensajes.js', 'comun/mensajes.css', 'comun/ensayos.js', 'comun/ensayos.css', 'comun/apoderados.js', 'comun/apoderados.css', 'comun/archivos-curso.js', 'comun/archivos-curso.css', 'comun/fotos-clase.js', 'comun/citar.js', 'comun/citar.css', 'comun/semestres.js', 'comun/calendario.js',
+    'comun/editor-bloques.js', 'comun/editor-bloques.css', 'comun/tiempo-real.js', 'comun/volumen.js', 'comun/cuenta.js', 'comun/anio-nuevo.js?v=ok6', 'comun/privados.js', 'comun/mensajes.js', 'comun/mensajes.css', 'comun/ensayos.js', 'comun/ensayos.css', 'comun/apoderados.js', 'comun/apoderados.css', 'comun/archivos-curso.js', 'comun/archivos-curso.css', 'comun/fotos-clase.js', 'comun/citar.js', 'comun/citar.css', 'comun/semestres.js', 'comun/calendario.js',
     'supabase/config.js', 'supabase/contextos.js?v=ok5',
 ];
 const EXTERNAS = ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2'];

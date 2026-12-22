@@ -31,7 +31,7 @@
             .map(c => ({ ...c, ...((delAno || []).find(d => d.id === c.id) || {}), nombre: c.nombre }))
             .sort((x, y) => lugar(x.nombre) - lugar(y.nombre) || x.nombre.localeCompare(y.nombre));
         base = !filas.length || filas.every(h => h.anio != null);   // la base ya guarda el año de cada fila
-        const rigen = Horario.vigentes(filas, a + '-12-31');
+        const rigen = Horario.vigentes(filas, a + '-12-31', true);
         semana = DIAS.map((_, d) => rigen.filter(h => Number(h.dia_semana) === d && cursos.some(c => c.id === h.contexto_id)).map(h => h.contexto_id));
         // Propuesta con lo del año anterior: cuenta como algo por guardar solo al llegar a "Guardar y seguir"
         sucio = false;

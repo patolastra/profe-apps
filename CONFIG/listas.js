@@ -27,6 +27,8 @@
     const activa = e => !e.quitar && !(e.mat && e.mat.estado === 'retirado');
     const nivelI = n => CTX_NIVELES.indexOf(n);
 
+    let leidas = '';                                         // las matrículas del año tal como se leyeron
+    const huella = l => l.map(m => [m.id, m.contexto_id, m.estado].join()).sort().join('|');
     function iniciar(cliente, opciones) { sb = cliente; caja = opciones; }
     function cambio() { sucio = true; pintar(); if (caja.alCambiar) caja.alCambiar(); }
     const entrada = (est, mat, de) => ({ k: ++k, est: { id: est.id || null, nombre: est.nombre, apellido: est.apellido || '' }, mat: mat || null, quitar: false, de: de || '' });
@@ -62,6 +64,7 @@
         estudiantes = es.data || [];
         cursos.forEach(c => { listas[c.id] = []; });
         const mats = my.data || [];
+        leidas = huella(mats);
         guardada = mats.length > 0;
         mats.forEach(m => { if (listas[m.contexto_id] && m.estudiante) listas[m.contexto_id].push(entrada(m.estudiante, { id: m.id, posicion: m.posicion, estado: m.estado })); });
         subenDe = (mp.data || []).filter(m => m.estudiante && ctxPrev[m.contexto_id]);
@@ -171,6 +174,10 @@
         if (e0) throw e0;
         if (cursos.some(c => listas[c.id].length && !fy.some(f => f.contexto_id === c.id)))
             throw new Error('Falta volver a abrir las listas: los cursos del año cambiaron.');
+        // El Libro ya usa este año desde el 1 de enero: si allí cambió una matrícula, no se guarda encima
+        const { data: antes, error: eA } = await sb.from('libro_matriculas').select('*').eq('anio_id', fila.id);
+        if (eA) throw eA;
+        if (huella(antes) !== leidas) throw new Error('Falta volver a abrir Configuración: las listas cambiaron en otra parte.');
         const todas = cursos.flatMap(c => listas[c.id].map(e => ({ e, c })));
         const nuevos = todas.filter(x => !x.e.est.id || x.e.est.crear);
         nuevos.forEach(x => { if (!x.e.est.id) { x.e.est.id = crypto.randomUUID(); x.e.est.crear = true; } });
@@ -181,13 +188,27 @@
             crear.forEach(x => { delete x.e.est.crear; creados.add(x.e.est.id); });
         }
         if (prueba) {
-            // Año de prueba: se guarda entero de nuevo, con el n° de lista por apellido
+            // Año de prueba: los activos se guardan de nuevo, con el n° de lista por apellido. Los retirados en el Libro se
+            // quedan como están, con su número. Sin fecha de ingreso: así el Libro los muestra también antes de marzo.
             const filas = [];
-            cursos.forEach(c => listas[c.id].slice().sort(porApellido).forEach((e, i) => filas.push({ estudiante_id: e.est.id, anio_id: fila.id,
-                contexto_id: c.id, posicion: i + 1, estado: 'activo', fecha_ingreso: fila.s1_inicio || null })));
-            const { error: e1 } = await sb.from('libro_matriculas').delete().eq('anio_id', fila.id);
+            cursos.forEach(c => {
+                const ocupadas = new Set(antes.filter(m => m.estado === 'retirado' && m.contexto_id === c.id).map(m => m.posicion));
+                let pos = 0;
+                listas[c.id].filter(activa).sort(porApellido).forEach(e => {
+                    do pos++; while (ocupadas.has(pos));
+                    filas.push({ estudiante_id: e.est.id, anio_id: fila.id, contexto_id: c.id, posicion: pos, estado: 'activo', fecha_ingreso: null });
+                });
+            });
+            const { error: e1 } = await sb.from('libro_matriculas').delete().eq('anio_id', fila.id).eq('estado', 'activo');
             if (e1) throw e1;
-            if (filas.length) { const { error: e2 } = await sb.from('libro_matriculas').insert(filas); if (e2) throw e2; }
+            if (filas.length) {
+                const { error: e2 } = await sb.from('libro_matriculas').insert(filas);
+                if (e2) {                                       // no entraron: vuelven las que estaban
+                    const activas = antes.filter(m => m.estado === 'activo');
+                    if (activas.length) await sb.from('libro_matriculas').insert(activas);
+                    throw e2;
+                }
+            }
         } else {
             // Año en curso: como el Libro. Primero los retiros (nadie queda dos veces activo), después los que llegan.
             const retirar = todas.filter(x => x.e.quitar && x.e.mat).map(x => x.e.mat.id);

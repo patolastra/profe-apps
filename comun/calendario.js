@@ -143,7 +143,7 @@
         if (a && a.s2_fin && iso > a.s2_fin) return { evento: ev('Sin clases', false), vacaciones: false, finAnio: true, emoji: '📋' };
         if (a && a.s1_inicio && iso < a.s1_inicio) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
         const ant = lista.find(x => String(x.anio) === String(+iso.slice(0, 4) - 1));
-        if (!a && ant && ant.s2_fin) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
+        if (!(a && a.s1_inicio) && ant && ant.s2_fin) return { evento: ev('Vacaciones de verano', true), vacaciones: true, emoji: '☀️' };
         return null;
     }
     function diaLibre(iso) {

@@ -99,6 +99,14 @@ const CtxDatos = (() => {
         try { window.dispatchEvent(new Event('ctx-cursos')); } catch (_) {}
     }
 
+    // Otra pestaña los cambió (⚙️ Configuración): esta usa la copia nueva y sus listas de cursos se dibujan de nuevo
+    try {
+        window.addEventListener('storage', e => {
+            if (e.key !== LLAVE || !e.newValue) return;
+            try { const d = JSON.parse(e.newValue); if (d && Array.isArray(d.ctx)) { datos = d; aplicar(); window.dispatchEvent(new Event('ctx-cursos')); } } catch (_) {}
+        });
+    } catch (_) {}
+
     let enCurso = null;
     function cargar() {
         if (typeof SUPABASE_URL === 'undefined' || !window.Sesion || !(Sesion.guardada() || {}).access_token) return Promise.resolve(datos);

@@ -13,13 +13,14 @@
     <script src="../comun/clase-vivo.js"></script>
     <script src="../comun/volumen.js"></script>
     <script src="../comun/cuenta.js?v=nt"></script>
+    <script src="../comun/anio-nuevo.js?v=ok6"></script>
     <script src="../comun/mensajes.js"></script>
     <script src="../comun/ensayos.js"></script>
     <link rel="stylesheet" href="../comun/pendientes.css">
     <link rel="stylesheet" href="../comun/mensajes.css">
     <link rel="stylesheet" href="../comun/ensayos.css">
-    <script src="../comun/horario.js?v=ok"></script>
-    <script src="../comun/pendientes.js?v=ok"></script>
+    <script src="../comun/horario.js?v=ok5"></script>
+    <script src="../comun/pendientes.js?v=ok5"></script>
     <link rel="stylesheet" href="../comun/apoderados.css">
     <script src="../comun/apoderados.js"></script>
     <style>
@@ -72,6 +73,8 @@
         #mn-version-n.on { display: inline-block; }
         #aviso-version { display: block; width: calc(100% - 36px); margin: 10px 18px 0; padding: 12px; border-radius: 12px; border: 1px solid #f97316;
             background: #2a1708; color: #fdba74; font: inherit; font-weight: 700; cursor: pointer; }
+        #aviso-anio { margin: 10px 18px 0; padding: 10px 12px; border-radius: 12px; background: var(--surface); color: var(--muted); font-size: 0.9rem; text-align: center; }
+        #aviso-anio[hidden] { display: none; }
         #hdr-line { flex: 1; font-size: 1.4rem; font-weight: 700; color: var(--text); }
         #red { font-size: 0.75rem; color: var(--muted); white-space: nowrap; }
         #red.pend { color: var(--yellow); }
@@ -258,6 +261,7 @@
     <span id="red"></span>
 </div>
 <button type="button" id="aviso-version" hidden>🔄 Hay una versión nueva — Cargar</button>
+<div id="aviso-anio" hidden></div>
 <!-- Menú (PO 2026-10-25): lo primero, la Biblioteca -->
 <button type="button" id="btn-menu" aria-label="Menú">☰</button>
 <div id="menu-fondo" hidden></div>
@@ -411,9 +415,10 @@ async function revisarEvaluar(ctx) {
     const id = contextos.find(c => c.nombre === ctx)?.id;
     if (id) {
         try {
-            const { data, error } = await conTiempo(sb.from('libro_evaluaciones')
+            const an = await conTiempo(libroAnioActual(sb));   // solo las de este año (OK)
+            const { data, error } = !an ? { data: [] } : await conTiempo(sb.from('libro_evaluaciones')
                 .select('id,nombre,fecha,anio_id,contexto_id,descuento_toque,nota_min,estado')
-                .eq('contexto_id', id).eq('estado', 'abierto').not('descuento_toque', 'is', null)
+                .eq('anio_id', an.id).eq('contexto_id', id).eq('estado', 'abierto').not('descuento_toque', 'is', null)
                 .order('fecha', { ascending: false }));
             if (error) throw error;
             evs = data || [];
@@ -772,7 +777,10 @@ $('toast-btn').addEventListener('click', () => {
     // Si la clase en curso aún no llega de internet, se vuelve a mirar en un momento.
     setTimeout(decidir, 1500);
 })();
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { decidir(); if (modo === 'libre') cargarPendientes(); } });
+// Año nuevo sin armar (deuda OK, etapa 5): solo un aviso; se arma en el computador y los pendientes siguen igual
+async function avisarAnio() { const f = await AnioNuevo.revisar(); $('aviso-anio').hidden = !f; if (f) $('aviso-anio').textContent = `${f.anio} se arma en el computador`; }
+avisarAnio();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { avisarAnio(); decidir(); if (modo === 'libre') cargarPendientes(); } });
 
 // App instalable y sin señal (deuda AN): ver sw-movil.js en la raíz.
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw-movil.js', { scope: '../' }).catch(() => {});

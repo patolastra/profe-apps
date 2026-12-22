@@ -425,7 +425,7 @@
         else if (hoyDada && minimo === hoy) d.setDate(d.getDate() + 1);
         for (let i = 0; i < 42; i++, d.setDate(d.getDate() + 1)) {   // 6 semanas: alcanza para unas vacaciones anotadas
             const f = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-            if (!Horario.delDia(hor, f).some(h => h.contexto_id === cid)) continue;   // el horario del año de esa fecha (OK)
+            if (!Horario.delDia(hor, f, true).some(h => h.contexto_id === cid)) continue;   // el horario del año de esa fecha (OK)
             if (sinClases(f)) continue;
             let { data: s } = await sb.from('sesiones').select('id').eq('contexto_id', cid).eq('fecha', f).maybeSingle();
             if (!s) ({ data: s } = await sb.from('sesiones').insert({ contexto_id: cid, fecha: f }).select('id').single());

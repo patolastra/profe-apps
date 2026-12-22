@@ -149,12 +149,13 @@
 <!-- ⌨ Anotar rápido (deuda GQ): Ctrl + Shift + Ñ en cualquier pestaña -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../supabase/config.js?v=ok4"></script>
-<script src="../comun/horario.js?v=ok"></script>
-<script src="../comun/pendientes.js?v=ok"></script>
+<script src="../comun/horario.js?v=ok5"></script>
+<script src="../comun/pendientes.js?v=ok5"></script>
 <script src="../comun/apoderados.js?v=ok3"></script>
 <script src="../comun/pedidos-cancion.js?v=ny"></script>
 <script src="../comun/anotar.js"></script>
 <script src="../comun/cuenta.js?v=nt"></script>
+<script src="../comun/anio-nuevo.js?v=ok6"></script>
 </head>
 <body>
 
@@ -164,10 +165,41 @@
 // ── CUENTA DEL PROFE (deuda NR): después de la clave del día, una vez por equipo ──
 const SIN_CUENTA = typeof Cuenta !== 'undefined' && !Cuenta.abierta() && navigator.onLine;   // partió sin sesión: no abre las apps; al entrar se recarga (NT)
 function pedirCuenta() {
-    const sigue = () => { if (typeof enfocarActiva === 'function') enfocarActiva(); };   // recién ahora el teclado pasa a la pestaña
+    const sigue = () => { if (typeof enfocarActiva === 'function') enfocarActiva(); revisarAnio(); };   // recién ahora el teclado pasa a la pestaña
     if (typeof Cuenta === 'undefined') return sigue();
     Cuenta.pedir(sigue, { recargar: SIN_CUENTA });
 }
+// Año nuevo sin armar (deuda OK, etapa 5): "Comienza 2027" con lo mínimo. Al abrir, y si el equipo quedó abierto y cambió el año.
+let anioVisto = 0;
+function revisarAnio() {
+    const y = new Date().getFullYear();
+    if (typeof AnioNuevo === 'undefined' || y === anioVisto || SIN_CUENTA) return;
+    anioVisto = y;
+    AnioNuevo.pedir({
+        seguir: paso => {
+            const src = APPS.configuracion.src + '?paso=' + paso, ya = tabs.find(t => t.key === 'configuracion');
+            if (ya) ya.iframeEl.src = src;   // ya estaba abierta: va al paso que falta
+            abrirInstancia({ key: 'configuracion', titulo: APPS.configuracion.titulo, ico: APPS.configuracion.ico, src });
+        },
+        alCerrar: () => enfocarActiva(),
+    }).then(f => { if (f === undefined) anioVisto = 0; });   // no se pudo leer: se vuelve a mirar
+}
+// Quedó abierto y cambió el año: se guarda y se recargan las pestañas, para que nada siga escribiendo en el anterior.
+let anioCargado = new Date().getFullYear(), cambiandoAnio = false;
+async function alVolverAnio() {
+    if (document.hidden || cambiandoAnio || !navigator.onLine || Cuenta.visible() || !document.getElementById('auth-gate').classList.contains('desbloqueado')) return;
+    const y = new Date().getFullYear();
+    if (y !== anioCargado) {
+        if (claseEnCurso()) return;
+        cambiandoAnio = true;
+        try { if (await recargarVersionNueva() !== false) anioCargado = y; } finally { cambiandoAnio = false; }
+        if (anioCargado !== y) return;
+    }
+    revisarAnio();
+}
+document.addEventListener('visibilitychange', alVolverAnio);
+window.addEventListener('focus', alVolverAnio);
+window.addEventListener('online', alVolverAnio);
 // ── AUTH GATE (PIN = día del mes) ──
 (function() {
     const gate  = document.getElementById('auth-gate');
@@ -449,6 +481,7 @@ function enfocarActiva() {
     const gate = document.getElementById('auth-gate');
     if (gate && !gate.classList.contains('desbloqueado')) return;
     if (typeof Cuenta !== 'undefined' && Cuenta.visible()) return;   // ni mientras se entra con la cuenta
+    if (typeof AnioNuevo !== 'undefined' && AnioNuevo.visible()) return;   // ni con Comienza el año (OK)
     const t = tabs.find(t => t.key === activeKey);
     if (t) try { t.iframeEl.focus(); t.iframeEl.contentWindow.focus(); } catch (_) {}
 }
@@ -723,7 +756,7 @@ async function recargarVersionNueva() {
         if (!(await pedirGuardado(t))) {
             alert('No se pudo guardar un Plan abierto. No se recargó para no perder cambios.');
             btn.disabled = false; btn.textContent = '🔄 Hay una versión nueva — Recargar';
-            return;
+            return false;
         }
     }
     // 2) Traer del servidor las páginas abiertas y sus scripts/estilos (refresca la copia del navegador).
@@ -810,7 +843,7 @@ try {
         ir: irAnotado,
         pestana: () => { const t = tabs.find(t => t.key === activeKey); return t ? `${Iconos.texto(t.ico || '')} ${t.titulo}`.trim() : null; },   // 📍 (IV)
         clase: () => claseEnCurso(),
-        puede: () => document.getElementById('auth-gate').classList.contains('desbloqueado') && !Cuenta.visible(),   // nunca con la clave puesta
+        puede: () => document.getElementById('auth-gate').classList.contains('desbloqueado') && !Cuenta.visible() && !AnioNuevo.visible(),   // nunca con la clave puesta
         alCerrar: () => enfocarActiva(),
     });
 } catch (_) {}

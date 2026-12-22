@@ -1,8 +1,9 @@
 // ═══════════════════════════════════════════════════════════════════════
 // HORARIO POR AÑO (deuda OK, 2026-12-21)
 // Cada año tiene su semana (tabla horario, columna anio; supabase/horario_anio.sql). Nadie "activa" un año:
-// el horario de una fecha es el de su año, así 2026 se sigue viendo como fue. Un año sin semana armada usa la del
-// último año anterior que la tenga. dia_semana: 0 = lunes … 4 = viernes.
+// el horario de una fecha es el de su año, así 2026 se sigue viendo como fue. Un año sin semana armada no tiene
+// clases (parte en blanco); con `heredar` usa la del último año anterior: la propuesta de ⚙️ Configuración y "la próxima
+// clase" de los pendientes, que sigue como el traspaso del jueves (supabase/horario_anio.sql). dia_semana: 0 = lunes … 4 = viernes.
 //
 //   await Horario.leer(sb, 'contextos(nombre)')  → { data, error }  todas las filas activas de todos los años, en orden
 //   Horario.vigentes(filas, iso)                 → las del año que rige en esa fecha
@@ -18,17 +19,17 @@
     function leer(sb, extra) {
         return sb.from('horario').select('*' + (extra ? ', ' + extra : '')).eq('activo', true).order('orden');
     }
-    function vigentes(filas, iso) {
+    function vigentes(filas, iso, heredar) {
         const y = Number(String(iso).slice(0, 4));
         const anios = (filas || []).map(anioDe);
-        const antes = anios.filter(a => a <= y);
+        const antes = anios.filter(a => heredar ? a <= y : a === y);
         if (!antes.length) return [];
         const rige = Math.max(...antes);
         return filas.filter(h => anioDe(h) === rige);
     }
-    function delDia(filas, iso) {
+    function delDia(filas, iso, heredar) {
         const d = diaDe(iso);
-        return vigentes(filas, iso).filter(h => Number(h.dia_semana) === d).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
+        return vigentes(filas, iso, heredar).filter(h => Number(h.dia_semana) === d).sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0));
     }
     function avisar() { try { const c = new BroadcastChannel('profe-horario'); c.postMessage(1); c.close(); } catch (_) {} }
     function escuchar(fn) { try { new BroadcastChannel('profe-horario').onmessage = () => fn(); } catch (_) {} }
