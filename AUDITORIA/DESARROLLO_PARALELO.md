@@ -12960,3 +12960,9 @@ a HV/HW.*
 - **Hecho:** lo cantado queda celeste hasta el final (al volver atrás se apaga lo que falta), en Ver, en el Entrenador y en las filas de ② Sílabas y palmas. El clap ya sonaba en cada palma, pero tapado: medido, 0,39 contra 0,94 de la canción. Ahora sale a la par (1,0), con un tope a la salida para que la mezcla no se reviente. Su volumen sigue en 👏.
 - **Lectura del pedido:** "golpes" = las palmas, no cada sílaba de la melodía.
 - **Probado** sin guardar con "Cantó el gallo": ninguna muestra sobre el máximo en 7 s de reproducción. Falta el oído del PO.
+
+### OU. Canto con palmas: al unir sílabas la página no se mueve — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 22/12):** al hacer una sinalefa, la página saltaba a otro lugar.
+- **Causa:** cada cambio redibuja las filas; al vaciarlas la página volvía arriba y después se centraba en el verso del cursor.
+- **Hecho:** redibujar conserva el lugar; hacer clic en una sílaba tampoco centra. Si la canción suena mientras se corrige, la página espera 8 s antes de volver a seguirla. La barra de avance y ▶ siguen llevando al verso.
+- **Probado** con el mouse, sin guardar: unir a mitad de la canción con el cursor en otro verso, redibujar, deshacer, clic y reproducir.

@@ -172,7 +172,7 @@ function irPaso(p) {
     pararMarcar(); cortarGrabacion();
     if (p > 1 && falta()) p = 1;
     if (p === 3 && C.fuente === 'cancion') p = 2;       // las palmas van junto con las sílabas (OR)
-    paso = p; sel = -1; escala.U = 0;
+    paso = p; sel = -1; escala.U = 0; marcado.v = -1;
     document.body.classList.toggle('edita', p > 0);
     [1, 2, 3].forEach(k => document.body.classList.toggle('paso' + k, p === k));
     document.querySelectorAll('#pasos button').forEach(b => b.classList.toggle('on', +b.dataset.paso === p));
@@ -696,7 +696,8 @@ window.cursorFilas = seg => {
     const p = mapa.pulsoDeSeg(seg) + 0.01;
     [...filas, ...huecos].forEach(f => { if (!f.cur) return; const si = p >= f.c0 && p < f.p1; f.cur.hidden = !si; if (si) f.cur.style.left = (p - f.p0) * f.U + 'px'; });
 };
-function trasEditar() { manualHasta = Date.now() + 1500; cambio(); }
+function trasEditar() { manualHasta = Date.now() + 8000;      // mientras se corrige, la canción que suena no se lleva la página
+    cambio(); }
 // La sílaba i del verso v (desde su parte m) va al golpe h. Lo que sigue en el verso se corre con ella; sobre el golpe de la
 // anterior, se une a ella. La primera mueve el comienzo del verso
 function moverSilaba(v, i, m, h) {
@@ -725,7 +726,7 @@ $('letra').addEventListener('pointerdown', e => {
     }
     const f = [...filas, ...huecos].find(x => x.el?.contains(e.target)); if (!f?.pista || !f.pista.contains(e.target)) return;
     const pulso = x => f.p0 + (x - f.pista.getBoundingClientRect().left) / f.U, el = e.target.closest('.fsil:not(.ajena)');
-    if (!el) { ir(mapa.segDePulso(pulso(e.clientX))); return; }
+    if (!el) { ir(mapa.segDePulso(pulso(e.clientX)), true); return; }
     e.preventDefault();
     lleva = { f, el, pulso, x: e.clientX, i: +el.dataset.i, m: +(e.target.dataset.m || 0), G: golpesDe(), movio: false }; el.setPointerCapture(e.pointerId);
 });
@@ -742,7 +743,7 @@ $('letra').addEventListener('pointermove', e => {
 });
 $('letra').addEventListener('pointerup', e => {
     const a = lleva; lleva = null; if (!a) return;
-    if (!a.movio) { const s = C.versos[a.f.v].s[a.i]; manualHasta = Date.now() + 1500; if (conT(s)) ir(s.t); return; }
+    if (!a.movio) { const s = C.versos[a.f.v].s[a.i]; if (conT(s)) ir(s.t, true); return; }
     const antes = JSON.stringify(C.versos); moverSilaba(a.f.v, a.i, a.m, golpeEn(a.G, a.pulso(e.clientX)));
     if (JSON.stringify(C.versos) === antes) { manualHasta = Date.now() + 1500; pintar(); }
 });

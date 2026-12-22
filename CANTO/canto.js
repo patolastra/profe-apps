@@ -144,7 +144,11 @@ let nSil = [], nVerso = [], golpes = [];    // nodos por sílaba y por verso · 
 function pintar() {
     indexar();
     const filas = paso === 2 && C.fuente === 'cancion'; document.body.classList.toggle('filas', filas);
-    if (filas) { window.pintarFilas(); marcado = { n: -1, v: -1 }; tamano(); marcar(posicion()); return; }
+    if (filas) {      // redibujar no mueve la página: queda en el mismo lugar y no vuelve al verso del cursor
+        const y = $('zona').scrollTop, v = marcado.v;
+        window.pintarFilas(); tamano(); $('zona').scrollTop = y;
+        marcado = { n: -1, v }; nVerso[v]?.classList.add('aqui'); marcar(posicion()); return;
+    }
     const U = ubicarPalmas(), enSil = new Map(), antes = new Map(), fin = new Map();
     const poner = (m, k, j) => m.set(k, [...(m.get(k) || []), j]);
     U.forEach((u, j) => { if (u.sil !== undefined) enSil.set(u.sil, j); else if (u.antes !== undefined) poner(antes, u.antes, j); else if (u.fin !== undefined) poner(fin, u.fin, j); });
@@ -349,11 +353,11 @@ function detener() {
     pintarPlay();
 }
 const alternar = () => tocando ? detener() : tocar();
-function ir(seg) {
+function ir(seg, quieta) {
     if (SEGUIR) return;
     seg = Math.max(0, Math.min(seg, Math.max(0, grab.duracion - 0.05)));
-    manualHasta = 0;
-    if (tocando) tocar(seg); else { pos = seg; marcado.v = -1; marcar(pos); pintarBarra(); window.dibujarOnda?.(); }
+    manualHasta = quieta ? Date.now() + 1500 : 0;      // quieta: el clic fue en la letra, ya está a la vista
+    if (tocando) tocar(seg).then(() => { if (quieta) manualHasta = Date.now() + 1500; }); else { pos = seg; marcado.v = -1; marcar(pos); pintarBarra(); window.dibujarOnda?.(); }
 }
 function ponerVel(v) {
     v = Math.max(0.4, Math.min(1.2, Math.round(v * 20) / 20)); if (v === vel) return;
