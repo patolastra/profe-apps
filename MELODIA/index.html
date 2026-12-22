@@ -331,6 +331,8 @@ let contenidoBase = '';        // lo último guardado (para saber si hay cambios
 let paso = 1;
 let cursor = 0;                // índice en M.notas
 let compasSel = null;          // compás elegido para regrabar
+// De dónde parte ▶: el compás elegido o, con varias notas elegidas, el de la primera (OO)
+const compasLugar = () => compasSel !== null ? compasSel : selN.size ? Math.floor(Math.min(...[...selN].map(n => n.t)) / tpc()) : null;
 let nombres = 'solfeo';
 
 const tpc = () => M.compas * 4;                  // ticks por compás
@@ -587,7 +589,7 @@ function posicion() {      // el tick que se oye ahora
 }
 function escucharConGrabacion(desde = null) {
     const T = tpc(), P = pre(), { L } = linea(), vuelta = bucle ? { a: (bucle.a - P) * T, b: (bucle.b + 1 - P) * T } : null;
-    let d = desde ?? (vuelta ? vuelta.a : puntero !== null ? puntero - P * T : compasSel !== null ? compasSel * T : (M.notas.length && !adaptActual() ? Math.max(-P, -1) : -P) * T);
+    let d = desde ?? (vuelta ? vuelta.a : puntero !== null ? puntero - P * T : compasLugar() !== null ? compasLugar() * T : (M.notas.length && !adaptActual() ? Math.max(-P, -1) : -P) * T);
     if (vuelta && (d < vuelta.a || d >= vuelta.b - 0.5)) d = vuelta.a;
     const finLinea = (L.length - P) * T, conNotas = compasesNotas() * T;
     let h = vuelta ? vuelta.b : fuente === 'clic' && M.notas.length && d < conNotas ? conNotas : finLinea;
@@ -782,7 +784,7 @@ function escuchar() {
     if (!M.notas.length) return;
     const c = audio();
     // Desde el compás elegido (clic en el compás o en una nota); si no hay, desde el comienzo
-    const desde = compasSel !== null ? compasSel * tpc() : 0;
+    const desde = (compasLugar() ?? 0) * tpc();
     const inicio = c.currentTime + 0.12;
     const st = segTick();
     const fin = totalCompases() * tpc();
@@ -1241,8 +1243,10 @@ function deshacer(rehacer = false) {
     const de = rehacer ? hist.despues : hist.antes, a = rehacer ? hist.antes : hist.despues;
     if (!de.length) return;
     a.push(hist.actual); hist.actual = de.pop();
+    const lugar = compasSel, num = lugar !== null ? numCompas(lugar) : 0;
     cargarContenido(hist.actual); aplicarControles();
-    selN.clear(); compasSel = null; cursor = Math.max(0, Math.min(cursor, M.notas.length - 1));
+    selN.clear(); compasSel = lugar !== null ? lugar + num - numCompas(lugar) : null;      // sigue en el mismo compás de la canción (OO)
+    cursor = Math.max(0, Math.min(cursor, M.notas.length - 1));
     if (!M.notas.length && paso >= 3) paso = 1;
     huboCambio(); pintarTodo();
 }
@@ -1731,7 +1735,7 @@ document.getElementById('lienzo').addEventListener('click', e => {
     const c = e.target.closest('.compas');
     const x = e.clientX - document.getElementById('lienzo').getBoundingClientRect().left;
     const ci = c ? +c.dataset.c : Math.floor(x / (tpc() * PX)) - pre();
-    compasSel = compasSel === ci && puntero === null ? null : ci; puntero = null;
+    compasSel = ci; puntero = null;      // otro clic en el mismo compás lo deja elegido (OO): antes lo soltaba y ▶ volvía al comienzo
     pintarTodo();
 });
 // Doble clic en un hueco: una nota nueva de la figura más corta (la que el tapeo no alcanzó a tomar)

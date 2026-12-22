@@ -12907,7 +12907,16 @@ a HV/HW.*
 - **Probado** con una base de mentira: grabar (micrófono simulado), unir, marcar, palmas, guardar, borrar, Entrenador, mínimo y copia de la Pizarra. Palmas contra el audio: ±5 ms al 100 %, ±15 ms al 70 %, ±30 ms al 50 % (`adelanto()` compensa el estirado).
 - **Sin probar:** micrófono real, guardar con la cuenta, clase en curso con proyector, el botón del Plan. En una clase de reemplazo, uno hecho sobre grabación propia no se ofrece (es privada).
 
+- **DECISIÓN del PO (2026-12-22), por implementar:** crear un Canto con palmas exige primero el **tempo de la Ficha** y después la **rítmica de la melodía escrita** (Editor de Melodías); sin eso no se puede hacer. Marcar las sílabas directo ahí (● Marcar) le parece raro: deja de ser el camino.
+  Por definir con él: qué pasa con la grabación propia (su propio tempo y su rítmica) y que las sílabas sigan solas a la melodía cuando se corrige.
+
 ### ON. Ficha: la rueda acerca hacia el cursor, no hacia el mouse — PUBLICADA (2026-12-22)
 - **Necesidad (PO, marcando el tempo de "Cantó el gallo"):** el zoom de la rueda se iba al lugar del mouse y se perdía de vista lo que estaba trabajando. Lo espera como en Reaper.
 - **Hecho (`TEMPO/index.html`):** el cursor (sonando, la línea que avanza) queda quieto en la pantalla al acercar o alejar; si estaba fuera de la vista, llega al centro. Mayús + rueda sigue desplazando.
 - **Probado:** detenido, con el mouse a cada lado, con el cursor fuera de la vista y sonando; en Estructura (la onda es la misma en Tempo y Adaptaciones).
+
+### OO. Editor de Melodías: ▶ no vuelve al comienzo al hacer dos clics en un compás — PUBLICADA (2026-12-22)
+- **Necesidad (PO, 🐞 del 22/12, escribiendo el ritmo de "Cantó el gallo"):** con dos clics en un compás, ▶ partía desde el comienzo de la canción.
+- **Causa:** el segundo clic en el mismo compás lo soltaba, y sin compás elegido se parte del comienzo.
+- **Hecho (`MELODIA/index.html`):** otro clic lo deja elegido; deshacer conserva el compás; con varias notas elegidas, ▶ parte en el compás de la primera. Para oír desde el comienzo, clic en el primer compás.
+- **Probado** con el mouse sobre su melodía (sin guardar): dos clics lentos y rápidos, en la zona de notas y en la cabecera, recuadro, onda y deshacer.
