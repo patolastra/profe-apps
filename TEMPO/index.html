@@ -232,7 +232,7 @@
     <div class="ayuda fila-tempo">
         Se marca y se mueve solo el 1 de cada compás (líneas blancas); sus pulsos (líneas tenues) se reparten solos, parejos.
         Clic en la onda: mover el cursor · arrastrar un 1: moverlo · arrastrar el comienzo de una sección (franja de colores): llevarla a otro compás · doble clic: agregar un compás · <kbd>Supr</kbd>: borrar el elegido ·
-        rueda: acercar o alejar · <kbd>Mayús</kbd>+rueda: desplazar · <kbd>Espacio</kbd> o <kbd>K</kbd>: tocar / detener (marcando, <kbd>Enter</kbd> = el 1 de un compás, <kbd>Retroceso</kbd> quita el último y Espacio termina) ·
+        rueda: acercar o alejar hacia el cursor · <kbd>Mayús</kbd>+rueda: desplazar · <kbd>Espacio</kbd> o <kbd>K</kbd>: tocar / detener (marcando, <kbd>Enter</kbd> = el 1 de un compás, <kbd>Retroceso</kbd> quita el último y Espacio termina) ·
         <kbd>J</kbd> / <kbd>L</kbd>: 5 s atrás / adelante (marcando, J borra lo marcado desde ahí y sigues) · <kbd>{</kbd> <kbd>}</kbd> velocidad −/+ 5 %, <kbd>+</kbd> normal.
         Marcar sobre compases que ya existen los reemplaza en ese tramo. En rojo, los compases que se ven disparejos.
     </div>
@@ -801,16 +801,19 @@ zoom.addEventListener('wheel', e => {
     if (!buf) return;
     e.preventDefault();
     const r = zoom.getBoundingClientRect(), D = duracion();
-    navegar();
     if (!gesto || e.timeStamp - gestoT > 250) gesto = e.shiftKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY) ? 'mover' : 'zoom';
     gestoT = e.timeStamp;
     if (gesto === 'mover') {
+        navegar();
         const d = (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) / r.width * vista.dur;
         vista.ini = Math.max(0, Math.min(D - vista.dur, vista.ini + d));
     } else {
-        const s = segDeX(e.clientX - r.left, r.width), durPrev = vista.dur;
+        // El zoom va hacia el cursor (sonando, la línea que avanza), no hacia el mouse, como en Reaper (PO 2026-12-22):
+        // ese punto queda quieto en la pantalla; si estaba fuera de la vista, llega al centro
+        const s = oido() ?? cursor, f = (s - vista.ini) / vista.dur, lugar = f >= 0 && f <= 1 ? f : 0.5;
+        seguir = true;
         vista.dur = Math.max(1, Math.min(D, vista.dur * Math.exp(Math.max(-60, Math.min(60, e.deltaY)) * 0.003)));
-        vista.ini = Math.max(0, Math.min(D - vista.dur, s - (s - vista.ini) * vista.dur / durPrev));
+        vista.ini = Math.max(0, Math.min(D - vista.dur, s - lugar * vista.dur));
     }
     sucio = true;
 }, { passive: false });

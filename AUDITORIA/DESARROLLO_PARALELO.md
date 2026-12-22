@@ -12906,3 +12906,8 @@ a HV/HW.*
 - **Segunda mirada (otra sesión):** 15 hallazgos, todos corregidos (grabación sin subir al cerrar o al grabar dos veces, eco del propio guardado, micrófono abierto, Esc y salida del Entrenador, 6/8, palmas que siguen a la Ficha). `ws-guardando` alarga la espera del Workspace mientras sube.
 - **Probado** con una base de mentira: grabar (micrófono simulado), unir, marcar, palmas, guardar, borrar, Entrenador, mínimo y copia de la Pizarra. Palmas contra el audio: ±5 ms al 100 %, ±15 ms al 70 %, ±30 ms al 50 % (`adelanto()` compensa el estirado).
 - **Sin probar:** micrófono real, guardar con la cuenta, clase en curso con proyector, el botón del Plan. En una clase de reemplazo, uno hecho sobre grabación propia no se ofrece (es privada).
+
+### ON. Ficha: la rueda acerca hacia el cursor, no hacia el mouse — PUBLICADA (2026-12-22)
+- **Necesidad (PO, marcando el tempo de "Cantó el gallo"):** el zoom de la rueda se iba al lugar del mouse y se perdía de vista lo que estaba trabajando. Lo espera como en Reaper.
+- **Hecho (`TEMPO/index.html`):** el cursor (sonando, la línea que avanza) queda quieto en la pantalla al acercar o alejar; si estaba fuera de la vista, llega al centro. Mayús + rueda sigue desplazando.
+- **Probado:** detenido, con el mouse a cada lado, con el cursor fuera de la vista y sonando; en Estructura (la onda es la misma en Tempo y Adaptaciones).
