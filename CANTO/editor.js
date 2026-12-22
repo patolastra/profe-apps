@@ -493,11 +493,12 @@ function pararMarcar() {
     if (sel >= S.length) sel = -1;
     cambio();
 }
-// Una melodía del Editor de Melodías en la canción: una sílaba por nota, desde la sílaba elegida
+// Una melodía del Editor de Melodías en la canción: una sílaba por nota, desde la sílaba elegida. Sirve también solo el
+// ritmo, sin notas puestas (grado null); el grado 0 es silencio
 function deMelodia(id) {
     let d; try { d = JSON.parse(recursos.find(a => a.id === id).contenido); } catch (_) { return; }
     const [n, den] = (d.cifra || `${d.compas || 4}/4`).split('/').map(Number), porPulso = 16 / den;     // la melodía cuenta en semicorcheas
-    const p0 = mapa.pulsoDeCompas(d.inicio), T = d.notas.filter(x => x[2]).map(x => +mapa.segDePulso(p0 + x[0] / porPulso).toFixed(3));
+    const p0 = mapa.pulsoDeCompas(d.inicio), T = d.notas.filter(x => x[2] !== 0).map(x => +mapa.segDePulso(p0 + x[0] / porPulso).toFixed(3));
     let k = sel; if (k < 0) { k = S.findIndex(o => !conT(o.s)); if (k < 0) k = 0; }
     const m = Math.min(T.length, S.length - k); if (m <= 0) return;
     if (S.slice(k, k + m).some(o => conT(o.s)) && !confirm(`Reemplaza las marcas de ${m} sílabas. ¿Seguir?`)) return;
