@@ -26,10 +26,13 @@ window.Instrumentos = (() => {
         const audio = d => ({ ...d.audio, karaoke: d.audio.karaoke || karaoke || null, saltos: [{ desde: 0, hasta: DESDE }, { desde: HASTA, hasta: 9999 }] });
         const practicar = [{ nombre: 'Estrofa', desde: 64.089, hasta: CORO }, { nombre: 'Coro', desde: CORO, hasta: HASTA }];
         const M = arreglo.metalofono, K = arreglo.cajon;
-        const notas = M.notas.filter(n => dentro(n.s));
         // Ukelele: la línea del metalófono, repartida en compases (en negras) para el Lector
         const P = tempo.pulsos;
         const negra = s => { let i = 0; while (i + 2 < P.length && P[i + 1] <= s + 1e-4) i++; return i + (s - P[i]) / (P[i + 1] - P[i]); };
+        // Los dos últimos compases de la estrofa (67 y 68) repiten el Do del 66, para ir al coro (PO); solo en la demo
+        const enCompas = n => Math.floor(negra(n.s) / NEGRAS + 0.02) + 1;
+        const notas = M.notas.filter(n => dentro(n.s)), ultimo = notas.find(n => enCompas(n) === C_CORO - 3);
+        notas.forEach((n, i) => { if (ultimo && [C_CORO - 2, C_CORO - 1].includes(enCompas(n))) notas[i] = { ...ultimo, s: n.s, e: n.e }; });
         const r = v => Math.round(v * 12) / 12, compases = [];
         for (let c = C1; c < C_FIN; c++) {
             const q = (c - 1) * NEGRAS, g = c < C_CORO ? 'estrofa' : 'coro';
