@@ -13022,3 +13022,4 @@ a HV/HW.*
 - **Siempre clara (PO, 29/12):** el navegador del celular en modo oscuro cambiaba los colores; `color-scheme: only light` en la demo, el CV y los instrumentos embebidos lo impide (comprobado en Chrome con el oscuro forzado; falta el celular del PO). Texto del resultado, el que dictó el PO.
 - **Fotos en la sala (PO, 29/12):** se publicaron un rato, difuminadas, y el PO decidió sacarlas: Resultado lleva solo el audio.
 - **Anécdota y canción más larga (PO, 29/12):** en Resultado, bajo el audio, el texto del PO (`.anecdota`); la canción de la demo llega ahora al compás 100 (122,9 s; antes 84) en la letra y los tres instrumentos, con la parte "Final del coro". El cajón no toca en esos últimos compases, igual que en el arreglo real.
+- **Mensaje de entrada (PO, 29/12):** en Planificación, entre el curso y la bitácora, "A quien corresponda…" (`saludo` en `demo/demo.js`).

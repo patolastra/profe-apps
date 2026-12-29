@@ -80,10 +80,11 @@
         return s;
     }
     const cabeza = () => { const c = crear('div', 'cab'); c.append(crear('b', '', CLASE.curso), crear('span', '', CLASE.fecha)); return c; };
+    const saludo = crear('p', 'saludo', 'A quien corresponda: esta es la planificación de una clase real, hecha a un curso durante este año. Incluye anotaciones, objetivos de aprendizaje, diapositivas y recursos pedagógicos. Todo se puede revisar y probar: abra las diapositivas, escuche la canción y toque los instrumentos.');
     const nota = crear('div', 'nota-profe');
     nota.append(crear('b', '', 'Bitácora:'));
     CLASE.nota.split('\n').forEach(x => nota.append(crear('div', '', x)));
-    $('#planificar').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
+    $('#planificar').append(cabeza(), saludo, nota, ...CLASE.actividades.map(actividad));
     const una = id => CLASE.actividades.find(a => a.id === id);
     $('#cantar').append(cabeza(), actividad(una('cantar')));
     $('#tocar').append(cabeza(), actividad(una('tocar')));
