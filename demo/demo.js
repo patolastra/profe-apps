@@ -123,7 +123,8 @@
         capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
         document.body.style.overflow = 'hidden';
         $('#volver').textContent = tarea ? 'Ver la demo completa' : paso === 'planificar' && innerWidth > 600 ? '← Volver al plan' : '← Volver';
-        if (!tarea) document.documentElement.requestFullscreen?.().catch(() => {});
+        if (!tarea) document.documentElement.requestFullscreen?.()
+            .then(() => { if (ve === 'inst') return screen.orientation?.lock?.('landscape'); }).catch(() => {});
         pedirGiro();
     }
     function cerrarCapa() {

@@ -111,12 +111,16 @@ window.Instrumentos = (() => {
     function abrir(caja, inst) {
         cerrar(caja);
         const f = document.createElement('iframe');
-        f.dataset.instReal = inst; f.allow = 'autoplay; fullscreen';
+        // Sin pantalla completa propia: el Lector la pedía solo para él y tapaba la barra con ← Volver (la pide la demo, con la barra)
+        f.dataset.instReal = inst; f.allow = "autoplay; fullscreen 'none'";
         f.title = { metalofono: 'Metalófono', cajon: 'Cajón', ukelele: 'Ukelele en tablatura' }[inst];
         f.src = (inst === 'ukelele' && editando ? '../tabs/index.html?vista=arreglo&i=ukelele' : APPS[inst].url) + '&v=' + VERSION + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
         if (inst === 'ukelele') f.style.visibility = 'hidden';
         // El celular en modo oscuro no les cambia los colores: cada uno se ve como es
-        f.addEventListener('load', () => { try { f.contentDocument.documentElement.style.colorScheme = 'only light'; } catch (_) {} });
+        // (el Metalófono ya se protege solo). La página va siempre clara, pero al instrumento se le dice el modo real del celular:
+        // si no, algunos navegadores se saltan su protección y lo oscurecen igual
+        if (matchMedia('(prefers-color-scheme: dark)').matches) f.style.colorScheme = 'dark';
+        if (inst !== 'metalofono') f.addEventListener('load', () => { try { f.contentDocument.documentElement.style.colorScheme = 'only light'; } catch (_) {} });
         caja.append(f);
         if (inst === 'ukelele') lector(f); else f.addEventListener('load', () => f.focus());
     }
