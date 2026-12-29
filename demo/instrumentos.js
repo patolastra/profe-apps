@@ -19,6 +19,7 @@ window.Instrumentos = (() => {
     repetir({ '51:0:82': 1, '52:0:87': 3, '53:0:86': 2 }, 4, 68);
     repetir({ '70:0.5:91': 3, '70:1.5:94': 1, '71:0.5:91': 3, '72:0:89': 1, '72:0.5:87': 2, '72:1:91': 3, '72:1.5:89': 1, '73:0.5:86': 2 }, 8, 84);
     let digit = structuredClone(DIGITACION), editando = false;
+    const VERSION = 'ow2';   // subirla al cambiar el Lector, el Cajón o el Metalófono: si no, el navegador puede abrir la copia antigua
     const dentro = s => s >= DESDE - 0.02 && s < HASTA - 0.02;
     let datos = null;
 
@@ -112,7 +113,7 @@ window.Instrumentos = (() => {
         const f = document.createElement('iframe');
         f.dataset.instReal = inst; f.allow = 'autoplay; fullscreen';
         f.title = { metalofono: 'Metalófono', cajon: 'Cajón', ukelele: 'Ukelele en tablatura' }[inst];
-        f.src = (inst === 'ukelele' && editando ? '../tabs/index.html?vista=arreglo&i=ukelele' : APPS[inst].url) + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
+        f.src = (inst === 'ukelele' && editando ? '../tabs/index.html?vista=arreglo&i=ukelele' : APPS[inst].url) + '&v=' + VERSION + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
         if (inst === 'ukelele') f.style.visibility = 'hidden';
         caja.append(f);
         if (inst === 'ukelele') lector(f); else f.addEventListener('load', () => f.focus());

@@ -13016,3 +13016,5 @@ a HV/HW.*
 - **Medido** (demora simulada de 0,24 s): ukelele ~270 → ±14 ms · cajón ~80 → ±14 · metalófono ~40 → 7 a 23. Lector revisado: pausa, seguir, saltar y repetir.
 - **Lugares:** demo, Editor de arreglos, Plan y links de estudiantes de esos tres. El reproductor común lo usan además Piano, Ficha, Armonía, Melodías, Canto y Ensayo: **no se midieron**. Queda un adelanto fijo de ~24 ms de la canción por el cambio de tono.
 - **Por comprobar:** el oído del PO; celular real.
+- **Copia antigua (29/12):** el PO recargó la demo y siguió oyendo el ukelele tarde: su navegador abrió el Lector guardado (el servidor no recibió el pedido). `VERSION` en `demo/instrumentos.js` va en la dirección de los tres instrumentos; **subirla al cambiar el Lector, el Cajón o el Metalófono**. Sonido real del ukelele medido en 22 notas: 5 a 28 ms.
+- **Sin revisar:** las tablaturas normales del Lector (sin arreglo) siguen tocando cada nota al verla pasar; con un parlante Bluetooth podrían sonar tarde igual.
