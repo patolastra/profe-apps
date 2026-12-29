@@ -7,7 +7,6 @@
     const RESULTADO = 'resultado.mp3';   // la presentación en la graduación de kínder, solo audio (el video no se muestra)
     const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '56952205573' };   // teléfono con código de país, solo números: 569XXXXXXXX
 
-    const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
     const DESDE = 62.9, HASTA = 122.9, CORO = 84.4;   // una estrofa y el coro, hasta «no fui feliz» (la anécdota de Resultado), en segundos
     const NOMBRE = 'El Dinosaurio Anacleto';
 
@@ -212,9 +211,10 @@
     // Suena en el tono del arreglo, igual que los instrumentos (comun/grabacion-tono.js), no en el de la grabación original
     let ctx = null, salida = null, cancion = null, tono = 0, cual = 'melodia', pos = DESDE, turno = 0, cargando = false;
     let lineas = [], audios = {}, listo = false, verso = -1;
-    const pedir = u => fetch(BASE + u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    // Copias propias de la demo: las de los estudiantes se quitan solas al vencer su «Disponible hasta». Si se rehacen, subir ?v=
+    const pedir = u => fetch(u + '?v=1').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     async function cargar() {
-        const [c, a, t] = await Promise.all([pedir('cancion/mpkev7qfxkbw.json'), pedir('arreglo/mwj7krwrrajn.json'), pedir('tempo/mpkev7qfxkbw.json')]);
+        const [c, a, t] = await Promise.all([pedir('cancion.json'), pedir('arreglo.json'), pedir('tempo.json')]);
         Instrumentos.preparar(a, t, c.audios.karaoke);
         lineas = c.lineas.filter(l => l.t != null && l.t >= DESDE && l.t < HASTA - 1);
         audios = c.audios;
