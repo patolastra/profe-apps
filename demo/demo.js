@@ -4,7 +4,7 @@
     'use strict';
 
     // ── Lo que falta completar ──
-    const RESULTADO = null;   // audio del ensayo final: solo con la autorización confirmada por Pato
+    const RESULTADO = 'resultado.mp3';   // la presentación en la graduación de kínder, solo audio (el video no se muestra)
     const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '56952205573' };   // teléfono con código de país, solo números: 569XXXXXXXX
 
     const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
@@ -335,7 +335,7 @@
     });
     function abrir(id, sinHistoria) {
         if (!PASOS.some(p => p[0] === id)) id = PASOS[0][0];
-        paso = null; cerrarCapa();
+        paso = null; cerrarCapa(); $('#resultado-audio audio')?.pause();
         paso = id;
         $('#entrada').hidden = true; $('#recorrido').hidden = false;
         $$('.paso').forEach(s => s.classList.toggle('on', s.id === id));
@@ -347,7 +347,7 @@
         if (!sinHistoria) history.pushState(null, '', '#/' + id);   // con / para que el navegador no salte al apartado
         scrollTo(0, 0);
     }
-    function portada() { paso = null; cerrarCapa(); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
+    function portada() { paso = null; cerrarCapa(); $('#resultado-audio audio')?.pause(); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
     $('#entrar').onclick = () => abrir('planificar');
     $('#a-portada').onclick = () => { menu(false); history.pushState(null, '', location.pathname); portada(); };
     $('#b-menu').onclick = () => menu(!document.body.classList.contains('menu'));
@@ -359,10 +359,35 @@
     let avisoT;
     function avisar(x) { $('#aviso').textContent = x; clearTimeout(avisoT); avisoT = setTimeout(() => { $('#aviso').textContent = ''; }, 4500); }
 
+    // ── Un audio con su onda, como en WhatsApp: clic o arrastrar = ir ahí. alturas: el volumen de cada trozo, ya calculado ──
+    function onda(caja, src, alturas) {
+        const a = document.createElement('audio'), b = crear('button', 'onda-b'), o = crear('div', 'onda-o'), t = crear('span', 'onda-t');
+        a.preload = 'metadata'; a.src = src; caja.classList.add('onda'); caja.append(a, b, o, t);
+        alturas.forEach(h => { const i = crear('i'); i.style.height = h + '%'; o.append(i); });
+        o.tabIndex = 0; o.setAttribute('role', 'slider'); o.setAttribute('aria-label', 'Avance del audio'); o.setAttribute('aria-valuemin', 0);
+        const reloj = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+        const pintar = () => {
+            const d = a.duration || 0, p = d ? a.currentTime / d * alturas.length : 0;
+            [...o.children].forEach((i, n) => i.style.setProperty('--va', Math.round(Math.max(0, Math.min(1, p - n)) * 100) + '%'));
+            t.textContent = reloj(a.currentTime || a.duration || 0);
+            o.setAttribute('aria-valuemax', Math.round(d)); o.setAttribute('aria-valuenow', Math.round(a.currentTime)); o.setAttribute('aria-valuetext', reloj(a.currentTime));
+        };
+        const boton = () => { b.innerHTML = a.paused ? '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>' : '<svg viewBox="0 0 24 24"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>'; b.setAttribute('aria-label', a.paused ? 'Escuchar' : 'Pausa'); };
+        const cuadro = () => { pintar(); if (!a.paused) requestAnimationFrame(cuadro); };
+        const irA = x => { const r = o.getBoundingClientRect(); if (a.duration) a.currentTime = Math.max(0, Math.min(0.999, (x - r.left) / r.width)) * a.duration; pintar(); };
+        b.onclick = () => a.paused ? a.play().catch(() => {}) : a.pause();
+        a.onplay = () => { parar(); boton(); cuadro(); }; a.onpause = () => { boton(); pintar(); };
+        a.onended = () => { a.currentTime = 0; }; a.onloadedmetadata = a.onseeked = a.ontimeupdate = pintar;
+        o.onpointerdown = e => { if (e.button) return; o.setPointerCapture(e.pointerId); irA(e.clientX); };
+        o.onpointermove = e => { if (o.hasPointerCapture(e.pointerId)) irA(e.clientX); };
+        o.onkeydown = e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { e.preventDefault(); a.currentTime = Math.max(0, Math.min(a.duration - 0.1, a.currentTime + d)); } else if (e.code === 'Space') { e.preventDefault(); b.onclick(); } };
+        boton(); pintar();
+    }
+
     // ── Lo que falta (en este computador se ve marcado; publicado, no aparece) ──
     const falta = (caja, x) => { if (enPrueba) $(caja).append(crear('p', 'falta', x)); };
-    if (RESULTADO) { const a = document.createElement('audio'); a.controls = true; a.src = RESULTADO; a.style.width = '100%'; $('#resultado-audio').append(a); a.onplay = parar; }
-    else falta('#resultado-audio', 'Por completar: el audio del ensayo final.');
+    if (RESULTADO) onda($('#resultado-audio'), RESULTADO, [76,83,75,81,77,71,75,68,66,58,83,81,66,67,57,62,65,68,56,54,59,59,66,78,52,52,67,48,16,20,35,24,33,20,35,34,24,23,39,51,49,40,36,47,39,35,45,40,44,46,65,61,41,23,28,100,100,93,65,71,61,62,44,10]);
+    else falta('#resultado-audio', 'Por completar: el audio de la presentación.');
     const via = (que, dato, enlace, fuera) => {
         const a = crear('a'); a.href = enlace; a.append(crear('small', '', que), crear('b', '', dato));
         if (fuera) { a.target = '_blank'; a.rel = 'noopener'; }
