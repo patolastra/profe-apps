@@ -67,7 +67,7 @@
         if (a.diapos) {
             const c = crear('div', 'diapos');
             a.diapos.forEach(raw => {
-                const b = crear('button', 'diapo'); b._raw = raw;
+                const b = crear('button', raw === '@grupos' ? 'diapo de-grupos' : 'diapo'); b._raw = raw;
                 b.setAttribute('aria-label', 'Ver la diapositiva en grande');
                 b._act = a; b.onclick = () => verDiapo(b);
                 c.append(b);
@@ -94,7 +94,16 @@
     $('#tit-tocar').textContent = una('tocar').titulo;
     $('#oa-tocar').innerHTML = EditorBloques.html(una('tocar').texto.split('\n').filter(l => l.startsWith('OA:')).join('\n'), { objetivo: true });
     Diapo.aplicarTema(document.documentElement, Diapo.TEMAS[0]);
-    const miniaturas = de => $$('.diapo', de).forEach(b => Diapo.miniatura(b, b._raw));
+    // La diapositiva '@grupos' se dibuja aquí, a la medida de su caja; las demás, con la pieza de la Pizarra
+    function dibujar(caja, raw) {
+        if (raw !== '@grupos') return Diapo.miniatura(caja, raw);
+        const { w, h } = Diapo.tamPizarra(), g = crear('div', 'g-diapo');
+        caja.classList.add('de-grupos'); caja.style.aspectRatio = w + ' / ' + h;
+        g.append(crear('strong', '', 'GRUPOS DE TRABAJO'));
+        CLASE.actividades.find(a => a.grupos).grupos.forEach(([n, m]) => { const x = crear('div'); x.append(crear('b', '', n)); m.forEach(y => x.append(crear('span', '', y))); g.append(x); });
+        caja.replaceChildren(g);
+    }
+    const miniaturas = de => $$('.diapo', de).forEach(b => dibujar(b, b._raw));
 
     // ── Pantalla completa ──
     const capa = $('#capa');
@@ -173,7 +182,7 @@
         const caja = $('#escena .diapo'); if (!caja) return;
         const e = $('#escena'), { w, h } = Diapo.tamPizarra(), an = Math.min(e.clientWidth, e.clientHeight * w / h);
         caja.style.width = an + 'px'; caja.style.left = (e.clientWidth - an) / 2 + 'px'; caja.style.top = (e.clientHeight - an * h / w) / 2 + 'px';
-        Diapo.miniatura(caja, caja._raw);
+        dibujar(caja, caja._raw);
     }
 
     // ── Instrumentos reales ──
@@ -355,5 +364,5 @@
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
-    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=5' }));   // ✏️ solo en el computador de Pato
+    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=6' }));   // ✏️ solo en el computador de Pato
 })();
