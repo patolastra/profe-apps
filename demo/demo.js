@@ -53,7 +53,7 @@
         a.abre.forEach(k => {
             const b = crear('button', 'canc');
             b.innerHTML = `<span><small>${ABRE[k][0]}</small><b>${NOMBRE}</b></span><span class="abrir">${ABRE[k][1]}</span>`;
-            b.onclick = () => { antes?.(); k === 'letra' ? verLetra() : verInstrumento(k); };
+            b.onclick = () => { anotarSitio(b); antes?.(); k === 'letra' ? verLetra() : verInstrumento(k); };
             f.append(b);
         });
         return f;
@@ -102,7 +102,23 @@
     // ── Pantalla completa ──
     const capa = $('#capa');
     let volverAlFin = null;   // un recurso abierto desde la pantalla final vuelve a ella
+    // Al volver, la página queda donde iba: en lo que se abrió o en la última diapositiva vista
+    let sitioT, sitio = null;   // { el, top }: top = altura en la pantalla al abrir; null = al centro
+    function anotarSitio(el) { if (capa.hidden) sitio = { el, top: el.getBoundingClientRect().top }; }
+    function reponerSitio() {
+        if (!sitio || !capa.hidden || !sitio.el.offsetParent) return;
+        const c = sitio.el.getBoundingClientRect();
+        scrollBy({ top: c.top - (sitio.top ?? (innerHeight - c.height) / 2), behavior: 'instant' });
+    }
+    // Salir de la pantalla completa cambia el tamaño un poco después: se repone hasta 1,5 s, o hasta que la persona se mueva
+    document.addEventListener('fullscreenchange', () => requestAnimationFrame(() => requestAnimationFrame(reponerSitio)));
+    addEventListener('resize', () => requestAnimationFrame(() => requestAnimationFrame(reponerSitio)));
+    ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(x => addEventListener(x, () => { if (capa.hidden) sitio = null; }, { passive: true, capture: true }));
+    // El Atrás del celular o del navegador cierra lo abierto, en vez de salir de la planificación
+    let atrasPropio = false;
+    history.scrollRestoration = 'manual';
     function abrirCapa(ve, titulo) {
+        if (!tarea && !history.state?.capa) history.pushState({ capa: 1 }, '', location.href);
         parar();
         capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
         document.body.style.overflow = 'hidden';
@@ -116,6 +132,9 @@
         parar(); capa.hidden = true; document.body.style.overflow = '';
         $('#escena').replaceChildren(); Instrumentos.cerrar($('#capa-inst')); pedirGiro();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        if (history.state?.capa) { atrasPropio = true; history.back(); }
+        reponerSitio(); requestAnimationFrame(() => requestAnimationFrame(reponerSitio));   // las miniaturas se reacomodan un cuadro después
+        clearTimeout(sitioT); sitioT = setTimeout(() => { if (capa.hidden) sitio = null; }, 1500);
     }
     $('#volver').onclick = () => tarea ? (location.href = location.pathname) : volverAlFin ? volverAlFin() : cerrarCapa();
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
@@ -123,7 +142,7 @@
     // En grande se pasan como en la clase compartida: clic, ◀ ▶, flechas o deslizando; solo las de esa actividad (PO)
     let diapos = [], nDiapo = 0;
     function verDiapo(boton) {
-        boton.blur();
+        boton.blur(); anotarSitio(boton);
         diapos = $$('button.diapo', boton.parentElement);
         abrirCapa('diapo', '');
         irDiapo(diapos.indexOf(boton));
@@ -132,6 +151,7 @@
         if (i === diapos.length) return finActividad();
         if (!diapos[i]) return;
         nDiapo = i;
+        if (sitio?.el !== diapos[i]) sitio = { el: diapos[i], top: null };
         const caja = crear('div', 'diapo'); caja._raw = diapos[i]._raw;
         $('#escena').replaceChildren(caja);
         $('#capa-tit').textContent = diapos[i]._act.titulo;
@@ -306,7 +326,7 @@
     // ── Recorrido ──
     let paso = null;
     function menu(abierto) { document.body.classList.toggle('menu', abierto); $('#b-menu').setAttribute('aria-expanded', abierto); }
-    const PASOS = [['planificar', 'Planificar'], ['cantar', 'Cantar'], ['tocar', 'Tocar'], ['casa', 'En casa'], ['resultado', 'Resultado'], ['mas', 'Y además'], ['contacto', 'Contacto']]
+    const PASOS = [['planificar', 'Planificación'], ['cantar', 'Cantar'], ['tocar', 'Tocar'], ['casa', 'En casa'], ['resultado', 'Resultado'], ['mas', 'Y además'], ['contacto', 'Contacto']]
         .filter(([id]) => id !== 'resultado' || RESULTADO || enPrueba);
     PASOS.forEach(([id, nombre]) => {
         const b = crear('button');
@@ -333,7 +353,7 @@
     $('#b-menu').onclick = () => menu(!document.body.classList.contains('menu'));
     $('#velo').onclick = () => menu(false);
     $$('[data-ir]').forEach(b => { b.onclick = () => abrir(b.dataset.ir); });
-    addEventListener('popstate', () => { if (tarea) return; const id = location.hash.slice(2); if (id) abrir(id, true); else portada(); });
+    addEventListener('popstate', () => { if (tarea) return; if (atrasPropio) { atrasPropio = false; return; } if (!capa.hidden) return volverAlFin ? volverAlFin() : cerrarCapa(); const id = location.hash.slice(2); if (id) abrir(id, true); else portada(); });
     addEventListener('resize', acomodarDiapo);
 
     let avisoT;
