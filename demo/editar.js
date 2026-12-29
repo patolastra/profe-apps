@@ -106,18 +106,31 @@ body:not(.editando) [data-orig]:empty::after { content: none; }
     const barra = document.createElement('div'); barra.id = 'ed';
     const bE = crear('button', ''), bC = crear('button', ''), bD = crear('button', 'Deshacer todo');
     barra.append(bD, bC, bE); document.body.append(barra);
-    const lista = () => [...Object.entries(C.t).map(([a, b]) => `«${a}» → ${b ? `«${b}»` : 'BORRAR'}`), ...Object.entries(C.d).map(([a, b]) => `DIAPOSITIVA\n${a}\n→\n${b || 'BORRAR'}`)];
+    const lista = () => [...Object.entries(C.t).map(([a, b]) => `«${a}» → ${b ? `«${b}»` : 'BORRAR'}`), ...Object.entries(C.d).map(([a, b]) => `DIAPOSITIVA\n${a}\n→\n${b || 'BORRAR'}`),
+        ...(igual(I.digitacion) ? [] : ['DIGITACIÓN DEL UKELELE\n' + JSON.stringify(I.digitacion)])];
+    // ✏️ Digitación del ukelele: aparece con la tablatura abierta. Doble clic en una nota = cuerda y dedo
+    const CLAVE_D = 'demo_digitacion', I = window.Instrumentos, igual = d => JSON.stringify(orden(d)) === JSON.stringify(orden(I.DIGITACION));
+    const orden = d => Object.fromEntries(['lugar', 'nota', 'oct', 'dedo'].map(k => [k, Object.entries(d[k] || {}).sort(([a], [b]) => a < b ? -1 : 1)]));
+    try { const d = JSON.parse(localStorage.getItem(CLAVE_D)); if (d) { if (igual(d)) localStorage.removeItem(CLAVE_D); else I.digitacion = d; } } catch (_) {}
+    I.alCambiar = () => { if (igual(I.digitacion)) localStorage.removeItem(CLAVE_D); else localStorage.setItem(CLAVE_D, JSON.stringify(I.digitacion)); pintar(); };
+    const bU = crear('button', ''); barra.prepend(bU);
+    const caja = document.querySelector('#capa-inst'), uke = () => !document.querySelector('#capa').hidden && caja.querySelector('[data-inst-real="ukelele"]');
+    bU.onclick = () => { I.editando = !I.editando; I.abrir(caja, 'ukelele'); pintar(); };
+    new MutationObserver(() => { if (!uke() && I.editando) I.editando = false; pintar(); }).observe(caja, { childList: true });
     function pintar() {
+        bU.hidden = !uke(); bE.hidden = !!uke();
+        bU.textContent = I.editando ? '✓ Terminar digitación' : '✏️ Editar digitación'; bU.setAttribute('aria-pressed', I.editando);
+        bU.title = I.editando ? 'Doble clic en una nota: cuerda y dedo. Con un recuadro eliges varias' : '';
         const n = lista().length;
         bE.textContent = on ? '✓ Terminar de editar' : '✏️ Editar textos'; bE.setAttribute('aria-pressed', on);
         bC.textContent = `Copiar cambios (${n})`; bC.hidden = bD.hidden = !n;
     }
     bE.onclick = () => { on = !on; document.body.classList.toggle('editando', on); pintar(); };
     bC.onclick = () => {
-        const t = ventana('Cambios de texto de la demo', lista().join('\n\n'), 'Copiar', x => { x.select(); document.execCommand('copy'); });
+        const t = ventana('Cambios de la demo', lista().join('\n\n'), 'Copiar', x => { x.select(); document.execCommand('copy'); });
         t.readOnly = true;
     };
-    bD.onclick = () => { if (confirm('¿Deshacer todos los cambios de texto?')) { C = { t: {}, d: {} }; guardar(); aplicar(); } };
+    bD.onclick = () => { if (confirm('¿Deshacer todos los cambios de texto y de digitación?')) { C = { t: {}, d: {} }; I.digitacion = I.DIGITACION; I.alCambiar(); guardar(); aplicar(); if (uke()) I.abrir(caja, 'ukelele'); } };
     // Lo que Claude ya dejó fijo en la demo sale solo de la lista: su original ya no está y lo nuevo sí
     const hoy = new Set(textos().map(n => n.data.trim())), hoyD = new Set([...document.querySelectorAll('button.diapo:not(.de-grupos)')].map(b => b._raw));
     const PEDIDOS = ['Inicio / agregar OA', '¿Cómo salió? $Levanta', 'Montaje 1 /// OA', '(emoticon dinosaurio)', 'van desde...'];   // indicaciones escritas como texto que ya se hicieron

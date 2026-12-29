@@ -9,6 +9,9 @@ window.Instrumentos = (() => {
         cajon: { url: '../CAJON-PERUANO/index.html?vista=arreglo', listo: 'cajon-listo', tipo: 'arreglo-cajon' },
         ukelele: { url: '../tabs/index.html?r=demo&i=ukelele' }   // el Lector, en su modo estudiante (ver lector())
     };
+    // Digitación del ukelele: lugar = cuerda de cada altura (69 = La, al aire en la 1ª; 67 = Sol, en la 2ª; 70 = Si♭, en la 1ª); nota y dedo = notas sueltas
+    const DIGITACION = { lugar: { 69: 1, 67: 2, 70: 1 }, nota: {}, oct: {}, dedo: {} };
+    let digit = structuredClone(DIGITACION), editando = false;
     const dentro = s => s >= DESDE - 0.02 && s < HASTA - 0.02;
     let datos = null;
 
@@ -39,14 +42,35 @@ window.Instrumentos = (() => {
     }
 
     const abiertos = new Map();   // marco → instrumento (listo para recibir)
+    const ukelele = () => ({ ...structuredClone(datos.ukelele), ...structuredClone(digit) });
+    // Espacio = tocar o pausar, aunque el teclado siga en la página de la demo
+    addEventListener('keydown', e => {
+        const f = document.querySelector('iframe[data-inst-real]');
+        if (e.code !== 'Space' || !f || document.querySelector('#capa')?.hidden || e.target.closest?.('button, input, textarea')) return;
+        e.preventDefault(); if (e.repeat) return;
+        f.focus(); espacio(f);
+    });
+    function espacio(f) {
+        const w = f.contentWindow, d = f.contentDocument;
+        if (f.dataset.instReal !== 'ukelele') { d.body.dispatchEvent(new w.KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true })); return; }
+        if (f.style.visibility) return;   // todavía cargando
+        d.getElementById(w.eval('isPlaying || despertarPendiente') ? 'btnPause' : 'btnPlay').onclick();
+    }
     // El Lector del estudiante no recibe mensajes: busca un arreglo «demo», que no existe, y entonces se le carga el nuestro
     function lector(f) {
         if (!f.isConnected) return;
         let no = null;
-        try { no = f.contentDocument.getElementById('accesoNoDisponible'); } catch (_) {}
+        try { no = editando ? f._listo && f.contentDocument.body : f.contentDocument.getElementById('accesoNoDisponible'); } catch (_) {}
         if (!no || !datos) { setTimeout(lector, 60, f); return; }
         f.contentDocument.head.insertAdjacentHTML('beforeend', '<style>#btnAbrirCtrl, #btnAbrirCtrl + * { display: none !important; }</style>');   // aquí no se abre la Biblioteca
-        no.remove(); f.contentWindow.arrCargar(datos.ukelele); f.style.visibility = '';
+        if (!editando) no.remove();
+        f.contentWindow.eval('clickOn = false');   // sin metrónomo al abrir (se prende en Pistas)
+        f.contentWindow.arrCargar(ukelele()); f.style.visibility = '';
+        f.contentDocument.addEventListener('keydown', e => {   // el mismo camino que el botón ▶
+            if (e.code !== 'Space' || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+            e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) espacio(f);
+        }, true);
+        f.focus();
         // Al llegar al final del trozo se detiene y vuelve al comienzo (su reloj seguiría con el resto de la canción)
         const w = f.contentWindow, reloj = setInterval(() => {
             if (!f.isConnected) { clearInterval(reloj); return; }
@@ -57,19 +81,37 @@ window.Instrumentos = (() => {
     addEventListener('message', e => {
         const f = [...document.querySelectorAll('iframe[data-inst-real]')].find(x => x.contentWindow === e.source);
         const inst = f?.dataset.instReal;
+        if (inst === 'ukelele' && editando) { cambioDigitacion(f, e.data || {}); return; }
         if (!inst || e.data?.tipo !== APPS[inst].listo) return;
         abiertos.set(f, inst); enviar(inst, f);
     });
+    // ✏️ Digitación (solo en el computador de Pato, desde editar.js): el Lector en su vista editable avisa cada cambio
+    function cambioDigitacion(f, m) {
+        if (m.tipo === 'lector-listo') { f._listo = true; return; }
+        const poner = (o, k, v) => { if (v === null || v === undefined) delete o[k]; else o[k] = v; };
+        if (m.tipo === 'arreglo-notas') {
+            (m.cambios || []).forEach(c => { poner(digit.nota, c.clave, c.cuerda); if ('oct' in c) poner(digit.oct, c.clave, c.oct); });
+            (m.lugares || []).forEach(q => poner(digit.lugar, q.ms, q.cuerda));
+        } else if (m.tipo === 'arreglo-dedos') (m.cambios || []).forEach(c => poner(digit.dedo, c.clave, c.dedo));
+        else return;
+        f.contentWindow.arrCargar(ukelele());
+        api.alCambiar?.();
+    }
     function abrir(caja, inst) {
         cerrar(caja);
         const f = document.createElement('iframe');
         f.dataset.instReal = inst; f.allow = 'autoplay; fullscreen';
         f.title = { metalofono: 'Metalófono', cajon: 'Cajón', ukelele: 'Ukelele en tablatura' }[inst];
-        f.src = APPS[inst].url + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
+        f.src = (inst === 'ukelele' && editando ? '../tabs/index.html?vista=arreglo&i=ukelele' : APPS[inst].url) + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
         if (inst === 'ukelele') f.style.visibility = 'hidden';
         caja.append(f);
-        if (inst === 'ukelele') lector(f);
+        if (inst === 'ukelele') lector(f); else f.addEventListener('load', () => f.focus());
     }
     function cerrar(caja) { caja.querySelectorAll('iframe').forEach(f => { abiertos.delete(f); f.remove(); }); }
-    return { preparar, abrir, cerrar };
+    const api = {
+        preparar, abrir, cerrar, DIGITACION, alCambiar: null,
+        get digitacion() { return digit; }, set digitacion(d) { digit = structuredClone(d); },
+        get editando() { return editando; }, set editando(v) { editando = v; }
+    };
+    return api;
 })();
