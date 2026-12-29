@@ -115,6 +115,8 @@ window.Instrumentos = (() => {
         f.title = { metalofono: 'Metalófono', cajon: 'Cajón', ukelele: 'Ukelele en tablatura' }[inst];
         f.src = (inst === 'ukelele' && editando ? '../tabs/index.html?vista=arreglo&i=ukelele' : APPS[inst].url) + '&v=' + VERSION + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
         if (inst === 'ukelele') f.style.visibility = 'hidden';
+        // El celular en modo oscuro no les cambia los colores: cada uno se ve como es
+        f.addEventListener('load', () => { try { f.contentDocument.documentElement.style.colorScheme = 'only light'; } catch (_) {} });
         caja.append(f);
         if (inst === 'ukelele') lector(f); else f.addEventListener('load', () => f.focus());
     }
