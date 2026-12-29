@@ -100,7 +100,7 @@
         parar(); Instrumentos.cerrar($('#marco'));
         capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
         document.body.style.overflow = 'hidden';
-        $('#volver').textContent = tarea ? 'Ver la demo completa' : paso === 'planificar' ? '← Volver al plan' : '← Volver';
+        $('#volver').textContent = tarea ? 'Ver la demo completa' : paso === 'planificar' && innerWidth > 600 ? '← Volver al plan' : '← Volver';
         if (!tarea) document.documentElement.requestFullscreen?.().catch(() => {});
         pedirGiro();
     }
