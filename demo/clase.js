@@ -6,14 +6,16 @@ window.CLASE = {
     actividades: [
         {
             id: 'inicio', titulo: 'Inicio',
+            texto: 'OA: fortalecer práctica de ensayo: formación por bloques de instrumentos, y silencio a la orden del profesor',
             diapos: [
                 '# MÚSICA\nLUNES, 23 DE NOVIEMBRE\n$BUENAS TARDES CHIC@S!$',
-                '$ ES IMPORTANTE\n- El silencio cuando el profe lo pide\n- Entender que el profe puede estar revisando algún detalle con otro grupo, y aunque no sea el mío, igual tengo que atender'
+                '¿Cómo nos formamos cuando ensayamos?',
+                '$ ES IMPORTANTE\n- El silencio cuando el profe lo pide\n- Entender que el profe puede estar revisando algún detalle con otro grupo, %y aunque no sea el mío, igual tengo que atender'
             ]
         },
         {
             id: 'cantar', titulo: 'Cantantes',
-            texto: 'OA: que cantantes suban la voz (tonalmente) en la parte de la estrofa que lo exige y en los coros\n- hablar sobre subir y bajar la voz: sirenas\n- cantar la estrofa y el coro con la letra',
+            texto: 'OA: que cantantes suban la voz (tonalmente) en la parte de la estrofa que lo exige y en los coros\n- Anticipar que la letra tiene que estar memorizada para dos semanas más',
             abre: ['letra'],
             diapos: [
                 'CANTANTES:\n- Fuerza en la voz cuando la melodía sube',
@@ -26,8 +28,13 @@ window.CLASE = {
             texto: 'OA: que metalófonos repitan la última nota para ir al coro\nOA: cajones, repasar y aprender la entrada\n- repasar en la mesa, todo antes de los cajones\n- ojo con la velocidad',
             abre: ['metalofono', 'cajon', 'ukelele'],
             diapos: [
-                '# METALÓFONOS:\nEn el coro los metalófonos no tocan, %¿pero cuándo dejar de tocar y cómo?',
-                'CAJONES:\n- Recuerden tocar %muy, muy, muy, pero muy suave'
+                '# METALÓFONOS:\n¿Cuál es la frase de la letra que sirve de aviso para nuestro cambio?',
+                '# RESPUESTA:\n_"yo me convertí en figura de televisión"_',
+                '$ CAJONES:\n¿Cuál es la frase que nos indica la entrada de los cajones?',
+                '$ RESPUESTA:\n_"sentarme frente a un espejo para conversar"_',
+                'OTRA COSA, CAJONER@S:\nRecuerden tocar %muy, muy, muy, pero muy suave',
+                'UKELELE:\n¿Qué instrumento lleva la misma melodía que estamos tocando en el ukelele?',
+                'RESPUESTA:\nLos metalófonos.'
             ],
             grupos: [
                 ['Cantantes', ['Juanito', 'Rosita', 'Pepito', 'Carmencita']],
@@ -40,7 +47,7 @@ window.CLASE = {
             id: 'montaje', titulo: 'Montaje: Anacleto',
             texto: 'OA: que se entienda que hay que mantener silencio porque estamos trabajando con otra sección\n- mostrar diapo\n- recordar que cajones tienen que tocar despacio',
             diapos: [
-                '# ORDEN POR SECCIONES:\n- LOS METALÓFONOS CON LOS METALÓFONOS\n- LOS CANTANTES CON LOS CANTANTES\n- LOS CAJONES CON LOS CAJONES',
+                '# ORDEN POR SECCIONES:\n- LOS METALÓFONOS CON LOS METALÓFONOS\n- LOS CANTANTES CON LOS CANTANTES\n- LOS CAJONES CON LOS CAJONES\n- LOS UKELELES CON LOS UKELELES\n- UKELELES AL LADO DE LOS METALÓFONOS',
                 '# Montaje:\nEs el momento en el que los músicos se coordinan para tocar sus distintos instrumentos y que todo suene ordenado y armónico.'
             ]
         }
