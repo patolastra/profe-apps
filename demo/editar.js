@@ -122,7 +122,7 @@ body:not(.editando) [data-orig]:empty::after { content: none; }
     const hoy = new Set(textos().map(n => n.data.trim())), hoyD = new Set([...document.querySelectorAll('button.diapo:not(.de-grupos)')].map(b => b._raw));
     const PEDIDOS = ['Inicio / agregar OA', '¿Cómo salió? $Levanta', 'Montaje 1 /// OA', '(emoticon dinosaurio)'];   // indicaciones escritas como texto que ya se hicieron
     for (const [a, b] of Object.entries(C.t)) if ((!hoy.has(a) && (!b || hoy.has(b))) || PEDIDOS.some(p => b.includes(p))) delete C.t[a];
-    for (const [a, b] of Object.entries(C.d)) if (PEDIDOS.some(p => b.includes(p)) || (!hoyD.has(a) || b.includes('\n---\n')) && b.split(/\n---\n/).every(x => hoyD.has(x.trim()) || hoyD.has(x.trim() + '_'))) delete C.d[a];
+    for (const [a, b] of Object.entries(C.d)) if (PEDIDOS.some(p => b.includes(p)) || (!b && !hoyD.has(a)) || (!hoyD.has(a) || b.includes('\n---\n')) && b.split(/\n---\n/).every(x => hoyD.has(x.trim()) || hoyD.has(x.trim() + '_'))) delete C.d[a];
     guardar(); aplicar();
     new MutationObserver(() => { if (!document.querySelector('[data-orig][contenteditable]')) aplicar(); }).observe(document.querySelector('#recorrido'), { childList: true, subtree: true });
 })();

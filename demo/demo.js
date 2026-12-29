@@ -76,11 +76,6 @@
         }
         if (a.abre) s.append(recursos(a));
         texto(resto);
-        if (a.grupos) {
-            const g = crear('div', 'grupos'); g.append(crear('b', '', '👥 Grupos de trabajo'));
-            a.grupos.forEach(([n, m]) => { const x = crear('div', 'grupo-t'); x.append(crear('b', '', n), crear('span', '', m.join(' · '))); g.append(x); });
-            s.append(g);
-        }
         return s;
     }
     const cabeza = () => { const c = crear('div', 'cab'); c.append(crear('b', '', CLASE.curso), crear('span', '', CLASE.fecha)); return c; };
@@ -100,7 +95,7 @@
         const { w, h } = Diapo.tamPizarra(), g = crear('div', 'g-diapo');
         caja.classList.add('de-grupos'); caja.style.aspectRatio = w + ' / ' + h;
         g.append(crear('strong', '', 'GRUPOS DE TRABAJO'));
-        CLASE.actividades.find(a => a.grupos).grupos.forEach(([n, m]) => { const x = crear('div'); x.append(crear('b', '', n)); m.forEach(y => x.append(crear('span', '', y))); g.append(x); });
+        CLASE.grupos.forEach(([n, m]) => { const x = crear('div'); x.append(crear('b', '', n)); m.forEach(y => x.append(crear('span', '', y))); g.append(x); });
         caja.replaceChildren(g);
     }
     const miniaturas = de => $$('.diapo', de).forEach(b => dibujar(b, b._raw));
@@ -151,7 +146,7 @@
         nDiapo = diapos.length;
         const a = diapos[0]._act, act = diapos[0].closest('.act'), fin = crear('div', 'clase fin'), va = crear('div', 'va');
         const sig = act.nextElementSibling?.querySelector('button.diapo');
-        fin.append(crear('h3', '', a.titulo));
+        fin.append(crear('h3', '', 'Fin de la actividad: ' + a.titulo));
         if (a.abre) fin.append(recursos(a, () => {
             Instrumentos.cerrar($('#capa-inst'));
             const lista = diapos;
@@ -364,5 +359,5 @@
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
-    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=6' }));   // ✏️ solo en el computador de Pato
+    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=7' }));   // ✏️ solo en el computador de Pato
 })();

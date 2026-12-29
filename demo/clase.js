@@ -4,6 +4,12 @@
 window.CLASE = {
     curso: '4️⃣ Cuarto', fecha: 'Lunes 23 de noviembre',
     nota: 'La semana pasada repasamos los puntos clave para cada instrumento, pero se olvidaron de ello luego en el ensayo.\nPara hoy: quiero partir sin recordar nada y que ocurran los errores, para luego pedirles que opinen sobre cómo está saliendo y sobre eso recordar los puntos clave.',
+    grupos: [
+        ['Cantantes', ['Juanito', 'Rosita', 'Pepito', 'Carmencita']],
+        ['Metalófonos', ['Pedrito', 'Anita', 'Luchito', 'Teresita']],
+        ['Cajones', ['Panchito', 'Lolita', 'Manolito']],
+        ['Ukeleles', ['Paulita', 'Robertito', 'Lucy']]
+    ],
     actividades: [
         {
             id: 'inicio', titulo: 'Inicio',
@@ -48,22 +54,12 @@ window.CLASE = {
                 'OTRA COSA, CAJONER@S:\nRecuerden tocar %muy, muy, muy, pero muy suave',
                 'UKELELE:\n¿Qué instrumento lleva la misma melodía que estamos tocando en el ukelele?',
                 'RESPUESTA:\nLos metalófonos.'
-            ],
-            grupos: [
-                ['Cantantes', ['Juanito', 'Rosita', 'Pepito', 'Carmencita']],
-                ['Metalófonos', ['Pedrito', 'Anita', 'Luchito', 'Teresita']],
-                ['Cajones', ['Panchito', 'Lolita', 'Manolito']],
-                ['Ukeleles', ['Paulita', 'Robertito', 'Lucy']]
             ]
         },
         {
             id: 'montaje', titulo: 'Montaje 2, luego de errores',
-            texto: 'OA: que se entienda que hay que mantener silencio porque estamos trabajando con otra sección\n- mostrar diapo\n- recordar que cajones tienen que tocar despacio',
-            diapos: [
-                '# ORDEN POR SECCIONES:\n- LOS METALÓFONOS CON LOS METALÓFONOS\n- LOS CANTANTES CON LOS CANTANTES\n- LOS CAJONES CON LOS CAJONES\n- LOS UKELELES CON LOS UKELELES\n- UKELELES AL LADO DE LOS METALÓFONOS',
-                '@grupos',
-                '# Montaje:\nEs el momento en el que los músicos se coordinan para tocar sus distintos instrumentos y que todo suene ordenado y armónico.'
-            ]
+            texto: 'OA: que logren aplicar las correcciones hechas en el nuevo ensayo',
+            diapos: ['@grupos']
         }
     ]
 };
