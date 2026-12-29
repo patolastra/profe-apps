@@ -114,11 +114,11 @@
     $('#volver').onclick = () => tarea ? (location.href = location.pathname) : cerrarCapa();
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
 
-    // En grande se pasan como en la clase compartida: clic, ◀ ▶, flechas o deslizando; siguen de una actividad a otra
+    // En grande se pasan como en la clase compartida: clic, ◀ ▶, flechas o deslizando; solo las de esa actividad (PO)
     let diapos = [], nDiapo = 0;
     function verDiapo(boton) {
         boton.blur();
-        diapos = [...$$('.paso.on button.diapo')];
+        diapos = $$('button.diapo', boton.parentElement);
         abrirCapa('diapo', '');
         irDiapo(diapos.indexOf(boton));
     }
