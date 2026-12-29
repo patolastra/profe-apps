@@ -12995,3 +12995,4 @@ a HV/HW.*
 - **Tercera versión (PO, 29/12):** título "Diseñé un sistema para mis clases de música", sin las dos frases de la entrada; todo claro; las partes en un **menú a la izquierda** (en el celular, ☰ Menú) y sin Atrás / Seguir; cada parte se ve como la clase compartida, sin los títulos ni textos de presentación que tenían Planificar, Cantar y Tocar.
   - El Cajón y el Lector siguen oscuros: son las pantallas reales y no se tocan.
   - **Probado:** 1366 × 768, 375 × 812 (sin desborde en ninguna parte) y el cajón del estudiante en 812 × 375.
+- **✏️ Editar textos (PO, 29/12; `demo/editar.js`):** el PO cambia los textos escribiendo encima (clic; menú, doble clic; diapositivas, en una ventana). Solo carga en su computador (localhost). Los cambios quedan en ese navegador (`localStorage.demo_textos`) hasta pasarlos a `index.html`, `clase.js` y `demo.js`; después se borra esa copia. Probado con título, menú, botón y diapositiva, y al recargar.
