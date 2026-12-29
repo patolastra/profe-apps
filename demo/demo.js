@@ -47,6 +47,17 @@
         cajon: [Iconos.cajon + ' Cajón', '▶ Abrir cajón'],
         ukelele: ['🪕 Ukelele', '▶ Abrir tablatura']
     };
+    // Botones de los recursos de una actividad (en el plan y en la pantalla final de sus diapositivas)
+    function recursos(a, antes) {
+        const f = crear('div', 'fila');
+        a.abre.forEach(k => {
+            const b = crear('button', 'canc');
+            b.innerHTML = `<span><small>${ABRE[k][0]}</small><b>${NOMBRE}</b></span><span class="abrir">${ABRE[k][1]}</span>`;
+            b.onclick = () => { antes?.(); k === 'letra' ? verLetra() : verInstrumento(k); };
+            f.append(b);
+        });
+        return f;
+    }
     function actividad(a) {
         const s = crear('section', 'act');
         s.append(crear('h3', '', a.titulo));
@@ -58,21 +69,12 @@
             a.diapos.forEach(raw => {
                 const b = crear('button', 'diapo'); b._raw = raw;
                 b.setAttribute('aria-label', 'Ver la diapositiva en grande');
-                b._tit = a.titulo; b.onclick = () => verDiapo(b);
+                b._act = a; b.onclick = () => verDiapo(b);
                 c.append(b);
             });
             s.append(c);
         }
-        if (a.abre) {
-            const f = crear('div', 'fila');
-            a.abre.forEach(k => {
-                const b = crear('button', 'canc');
-                b.innerHTML = `<span><small>${ABRE[k][0]}</small><b>${NOMBRE}</b></span><span class="abrir">${ABRE[k][1]}</span>`;
-                b.onclick = () => k === 'letra' ? verLetra() : verInstrumento(k);
-                f.append(b);
-            });
-            s.append(f);
-        }
+        if (a.abre) s.append(recursos(a));
         texto(resto);
         if (a.grupos) {
             const g = crear('div', 'grupos'); g.append(crear('b', '', '👥 Grupos de trabajo'));
@@ -96,6 +98,7 @@
 
     // ── Pantalla completa ──
     const capa = $('#capa');
+    let volverAlFin = null;   // un recurso abierto desde la pantalla final vuelve a ella
     function abrirCapa(ve, titulo) {
         parar(); Instrumentos.cerrar($('#marco'));
         capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
@@ -105,13 +108,14 @@
         pedirGiro();
     }
     function cerrarCapa() {
+        volverAlFin = null;
         if (capa.hidden) return;
         parar(); capa.hidden = true; document.body.style.overflow = '';
         $('#escena').replaceChildren(); Instrumentos.cerrar($('#capa-inst')); pedirGiro();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
         if (paso === 'tocar') Instrumentos.abrir($('#marco'), inst);
     }
-    $('#volver').onclick = () => tarea ? (location.href = location.pathname) : cerrarCapa();
+    $('#volver').onclick = () => tarea ? (location.href = location.pathname) : volverAlFin ? volverAlFin() : cerrarCapa();
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
 
     // En grande se pasan como en la clase compartida: clic, ◀ ▶, flechas o deslizando; solo las de esa actividad (PO)
@@ -123,14 +127,32 @@
         irDiapo(diapos.indexOf(boton));
     }
     function irDiapo(i) {
+        if (i === diapos.length) return finActividad();
         if (!diapos[i]) return;
         nDiapo = i;
         const caja = crear('div', 'diapo'); caja._raw = diapos[i]._raw;
         $('#escena').replaceChildren(caja);
-        $('#capa-tit').textContent = diapos[i]._tit;
+        $('#capa-tit').textContent = diapos[i]._act.titulo;
         $('#n-diapo').textContent = `${i + 1} / ${diapos.length}`;
-        $('#d-ant').disabled = !i; $('#d-sig').disabled = i === diapos.length - 1;
+        $('#d-ant').disabled = !i; $('#d-sig').disabled = false;
         acomodarDiapo();
+    }
+    // Después de la última: los recursos de la actividad, las diapositivas de la próxima o volver
+    function finActividad() {
+        nDiapo = diapos.length;
+        const a = diapos[0]._act, act = diapos[0].closest('.act'), fin = crear('div', 'clase fin'), va = crear('div', 'va');
+        const sig = act.nextElementSibling?.querySelector('button.diapo');
+        fin.append(crear('h3', '', a.titulo));
+        if (a.abre) fin.append(recursos(a, () => {
+            Instrumentos.cerrar($('#capa-inst'));
+            const lista = diapos;
+            volverAlFin = () => { volverAlFin = null; Instrumentos.cerrar($('#capa-inst')); diapos = lista; abrirCapa('diapo', a.titulo); finActividad(); };
+        }));
+        if (sig) { const b = crear('button', a.abre ? '' : 'cta', 'Siguiente: ' + sig._act.titulo + ' ▶'); b.onclick = () => verDiapo(sig); va.append(b); }
+        const v = crear('button', a.abre || sig ? '' : 'cta', paso === 'planificar' ? 'Volver a la planificación' : 'Volver a la actividad'); v.onclick = cerrarCapa;
+        va.append(v); fin.append(va);
+        $('#escena').replaceChildren(fin);
+        $('#n-diapo').textContent = 'Fin'; $('#d-ant').disabled = false; $('#d-sig').disabled = true;
     }
     $('#d-ant').onclick = () => irDiapo(nDiapo - 1);
     $('#d-sig').onclick = () => irDiapo(nDiapo + 1);
@@ -140,9 +162,10 @@
         const d = desdeX === null ? 0 : e.clientX - desdeX; desdeX = null;
         if (Math.abs(d) > 40) { deslizo = true; irDiapo(nDiapo + (d < 0 ? 1 : -1)); }
     });
-    $('#escena').addEventListener('click', () => { if (!deslizo) irDiapo(nDiapo + 1); deslizo = false; });
+    $('#escena').addEventListener('click', e => { if (!deslizo && !e.target.closest('.fin')) irDiapo(nDiapo + 1); deslizo = false; });
     addEventListener('keydown', e => {
         if (capa.hidden || capa.dataset.ve !== 'diapo') return;
+        if (e.key === ' ' && e.target.closest('button')) return;
         const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0;
         if (d) { e.preventDefault(); irDiapo(nDiapo + d); }
     });
