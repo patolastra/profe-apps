@@ -12966,3 +12966,9 @@ a HV/HW.*
 - **Causa:** cada cambio redibuja las filas; al vaciarlas la página volvía arriba y después se centraba en el verso del cursor.
 - **Hecho:** redibujar conserva el lugar; hacer clic en una sílaba tampoco centra. Si la canción suena mientras se corrige, la página espera 8 s antes de volver a seguirla. La barra de avance y ▶ siguen llevando al verso.
 - **Probado** con el mouse, sin guardar: unir a mitad de la canción con el cursor en otro verso, redibujar, deshacer, clic y reproducir.
+
+**👏 Canto con palmas — EN PAUSA (PO, 2026-12-29; deudas OM, OQ, OR, OS, OT, OU).** Queda pendiente de **revisión del PO** y de **terminar**; el PO pasó a algo contingente.
+- **Por revisar (PO):** calzar las sílabas, el ritmo de las palmas, la letra que queda encendida y el volumen del clap.
+- **Por terminar:** parte 2, celular y link / QR para estudiantes.
+- **Sin probar:** en clase con el proyector, 🎵 del Plan y la página de reemplazo.
+- **Fuera por ahora:** la grabación propia (en pausa hasta nuevo aviso) y un ritmo de palmas distinto por sección.
