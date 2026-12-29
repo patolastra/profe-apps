@@ -365,11 +365,20 @@
     function onda(caja, src, alturas) {
         const a = document.createElement('audio'), b = crear('button', 'onda-b'), o = crear('div', 'onda-o'), t = crear('span', 'onda-t');
         a.preload = 'metadata'; a.src = src; caja.classList.add('onda'); caja.append(a, b, o, t);
-        alturas.forEach(h => { const i = crear('i'); i.style.height = h + '%'; o.append(i); });
+        // Barras siempre del mismo grosor (3 px y 2,5 de aire): cambia cuántas, según el ancho
+        const barras = () => {
+            const n = Math.min(alturas.length, Math.max(20, Math.floor(o.clientWidth / 5.5))), k = alturas.length / n;
+            if (!o.clientWidth || n === o.children.length) return;
+            o.replaceChildren(...Array.from({ length: n }, (_, j) => {
+                const trozo = alturas.slice(Math.floor(j * k), Math.max(Math.floor(j * k) + 1, Math.floor((j + 1) * k))), i = crear('i');
+                i.style.height = trozo.reduce((x, y) => x + y) / trozo.length + '%'; return i;
+            }));
+            pintar();
+        };
         o.tabIndex = 0; o.setAttribute('role', 'slider'); o.setAttribute('aria-label', 'Avance del audio'); o.setAttribute('aria-valuemin', 0);
         const reloj = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
         const pintar = () => {
-            const d = a.duration || 0, p = d ? a.currentTime / d * alturas.length : 0;
+            const d = a.duration || 0, p = d ? a.currentTime / d * o.children.length : 0;
             [...o.children].forEach((i, n) => i.style.setProperty('--va', Math.round(Math.max(0, Math.min(1, p - n)) * 100) + '%'));
             t.textContent = reloj(a.currentTime || a.duration || 0);
             o.setAttribute('aria-valuemax', Math.round(d)); o.setAttribute('aria-valuenow', Math.round(a.currentTime)); o.setAttribute('aria-valuetext', reloj(a.currentTime));
@@ -383,12 +392,12 @@
         o.onpointerdown = e => { if (e.button) return; o.setPointerCapture(e.pointerId); irA(e.clientX); };
         o.onpointermove = e => { if (o.hasPointerCapture(e.pointerId)) irA(e.clientX); };
         o.onkeydown = e => { const d = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (d) { e.preventDefault(); a.currentTime = Math.max(0, Math.min(a.duration - 0.1, a.currentTime + d)); } else if (e.code === 'Space') { e.preventDefault(); b.onclick(); } };
-        boton(); pintar();
+        boton(); pintar(); new ResizeObserver(barras).observe(o);
     }
 
     // ── Lo que falta (en este computador se ve marcado; publicado, no aparece) ──
     const falta = (caja, x) => { if (enPrueba) $(caja).append(crear('p', 'falta', x)); };
-    if (RESULTADO) onda($('#resultado-audio'), RESULTADO, [76,83,75,81,77,71,75,68,66,58,83,81,66,67,57,62,65,68,56,54,59,59,66,78,52,52,67,48,16,20,35,24,33,20,35,34,24,23,39,51,49,40,36,47,39,35,45,40,44,46,65,61,41,23,28,100,100,93,65,71,61,62,44,10]);
+    if (RESULTADO) onda($('#resultado-audio'), RESULTADO, [34,56,84,83,54,87,54,49,74,70,58,71,64,53,80,69,43,83,56,54,66,54,49,76,64,41,76,54,36,69,56,54,58,49,55,39,49,58,60,58,82,85,67,68,62,46,69,41,60,68,50,31,53,46,59,47,41,36,64,54,59,59,46,59,41,59,55,53,41,55,42,46,52,48,28,47,45,49,53,46,45,48,59,65,56,49,69,54,72,58,47,35,49,34,46,53,38,53,38,52,60,62,25,44,25,19,15,13,17,23,17,14,12,11,31,40,26,22,20,18,34,31,21,16,18,17,20,21,35,24,32,22,37,25,23,18,26,22,16,22,20,22,17,33,37,32,29,49,47,36,42,48,36,28,33,43,27,19,34,29,31,24,47,41,36,36,34,30,23,41,26,24,22,46,33,38,35,39,30,23,49,31,27,37,37,30,23,61,50,55,45,62,47,52,44,43,30,26,32,24,19,15,13,11,10,25,71,100,76,91,90,86,82,93,84,79,73,69,64,55,42,76,72,26,35,17,33,57,73,60,51,44,49,45,28,18,15,13,11,9]);
     else falta('#resultado-audio', 'Por completar: el audio de la presentación.');
     const via = (que, dato, enlace, fuera) => {
         const a = crear('a'); a.href = enlace; a.append(crear('small', '', que), crear('b', '', dato));
