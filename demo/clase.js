@@ -59,6 +59,7 @@ window.CLASE = {
         {
             id: 'montaje', titulo: 'Montaje 2, luego de errores',
             texto: 'OA: que logren aplicar las correcciones hechas en el nuevo ensayo',
+            abre: ['letra'],
             diapos: ['@grupos']
         }
     ]
