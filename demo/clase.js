@@ -3,7 +3,7 @@
 // Nunca van aquí nombres reales de estudiantes ni del colegio.
 window.CLASE = {
     curso: '4️⃣ Cuarto', fecha: 'Lunes 23 de noviembre',
-    nota: 'La semana pasada repasamos los puntos clave para cada instrumento, pero se olvidaron de ello luego en el ensayo.\nPara hoy: quiero partir sin recordar nada y que ocurran los errores, para luego pedirles que opinen sobre cómo está saliendo y sobre eso recordar los puntos clave.',
+    nota: 'Estamos montando "Dinosaurio Anacleto". La semana pasada repasamos los puntos clave para cada instrumento, pero se olvidaron de ello luego en el ensayo.\nPara hoy: quiero partir sin recordar nada y que ocurran los errores, para luego pedirles que opinen sobre cómo está saliendo y sobre eso recordar los puntos clave.',
     grupos: [
         ['Cantantes', ['Juanito', 'Rosita', 'Pepito', 'Carmencita']],
         ['Metalófonos', ['Pedrito', 'Anita', 'Luchito', 'Teresita']],
@@ -16,7 +16,7 @@ window.CLASE = {
             texto: 'OA: fortalecer práctica de ensayo: formación por bloques de instrumentos, y silencio a la orden del profesor',
             diapos: [
                 '# MÚSICA\nLUNES, 23 DE NOVIEMBRE\n$BUENAS TARDES CHIC@S!$',
-                'PREGUNTA:\n¿Qué hemos estado haciendo en las últimas clases de música?\n🦕',
+                'PREGUNTA:\n¿Qué hemos estado haciendo en las últimas clases de música?\n# 🦕',
                 'RESPUESTA:\nMontando "El Dinosaurio Anacleto" (de 31 Minutos)',
                 '¿Cómo nos formamos cuando ensayamos?',
                 'RESPUESTA:\n- Por instrumentos. Todos los cantantes juntos, todos los cajones juntos, etc.\n- $El grupo de los ukeleles va al lado del grupo de los metalófonos.',
