@@ -12972,3 +12972,11 @@ a HV/HW.*
 - **Por terminar:** parte 2, celular y link / QR para estudiantes.
 - **Sin probar:** en clase con el proyector, 🎵 del Plan y la página de reemplazo.
 - **Fuera por ahora:** la grabación propia (en pausa hasta nuevo aviso) y un ritmo de palmas distinto por sección.
+
+### OV. Demo pública para el CV: la innovación del profe, probándola — EN DISEÑO (2026-12-29)
+- **Necesidad (PO, 29/12):** una demo con una entrada muy intuitiva, para incluirla en su CV al buscar trabajo. No es una muestra de sus clases: es el desarrollo que ha hecho como profesor (innovación).
+- **Decidido (PO, 29/12):** página aparte, sin cuenta, con datos inventados y sin tocar los reales; tipo clase de reemplazo, en momentos cortos. Orden: entrada · Planificar · Cantar · Tocar · Llevar a la casa · El resultado · "También hace esto" (Calendario, bitácoras, planificación UTP, evaluaciones y promedios) · quién es y contacto. **Sin** Pasar lista.
+- **Canción:** El Dinosaurio Anacleto (mpkev7qfxkbw; arreglo mwj7krwrrajn, versión "Cuarto básico 2026"). Solo un trozo corto (una estrofa y un coro), nombrando a los autores.
+- **Por crear:** Karaoke (🎶 Crear karaoke de la Biblioteca; se guarda con la cuenta del PO) y una tablatura de ukelele con la línea del metalófono, solo para la demo (no tiene que ajustarse a lo que tocó el curso).
+- **El resultado:** audio de un ensayo final; el PO lo está revisando. **No se sube nada hasta que confirme la autorización.** Sin nombres de estudiantes ni del colegio.
+- **Por definir (PO):** el diseño de la entrada (opciones dibujadas el 29/12) y qué datos de contacto se publican.
