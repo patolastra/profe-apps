@@ -2,8 +2,8 @@
 // en su modo estudiante, sin nada que edite) y aquí se les entrega el arreglo recortado a una estrofa y un coro. No se cambia nada de las apps.
 window.Instrumentos = (() => {
     'use strict';
-    const DESDE = 62.948, CORO = 84.448, HASTA = 102.479;   // compases 50 a 84 de la canción
-    const C1 = 50, C_ESTROFA = 51, C_CORO = 69, C_FIN = 85, NEGRAS = 2;
+    const DESDE = 62.948, CORO = 84.448, FINAL = 109.34, HASTA = 123.049;   // compases 50 a 100 de la canción
+    const C1 = 50, C_ESTROFA = 51, C_CORO = 69, C_FINAL = 91, C_FIN = 101, NEGRAS = 2;
     const APPS = {
         metalofono: { url: '../METAL%C3%93FONO%20APP/METAL21%20(ALPHA).HTML?modo=alumno&vista=arreglo', listo: 'metal-listo', tipo: 'arreglo-metalofono' },
         cajon: { url: '../CAJON-PERUANO/index.html?vista=arreglo', listo: 'cajon-listo', tipo: 'arreglo-cajon' },
@@ -17,7 +17,7 @@ window.Instrumentos = (() => {
         for (let x = +c; x <= hasta; x += cada) DIGITACION.dedo[[x, ...resto].join(':')] = d;
     });
     repetir({ '51:0:82': 1, '52:0:87': 3, '53:0:86': 2 }, 4, 68);
-    repetir({ '70:0.5:91': 3, '70:1.5:94': 1, '71:0.5:91': 3, '72:0:89': 1, '72:0.5:87': 2, '72:1:91': 3, '72:1.5:89': 1, '73:0.5:86': 2 }, 8, 84);
+    repetir({ '70:0.5:91': 3, '70:1.5:94': 1, '71:0.5:91': 3, '72:0:89': 1, '72:0.5:87': 2, '72:1:91': 3, '72:1.5:89': 1, '73:0.5:86': 2 }, 8, 90);
     let digit = structuredClone(DIGITACION), editando = false;
     const VERSION = 'ow2';   // subirla al cambiar el Lector, el Cajón o el Metalófono: si no, el navegador puede abrir la copia antigua
     const dentro = s => s >= DESDE - 0.02 && s < HASTA - 0.02;
@@ -25,7 +25,7 @@ window.Instrumentos = (() => {
 
     function preparar(arreglo, tempo, karaoke) {
         const audio = d => ({ ...d.audio, karaoke: d.audio.karaoke || karaoke || null, saltos: [{ desde: 0, hasta: DESDE }, { desde: HASTA, hasta: 9999 }] });
-        const practicar = [{ nombre: 'Estrofa', desde: 64.089, hasta: CORO }, { nombre: 'Coro', desde: CORO, hasta: HASTA }];
+        const practicar = [{ nombre: 'Estrofa', desde: 64.089, hasta: CORO }, { nombre: 'Coro', desde: CORO, hasta: FINAL }, { nombre: 'Final del coro', desde: FINAL, hasta: HASTA }];
         const M = arreglo.metalofono, K = arreglo.cajon;
         // Ukelele: la línea del metalófono, repartida en compases (en negras) para el Lector
         const P = tempo.pulsos;
@@ -38,7 +38,7 @@ window.Instrumentos = (() => {
         for (let c = C1; c < C_FIN; c++) {
             const q = (c - 1) * NEGRAS, g = c < C_CORO ? 'estrofa' : 'coro';
             compases.push({
-                c, n: NEGRAS, g, z: 0, golpes: [], ...(c === C_ESTROFA ? { seccion: 'Estrofa' } : c === C_CORO ? { seccion: 'Coro' } : {}),
+                c, n: NEGRAS, g, z: 0, golpes: [], ...(c === C_ESTROFA ? { seccion: 'Estrofa' } : c === C_CORO ? { seccion: 'Coro' } : c === C_FINAL ? { seccion: 'Final del coro' } : {}),
                 notas: notas.map(n => ({ t: r(negra(n.s) - q), d: r(negra(n.e) - negra(n.s)), m: n.m }))
                     .filter(n => n.t >= 0 && n.t < NEGRAS)
                     .map(n => ({ ...n, d: Math.min(n.d, NEGRAS - n.t), k: `${c}:${n.t}:${n.m}` }))

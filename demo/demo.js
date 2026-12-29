@@ -8,7 +8,7 @@
     const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '56952205573' };   // teléfono con código de país, solo números: 569XXXXXXXX
 
     const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
-    const DESDE = 62.9, HASTA = 102.3, CORO = 84.4;   // solo una estrofa y la primera parte del coro (segundos)
+    const DESDE = 62.9, HASTA = 122.9, CORO = 84.4;   // una estrofa y el coro, hasta «no fui feliz» (la anécdota de Resultado), en segundos
     const NOMBRE = 'El Dinosaurio Anacleto';
 
     const $ = (s, de = document) => de.querySelector(s);
