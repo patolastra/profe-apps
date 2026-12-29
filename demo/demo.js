@@ -354,6 +354,7 @@
         via('WhatsApp', 'Escribirme por WhatsApp', `https://wa.me/${n}?text=${encodeURIComponent('Hola, Patricio. Vi la demo de tu sistema para clases de música.')}`, true);
         via('Teléfono', n.replace(/^(\d{2})(\d)(\d{4})(\d{4})$/, '+$1 $2 $3 $4'), 'tel:+' + n);
     } else falta('#contacto-datos', 'Por completar: tu número, para WhatsApp y llamadas.');
+    via('Currículum', 'Ver mi CV', 'cv.html', true);
 
     // ── Partir ──
     if (tarea) {
