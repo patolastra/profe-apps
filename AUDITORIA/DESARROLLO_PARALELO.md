@@ -12973,7 +12973,7 @@ a HV/HW.*
 - **Sin probar:** en clase con el proyector, 🎵 del Plan y la página de reemplazo.
 - **Fuera por ahora:** la grabación propia (en pausa hasta nuevo aviso) y un ritmo de palmas distinto por sección.
 
-### OV. Demo pública para el CV: la innovación del profe, probándola — SEGUNDA VERSIÓN, SIN PUBLICAR (2026-12-29)
+### OV. Demo pública para el CV: la innovación del profe, probándola — TERCERA VERSIÓN, SIN PUBLICAR (2026-12-29)
 - **Necesidad (PO, 29/12):** una demo con una entrada muy intuitiva, para incluirla en su CV al buscar trabajo. No es una muestra de sus clases: es el desarrollo que ha hecho como profesor (innovación).
 - **Decidido (PO, 29/12):** página aparte, sin cuenta, con datos inventados y sin tocar los reales; tipo clase de reemplazo, en momentos cortos. Orden: entrada · Planificar · Cantar · Tocar · Llevar a la casa · El resultado · "También hace esto" (Calendario, bitácoras, planificación UTP, evaluaciones y promedios) · quién es y contacto. **Sin** Pasar lista.
 - **Canción:** El Dinosaurio Anacleto (mpkev7qfxkbw; arreglo mwj7krwrrajn, versión "Cuarto básico 2026"). Solo un trozo corto (una estrofa y un coro), nombrando a los autores.
@@ -12992,3 +12992,6 @@ a HV/HW.*
   - **Lee además** `tempo/` de la canción. En la consola queda un aviso 400 esperado, por el arreglo "demo".
   - **Audio del ensayo:** buscado en el respaldo del 28/12 (bitácoras, 📁 Archivos y Storage): no hay ninguno de Anacleto. El PO verá si lo consigue.
   - **Probado:** 1366 × 768 y celular simulado, vertical y acostado; los tres instrumentos suenan; el metalófono y la tablatura terminan con el trozo. **Sin probar:** celular real, escanear el QR, el final del cajón, el oído del PO, Karaoke.
+- **Tercera versión (PO, 29/12):** título "Diseñé un sistema para mis clases de música", sin las dos frases de la entrada; todo claro; las partes en un **menú a la izquierda** (en el celular, ☰ Menú) y sin Atrás / Seguir; cada parte se ve como la clase compartida, sin los títulos ni textos de presentación que tenían Planificar, Cantar y Tocar.
+  - El Cajón y el Lector siguen oscuros: son las pantallas reales y no se tocan.
+  - **Probado:** 1366 × 768, 375 × 812 (sin desborde en ninguna parte) y el cajón del estudiante en 812 × 375.

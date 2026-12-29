@@ -85,9 +85,11 @@
     const nota = crear('div', 'nota-profe');
     nota.append(crear('b', '', 'Nota del profe'));
     CLASE.nota.split('\n').forEach(x => nota.append(crear('div', '', x)));
-    $('#hoja-clase').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
+    $('#planificar').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
     const una = id => CLASE.actividades.find(a => a.id === id);
-    $('#hoja-cantar').append(cabeza(), actividad(una('cantar')));
+    $('#cantar').append(cabeza(), actividad(una('cantar')));
+    $('#tocar').prepend(cabeza());
+    $('#tit-tocar').textContent = una('tocar').titulo;
     $('#oa-tocar').innerHTML = EditorBloques.html(una('tocar').texto.split('\n').filter(l => l.startsWith('OA:')).join('\n'), { objetivo: true });
     Diapo.aplicarTema(document.documentElement, Diapo.TEMAS[0]);
     const miniaturas = de => $$('.diapo', de).forEach(b => Diapo.miniatura(b, b._raw));
@@ -110,7 +112,7 @@
         if (paso === 'tocar') Instrumentos.abrir($('#marco'), inst);
     }
     $('#volver').onclick = () => tarea ? (location.href = location.pathname) : cerrarCapa();
-    addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) cerrarCapa(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
 
     function verDiapo(raw, titulo) {
         abrirCapa('diapo', titulo);
@@ -236,12 +238,12 @@
 
     // ── Recorrido ──
     let paso = null;
+    function menu(abierto) { document.body.classList.toggle('menu', abierto); $('#b-menu').setAttribute('aria-expanded', abierto); }
     const PASOS = [['planificar', 'Planificar'], ['cantar', 'Cantar'], ['tocar', 'Tocar'], ['casa', 'En casa'], ['resultado', 'Resultado'], ['mas', 'Y además'], ['contacto', 'Contacto']]
         .filter(([id]) => id !== 'resultado' || RESULTADO || enPrueba);
-    PASOS.forEach(([id, nombre], i) => {
+    PASOS.forEach(([id, nombre]) => {
         const b = crear('button');
-        b.innerHTML = `<span class="n">${i + 1}</span>${nombre}`;
-        b.setAttribute('aria-label', nombre); b.dataset.paso = id; b.onclick = () => abrir(id);
+        b.textContent = nombre; b.dataset.paso = id; b.onclick = () => abrir(id);
         $('#pasos').append(b);
     });
     function abrir(id, sinHistoria) {
@@ -251,9 +253,8 @@
         $('#entrada').hidden = true; $('#recorrido').hidden = false;
         $$('.paso').forEach(s => s.classList.toggle('on', s.id === id));
         $$('#pasos button').forEach(b => b.dataset.paso === id ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-        const i = PASOS.findIndex(p => p[0] === id), sig = PASOS[i + 1];
-        $('#seguir').textContent = sig ? 'Seguir: ' + sig[1] : '';
-        $('#seguir').style.visibility = sig ? '' : 'hidden';
+        $('#donde').textContent = PASOS.find(p => p[0] === id)[1];
+        menu(false);
         miniaturas($('#' + id));
         if (id === 'tocar') Instrumentos.abrir($('#marco'), inst); else Instrumentos.cerrar($('#marco'));
         if (id === 'casa') verQR(inst);
@@ -261,10 +262,10 @@
         scrollTo(0, 0);
     }
     function portada() { paso = null; cerrarCapa(); Instrumentos.cerrar($('#marco')); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
-    const mover = d => { const p = PASOS[PASOS.findIndex(x => x[0] === paso) + d]; if (p) abrir(p[0]); else if (d < 0) { history.pushState(null, '', location.pathname); portada(); } };
     $('#entrar').onclick = () => abrir('planificar');
-    $('#seguir').onclick = () => mover(1);
-    $('#atras').onclick = () => mover(-1);
+    $('#a-portada').onclick = () => { menu(false); history.pushState(null, '', location.pathname); portada(); };
+    $('#b-menu').onclick = () => menu(!document.body.classList.contains('menu'));
+    $('#velo').onclick = () => menu(false);
     $$('[data-ir]').forEach(b => { b.onclick = () => abrir(b.dataset.ir); });
     addEventListener('popstate', () => { if (tarea) return; const id = location.hash.slice(2); if (id) abrir(id, true); else portada(); });
     addEventListener('resize', acomodarDiapo);
