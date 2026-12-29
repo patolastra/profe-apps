@@ -58,7 +58,7 @@
             a.diapos.forEach(raw => {
                 const b = crear('button', 'diapo'); b._raw = raw;
                 b.setAttribute('aria-label', 'Ver la diapositiva en grande');
-                b.onclick = () => verDiapo(raw, a.titulo);
+                b._tit = a.titulo; b.onclick = () => verDiapo(b);
                 c.append(b);
             });
             s.append(c);
@@ -114,12 +114,38 @@
     $('#volver').onclick = () => tarea ? (location.href = location.pathname) : cerrarCapa();
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
 
-    function verDiapo(raw, titulo) {
-        abrirCapa('diapo', titulo);
-        const caja = crear('div', 'diapo'); caja._raw = raw;
-        $('#escena').append(caja);
+    // En grande se pasan como en la clase compartida: clic, ◀ ▶, flechas o deslizando; siguen de una actividad a otra
+    let diapos = [], nDiapo = 0;
+    function verDiapo(boton) {
+        boton.blur();
+        diapos = [...$$('.paso.on button.diapo')];
+        abrirCapa('diapo', '');
+        irDiapo(diapos.indexOf(boton));
+    }
+    function irDiapo(i) {
+        if (!diapos[i]) return;
+        nDiapo = i;
+        const caja = crear('div', 'diapo'); caja._raw = diapos[i]._raw;
+        $('#escena').replaceChildren(caja);
+        $('#capa-tit').textContent = diapos[i]._tit;
+        $('#n-diapo').textContent = `${i + 1} / ${diapos.length}`;
+        $('#d-ant').disabled = !i; $('#d-sig').disabled = i === diapos.length - 1;
         acomodarDiapo();
     }
+    $('#d-ant').onclick = () => irDiapo(nDiapo - 1);
+    $('#d-sig').onclick = () => irDiapo(nDiapo + 1);
+    let desdeX = null, deslizo = false;
+    $('#escena').addEventListener('pointerdown', e => { desdeX = e.clientX; deslizo = false; });
+    $('#escena').addEventListener('pointerup', e => {
+        const d = desdeX === null ? 0 : e.clientX - desdeX; desdeX = null;
+        if (Math.abs(d) > 40) { deslizo = true; irDiapo(nDiapo + (d < 0 ? 1 : -1)); }
+    });
+    $('#escena').addEventListener('click', () => { if (!deslizo) irDiapo(nDiapo + 1); deslizo = false; });
+    addEventListener('keydown', e => {
+        if (capa.hidden || capa.dataset.ve !== 'diapo') return;
+        const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0;
+        if (d) { e.preventDefault(); irDiapo(nDiapo + d); }
+    });
     function acomodarDiapo() {
         const caja = $('#escena .diapo'); if (!caja) return;
         const e = $('#escena'), { w, h } = Diapo.tamPizarra(), an = Math.min(e.clientWidth, e.clientHeight * w / h);
@@ -287,5 +313,5 @@
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
-    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=4' }));   // ✏️ solo en el computador de Pato
+    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=5' }));   // ✏️ solo en el computador de Pato
 })();
