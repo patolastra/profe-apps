@@ -123,11 +123,21 @@
             // opciones.en (HR): hora del AudioContext en que parte (antes, silencio: p. ej. una precuenta), a la muestra
             let espera = opciones.en > ctx.currentTime ? opciones.en : null;
             esperaHasta = espera;
-            ancla = { ctx: espera ?? ctx.currentTime + BLOQUE / ctx.sampleRate, seg: base.seg };
+            ancla = { ctx: espera ?? ctx.currentTime + 2 * BLOQUE / ctx.sampleRate, seg: base.seg };   // el primer bloque se llena y recién suena en el siguiente
+            // OW: los bloques salen parejos, uno cada T; pero playbackTime se lee cuando el computador atiende el aviso y, si
+            // está ocupado, viene atrasado (hasta ~50 ms, distinto cada vez). Se sigue la cuenta pareja y solo se adelanta.
+            const T = BLOQUE / ctx.sampleRate;
+            let cuenta = null;
+            const horaDe = pt => {
+                if (cuenta === null) return (cuenta = pt);
+                const e = cuenta + T;
+                return (cuenta = pt < e ? pt : e + Math.floor((pt - e) / T + 1e-6) * T);   // un bloque perdido: avanza T
+            };
             n.onaudioprocess = ev => {
+                const hora = horaDe(ev.playbackTime);
                 const izq = ev.outputBuffer.getChannelData(0), der = ev.outputBuffer.getChannelData(1);
                 if (n._hasta !== undefined) {           // IR: relevado; suena hasta la hora en que parte lo nuevo y se apaga
-                    const corte = Math.max(0, Math.round((n._hasta - ev.playbackTime) * ctx.sampleRate));
+                    const corte = Math.max(0, Math.round((n._hasta - hora) * ctx.sampleRate));
                     if (corte <= 0) { izq.fill(0); der.fill(0); n.onaudioprocess = null; setTimeout(() => { try { n.disconnect(); } catch (_) {} }, 50); return; }
                     const k = filtro.extract(muestras, BLOQUE);
                     for (let i = 0; i < BLOQUE; i++) { const si = i < corte && i < k; izq[i] = si ? muestras[i * 2] : 0; der[i] = si ? muestras[i * 2 + 1] : 0; }
@@ -135,12 +145,12 @@
                 }
                 let z = 0;                    // muestras de silencio al comienzo del bloque (esperando la hora de partir)
                 if (espera !== null) {
-                    z = Math.max(0, Math.round((espera - ev.playbackTime) * ctx.sampleRate));
+                    z = Math.max(0, Math.round((espera - hora) * ctx.sampleRate));
                     if (z >= BLOQUE) { izq.fill(0); der.fill(0); return; }
                     espera = null;
                 }
                 // lo que sale en este bloque empieza en este segundo (virtual) de la grabación
-                ancla = { ctx: ev.playbackTime + z / ctx.sampleRate, seg: base.seg + (filtro.position - base.pos) * vel / sr };
+                ancla = { ctx: hora + z / ctx.sampleRate, seg: base.seg + (filtro.position - base.pos) * vel / sr };
                 const k = filtro.extract(muestras, BLOQUE - z);
                 for (let i = 0; i < BLOQUE; i++) {
                     const j = i - z, si = j >= 0 && j < k;

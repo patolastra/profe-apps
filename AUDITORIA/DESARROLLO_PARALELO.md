@@ -13007,3 +13007,12 @@ a HV/HW.*
 - **Tablatura del ukelele (PO, 29/12):** `DIGITACION` en `demo/instrumentos.js` (La al aire y Si♭ en la 1ª, Sol en la 2ª); abre sin metrónomo; Espacio toca o pausa en los tres instrumentos aunque el teclado siga en la página. Solo en localhost, con la tablatura abierta, ✏️ Editar digitación la abre en la vista editable del Lector (doble clic = cuerda y dedo) y Copiar cambios la incluye. Logo centrado en el menú. No se tocó el Lector.
 - **Dedos del ukelele (PO, 29/12):** los de la primera vuelta de la estrofa y del coro, repetidos en las demás (`repetir` en `demo/instrumentos.js`); la nota al aire va sin dedo.
 - **Antes del coro (PO, 29/12):** los compases 67 y 68 repiten el Do del 66 en el ukelele y el metalófono, solo en la demo (`preparar` en `demo/instrumentos.js`); el arreglo real no cambia.
+
+### Deuda OW — Los instrumentos calzados con la grabación (2026-12-29)
+
+- **Necesidad (PO):** en la demo, el ukelele sonaba casi una corchea tarde, el cajón a ratos y el metalófono era el mejor.
+- **Causa:** la salida del computador demora (0,24 s en el del PO). El Lector tocaba cada nota al verla pasar; el Cajón y el Metalófono programaban 0,2 y 0,25 s antes de *oírse*, no de salir. Además, la hora de la grabación variaba hasta ~50 ms con el computador ocupado.
+- **Hecho:** Lector (solo con un arreglo: `arrProgramarNotas`, también su metrónomo), Cajón y Metalófono (y su modo Ensayo) programan con `g.aCtx`; `comun/grabacion-tono.js?v=ow` lleva la cuenta pareja de los bloques y corrige la primera nota.
+- **Medido** (demora simulada de 0,24 s): ukelele ~270 → ±14 ms · cajón ~80 → ±14 · metalófono ~40 → 7 a 23. Lector revisado: pausa, seguir, saltar y repetir.
+- **Lugares:** demo, Editor de arreglos, Plan y links de estudiantes de esos tres. El reproductor común lo usan además Piano, Ficha, Armonía, Melodías, Canto y Ensayo: **no se midieron**. Queda un adelanto fijo de ~24 ms de la canción por el cambio de tono.
+- **Por comprobar:** el oído del PO; celular real.

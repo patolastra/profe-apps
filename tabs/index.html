@@ -25,7 +25,7 @@
     <script src="../comun/un-sonido.js"></script>
     <script>
         // Cuerdas de un arreglo (deuda JX): la grabación en el tono del arreglo
-        if (/[?&](vista=arreglo|r=)/.test(location.search)) document.write('<script src="../comun/grabacion-tono.js?v=ir"><\/script>');
+        if (/[?&](vista=arreglo|r=)/.test(location.search)) document.write('<script src="../comun/grabacion-tono.js?v=ow"><\/script>');
     </script>
     <style>
         /* Nombres de los acordes sobre la tablatura (PO 2026-12-12): Oswald, guardada en la app (funciona sin internet) */
@@ -1534,15 +1534,14 @@ function buildKSBuffer(midi) {
     return buf;
 }
 
-function playNote(midi, dur) {
+function playNote(midi, dur, cuando) {   // cuando: hora del AudioContext (OW); sin ella, ahora
     if (!partituraOn || !audioCtx || isNaN(midi)) return;
-    const now = audioCtx.currentTime;
+    const now = Math.max(audioCtx.currentTime, cuando || 0);
     if (guitarSF) {
-        guitarSF.play(midi, now, {
+        return guitarSF.play(midi, now, {
             duration: dur > 0 ? Math.max(0.3, dur / speed) : 5,
             gain: 1.5
         });
-        return;
     }
     // Sonido de reemplazo (KS) solo si el soundfont no cargó. KS_NIVEL lo deja al nivel de la
 // guitarra (medido: KS pico 1,65 = satura; guitarra 0,27) — deuda AG.
@@ -1556,13 +1555,14 @@ const KS_NIVEL = 0.17;
     atk.gain.linearRampToValueAtTime(KS_NIVEL, now + 0.014);
     src.connect(atk);
     atk.connect(bodyFilter);
-    src.start();
+    src.start(now);
     if (dur > 0) src.stop(now + Math.max(0.1, dur / speed));
+    return src;
 }
 
-function playGolpe() {
+function playGolpe(cuando) {
     if (!partituraOn || !audioCtx) return;
-    const now = audioCtx.currentTime;
+    const now = Math.max(audioCtx.currentTime, cuando || 0);
     const sr  = audioCtx.sampleRate;
     const len = Math.floor(sr * 0.08);
     const buf = audioCtx.createBuffer(1, len, sr);
@@ -2803,7 +2803,8 @@ function animLoop(ts) {
                             const isAcc = b % pulsesPerBar === 0;
                             const bSec  = partituraTimeToAudioSec(clickAnchor + b * pDur);
                             const dt    = (bSec - tabAudioEl.currentTime) / speed;
-                            const scheduleAt = audioCtx.currentTime + Math.max(0.003, Math.min(2.0, dt + clickLatencyMs / 1000));
+                            const scheduleAt = ARR.grab?.sonando ? Math.max(audioCtx.currentTime + 0.003, ARR.grab.aCtx(bSec))   // OW
+                                : audioCtx.currentTime + Math.max(0.003, Math.min(2.0, dt + clickLatencyMs / 1000));
                             playClick(isAcc, scheduleAt);
                             lastScheduledBeat = b;
                         }
@@ -2839,7 +2840,7 @@ function animLoop(ts) {
                 if (!grupos.has(key)) grupos.set(key, []);
                 grupos.get(key).push(n);
             }
-            for (const grupo of grupos.values()) {
+            if (!arrPrograma()) for (const grupo of grupos.values()) {   // OW: con la grabación de un arreglo suenan programadas
                 const strumDir = grupo.find(n => n.strum)?.strum || STRUM_NONE;
                 if (strumDir === STRUM_GOLPE) { playGolpe(); continue; }
                 if (strumDir && grupo.length > 1) {
@@ -8689,16 +8690,52 @@ function arrAudioPreparar(url) {
     ARR.grab.cargar(url).then(() => { if (ARR.url === url) { ARR.lista = true; if (!tabAudioEl.paused) arrSonar(); } })
         .catch(() => mostrarToast('No se pudo cargar la grabación', true));
 }
+// OW: con la grabación de un arreglo, cada nota se programa a la hora exacta en que sale ese segundo de la canción
+// (g.aCtx). Antes sonaba al verla pasar, o sea, tarde por lo que demora la salida (0,25 s con un parlante Bluetooth).
+const arrPrograma = () => ARR.activo && ARR.lista && audioSyncMode && !tabAudioEl.paused;
+function arrCallarFuturas() {
+    ARR.prog = null;
+    (ARR.futuras || []).forEach(x => { if (x.t > audioCtx.currentTime) try { x.nodo.stop(audioCtx.currentTime); } catch (_) {} });
+    ARR.futuras = [];
+}
+function arrListaNotas(desde) {
+    const por = new Map();
+    for (const n of notes) { const k = Math.round(n.time * 1000); if (!por.has(k)) por.set(k, []); por.get(k).push(n); }
+    return [...por.values()].map(g => ({ g, t: g[0].time, s: partituraTimeToAudioSec(g[0].time) }))
+        .filter(x => x.s >= desde - 0.02).sort((a, b) => a.s - b.s);
+}
+function arrProgramarNotas() {
+    if (!ARR.prog || !isPlaying || !arrPrograma() || !ARR.grab?.sonando) return;
+    const P = ARR.prog, ya = audioCtx.currentTime;
+    while (P.i < P.L.length) {
+        const { g, t, s } = P.L[P.i], cuando = ARR.grab.aCtx(s);
+        if (cuando > ya + 0.2) break;
+        P.i++;
+        if (ARR.grab.omitido(s) || (loopActive && (t < loopIn || t > loopOut)) || !enSeccionVisual(t)) continue;
+        const dir = g.find(n => n.strum)?.strum || STRUM_NONE;
+        if (dir === STRUM_GOLPE) { playGolpe(cuando); continue; }
+        const L = dir ? g.slice().sort((a, b) => dir === STRUM_DOWN ? a.string - b.string : b.string - a.string) : g;
+        const dur = (g.find(n => !n.isChord) ?? g[0]).durSec ?? 0.5;
+        const paso = dir && g.length > 1 ? Math.max(0.010, Math.min(0.035, 0.035 * dur * (bpm || 120) / 240)) / speed : 0;
+        L.forEach((n, i) => {
+            const h = Math.max(ya, cuando) + i * paso, nodo = playNote(openStrings[n.string - 1] + n.fret + capoFret, n.durSec, h);
+            if (nodo) ARR.futuras.push({ t: h, nodo });
+        });
+    }
+    if (ARR.futuras.length > 100) ARR.futuras = ARR.futuras.filter(x => x.t > ya);
+}
 function arrSonar() {
     if (!ARR.lista || tabAudioEl.paused) return;
-    const tok = ++ARR.tok;
-    ARR.grab.tocar(tabAudioEl.currentTime, ARR.semis, tabAudioEl.playbackRate || 1, ARR.saltos)
-        .then(() => { if (tok === ARR.tok && tabAudioEl.paused) ARR.grab.detener(); }).catch(() => {});
+    const tok = ++ARR.tok, desde = tabAudioEl.currentTime;
+    arrCallarFuturas();
+    ARR.grab.tocar(desde, ARR.semis, tabAudioEl.playbackRate || 1, ARR.saltos)
+        .then(() => { if (tok !== ARR.tok) return; if (tabAudioEl.paused) ARR.grab.detener(); else ARR.prog = { L: arrListaNotas(desde), i: 0 }; }).catch(() => {});
 }
 if (ARR.activo) {
     tabAudioEl.addEventListener('play', arrSonar);
-    tabAudioEl.addEventListener('pause', () => { ARR.tok++; ARR.grab?.detener(); });
-    tabAudioEl.addEventListener('ended', () => { ARR.tok++; ARR.grab?.detener(); });
+    tabAudioEl.addEventListener('pause', () => { ARR.tok++; ARR.grab?.detener(); arrCallarFuturas(); });
+    tabAudioEl.addEventListener('ended', () => { ARR.tok++; ARR.grab?.detener(); arrCallarFuturas(); });
+    setInterval(arrProgramarNotas, 25);
     tabAudioEl.addEventListener('seeked', () => { if (ARR.corrigiendo) { ARR.corrigiendo = false; return; } arrSonar(); });
     tabAudioEl.addEventListener('ratechange', () => { if (ARR.grab?.sonando) ARR.grab.velocidad(tabAudioEl.playbackRate || 1); });
     let ultimoAviso = 0, avisoNulo = false;
