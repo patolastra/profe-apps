@@ -10,8 +10,13 @@ window.CLASE = {
             diapos: [
                 '# MÚSICA\nLUNES, 23 DE NOVIEMBRE\n$BUENAS TARDES CHIC@S!$',
                 '¿Cómo nos formamos cuando ensayamos?',
+                'RESPUESTA:\nPor instrumentos. Todos los cantantes juntos, todos los cajones juntos, etc.\nEl grupo de los ukeleles va al lado del grupo de los metalófonos.',
                 '$ ES IMPORTANTE\n- El silencio cuando el profe lo pide\n- Entender que el profe puede estar revisando algún detalle con otro grupo, %y aunque no sea el mío, igual tengo que atender'
             ]
+        },
+        {
+            id: 'montaje1', titulo: 'Montaje 1',
+            texto: '- tocar sin recordar nada y que ocurran los errores\n- pedirles que opinen sobre cómo está saliendo y sobre eso recordar los puntos clave'
         },
         {
             id: 'cantar', titulo: 'Cantantes',
