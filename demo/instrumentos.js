@@ -11,6 +11,13 @@ window.Instrumentos = (() => {
     };
     // Digitación del ukelele: lugar = cuerda de cada altura (69 = La, al aire en la 1ª; 67 = Sol, en la 2ª; 70 = Si♭, en la 1ª); nota y dedo = notas sueltas
     const DIGITACION = { lugar: { 69: 1, 67: 2, 70: 1 }, nota: {}, oct: {}, dedo: {} };
+    // Dedos del PO: la primera vuelta de cada parte, repetida en las demás (la estrofa cada 4 compases; el coro, a los 8)
+    const repetir = (vuelta, cada, hasta) => Object.entries(vuelta).forEach(([k, d]) => {
+        const [c, ...resto] = k.split(':');
+        for (let x = +c; x <= hasta; x += cada) DIGITACION.dedo[[x, ...resto].join(':')] = d;
+    });
+    repetir({ '51:0:82': 1, '52:0:87': 3, '53:0:86': 2 }, 4, 68);
+    repetir({ '70:0.5:91': 3, '70:1.5:94': 1, '71:0.5:91': 3, '72:0:89': 1, '72:0.5:87': 2, '72:1:91': 3, '72:1.5:89': 1, '73:0.5:86': 2 }, 8, 84);
     let digit = structuredClone(DIGITACION), editando = false;
     const dentro = s => s >= DESDE - 0.02 && s < HASTA - 0.02;
     let datos = null;

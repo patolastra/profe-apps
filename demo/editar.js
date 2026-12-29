@@ -111,7 +111,8 @@ body:not(.editando) [data-orig]:empty::after { content: none; }
     // ✏️ Digitación del ukelele: aparece con la tablatura abierta. Doble clic en una nota = cuerda y dedo
     const CLAVE_D = 'demo_digitacion', I = window.Instrumentos, igual = d => JSON.stringify(orden(d)) === JSON.stringify(orden(I.DIGITACION));
     const orden = d => Object.fromEntries(['lugar', 'nota', 'oct', 'dedo'].map(k => [k, Object.entries(d[k] || {}).sort(([a], [b]) => a < b ? -1 : 1)]));
-    try { const d = JSON.parse(localStorage.getItem(CLAVE_D)); if (d) { if (igual(d)) localStorage.removeItem(CLAVE_D); else I.digitacion = d; } } catch (_) {}
+    const YA = ['{"lugar":{"67":2,"69":1,"70":1},"nota":{},"oct":{},"dedo":{"50:0:84":2,"51:0:82":1,"52:0:87":3,"53:0:86":2,"55:0:82":1,"56:0:87":3,"57:0:86":2,"70:0.5:91":3,"70:1.5:94":1,"71:0.5:91":3,"72:0:89":1,"72:0.5:87":2,"72:1:91":3,"72:1.5:89":1,"73:0.5:86":2}}'];   // entregadas y ya fijas en instrumentos.js
+    try { const d = JSON.parse(localStorage.getItem(CLAVE_D)); if (d) { if (igual(d) || YA.includes(JSON.stringify(d))) localStorage.removeItem(CLAVE_D); else I.digitacion = d; } } catch (_) {}
     I.alCambiar = () => { if (igual(I.digitacion)) localStorage.removeItem(CLAVE_D); else localStorage.setItem(CLAVE_D, JSON.stringify(I.digitacion)); pintar(); };
     const bU = crear('button', ''); barra.prepend(bU);
     const caja = document.querySelector('#capa-inst'), uke = () => !document.querySelector('#capa').hidden && caja.querySelector('[data-inst-real="ukelele"]');

@@ -383,5 +383,5 @@
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
-    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=9' }));   // ✏️ solo en el computador de Pato
+    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=10' }));   // ✏️ solo en el computador de Pato
 })();
