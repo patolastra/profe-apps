@@ -5,7 +5,7 @@
 
     // ── Lo que falta completar ──
     const RESULTADO = null;   // audio del ensayo final: solo con la autorización confirmada por Pato
-    const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '' };   // teléfono con código de país, solo números: 569XXXXXXXX
+    const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '56952205573' };   // teléfono con código de país, solo números: 569XXXXXXXX
 
     const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
     const DESDE = 62.9, HASTA = 102.3, CORO = 84.4;   // solo una estrofa y la primera parte del coro (segundos)
