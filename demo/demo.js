@@ -58,6 +58,7 @@
         });
         return f;
     }
+    { const { w, h } = Diapo.tamPizarra(); document.documentElement.style.setProperty('--diapo', w + ' / ' + h); }
     function actividad(a) {
         const s = crear('section', 'act');
         s.append(crear('h3', '', a.titulo));
