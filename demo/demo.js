@@ -189,8 +189,8 @@
     $('#girar').onclick = () => { $('#girar').hidden = true; };
 
     // ── La canción y su letra ──
-    const cancion = new Audio();
-    cancion.preload = 'auto';
+    // Suena en el tono del arreglo, igual que los instrumentos (comun/grabacion-tono.js), no en el de la grabación original
+    let ctx = null, salida = null, cancion = null, tono = 0, cual = 'melodia', pos = DESDE, turno = 0, cargando = false;
     let lineas = [], audios = {}, listo = false, verso = -1;
     const pedir = u => fetch(BASE + u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     async function cargar() {
@@ -198,23 +198,43 @@
         Instrumentos.preparar(a, t, c.audios.karaoke);
         lineas = c.lineas.filter(l => l.t != null && l.t >= DESDE && l.t < HASTA - 1);
         audios = c.audios;
-        cancion.src = audios.melodia;
-        cancion.addEventListener('loadedmetadata', () => { if (cancion.currentTime < DESDE) cancion.currentTime = DESDE; });
+        tono = a.metalofono.audio.semitonos || 0;
         $('#audios').hidden = !audios.karaoke;
         listo = true;
         armarLetra();
     }
-    const suena = () => !cancion.paused;
-    const ahora = () => Math.max(DESDE, cancion.currentTime || DESDE);
+    const suena = () => !!cancion?.sonando;
+    const ahora = () => Math.max(DESDE, (suena() && cancion.oido()) || pos);
     const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    function preparar() {   // en el primer toque: descarga la grabación para poder cambiarle el tono
+        if (!cancion) {
+            ctx = new (window.AudioContext || window.webkitAudioContext)();
+            salida = ctx.createGain(); salida.connect(ctx.destination);
+            cancion = GrabacionTono.crear(ctx, salida);
+            GrabacionTono.cargarLib().catch(() => {});
+        }
+        cancion.precargar(audios[cual]);
+    }
+    function boton() {
+        const b = $('#b-play'), on = suena();
+        b.textContent = cargando ? '…' : on ? '⏸' : '▶';
+        b.setAttribute('aria-label', cargando ? 'Cargando la canción' : on ? 'Pausar' : 'Reproducir');
+    }
     async function tocar() {
         if (!listo) return avisar('La canción todavía se está cargando.');
-        if (cancion.currentTime < DESDE || ahora() >= HASTA - 0.4) cancion.currentTime = DESDE;
-        try { await cancion.play(); } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo reproducir la canción. Revisa la conexión.'); }
+        preparar();
+        const mio = ++turno;
+        if (pos >= HASTA - 0.4) pos = DESDE;
+        cargando = !suena(); boton();
+        try {
+            if (ctx.state === 'suspended') await ctx.resume();
+            await Promise.all([cancion.cargar(audios[cual]), GrabacionTono.cargarLib()]);
+            if (mio === turno) { salida.gain.value = 1; await cancion.tocar(pos, tono); }
+        } catch (_) { if (mio === turno) avisar('No se pudo reproducir la canción. Revisa la conexión.'); }
+        if (mio === turno) { cargando = false; boton(); }
     }
-    function parar() { cancion.pause(); }
-    const ir = t => { cancion.currentTime = t; };
-    ['play', 'pause'].forEach(ev => cancion.addEventListener(ev, () => { $('#b-play').textContent = suena() ? '⏸' : '▶'; $('#b-play').setAttribute('aria-label', suena() ? 'Pausar' : 'Reproducir'); }));
+    function parar() { turno++; cargando = false; if (suena()) { pos = ahora(); cancion.detener(); } boton(); }
+    function ir(t) { const seguia = suena(); if (seguia) cancion.detener(); pos = t; if (seguia) tocar(); }
     document.addEventListener('visibilitychange', () => { if (document.hidden) parar(); });
 
     function armarLetra() {
@@ -225,20 +245,19 @@
             const s = l.t < CORO - 1 ? 'Estrofa' : 'Coro';
             if (s !== sec) { sec = s; const e = crear('span', 'sec', s); e.dataset.sec = s; caja.append(e); }
             const b = crear('button', '', l.x); b.dataset.i = i; b.dataset.de = s;
-            b.onclick = () => { ir(l.t); if (!suena()) tocar(); };
+            b.onclick = () => { ir(l.t); if (!suena() && !cargando) tocar(); };
             caja.append(b);
         });
         verso = -1;
     }
-    function verLetra() { abrirCapa('letra', ''); if (listo) ir(DESDE); $('#letra').scrollTop = 0; }
-    $('#b-play').onclick = () => suena() ? parar() : tocar();
+    function verLetra() { abrirCapa('letra', ''); if (listo) { ir(DESDE); preparar(); } $('#letra').scrollTop = 0; }
+    $('#b-play').onclick = () => suena() || cargando ? parar() : tocar();
     $('#b-ini').onclick = () => { ir(DESDE); $('#letra').scrollTop = 0; };
     $('#mover').oninput = e => ir(DESDE + e.target.value / 1000 * (HASTA - DESDE));
     $$('[data-audio]').forEach(b => { b.onclick = () => {
-        const t = ahora(), seguia = suena();
-        marcar('[data-audio]', b);
-        cancion.src = audios[b.dataset.audio];
-        cancion.addEventListener('loadedmetadata', () => { ir(t); if (seguia) tocar(); }, { once: true });
+        const seguia = suena();
+        parar(); marcar('[data-audio]', b); cual = b.dataset.audio;
+        if (seguia) tocar();
     }; });
     $('#t-fin').textContent = mmss(HASTA - DESDE);
     function cuadro() {
@@ -246,7 +265,7 @@
         const t = ahora();
         if (suena()) {
             if (t >= HASTA) { parar(); ir(DESDE); return; }
-            cancion.volume = Math.max(0, Math.min(1, (HASTA - t) / 1.5));
+            salida.gain.value = Math.max(0, Math.min(1, (HASTA - t) / 1.5));
         }
         if (capa.hidden || capa.dataset.ve !== 'letra') return;
         $('#t-ahora').textContent = mmss(t - DESDE);
