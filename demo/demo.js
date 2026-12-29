@@ -5,7 +5,7 @@
 
     // ── Lo que falta completar ──
     const RESULTADO = null;   // audio del ensayo final: solo con la autorización confirmada por Pato
-    const CONTACTO = null;    // { texto, enlace }: lo decide Pato
+    const CONTACTO = { correo: 'patolastra@gmail.com', telefono: '' };   // teléfono con código de país, solo números: 569XXXXXXXX
 
     const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
     const DESDE = 62.9, HASTA = 102.3, CORO = 84.4;   // solo una estrofa y la primera parte del coro (segundos)
@@ -86,9 +86,7 @@
     $('#planificar').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
     const una = id => CLASE.actividades.find(a => a.id === id);
     $('#cantar').append(cabeza(), actividad(una('cantar')));
-    $('#tocar').prepend(cabeza());
-    $('#tit-tocar').textContent = una('tocar').titulo;
-    $('#oa-tocar').innerHTML = EditorBloques.html(una('tocar').texto.split('\n').filter(l => l.startsWith('OA:')).join('\n'), { objetivo: true });
+    $('#tocar').append(cabeza(), actividad(una('tocar')));
     Diapo.aplicarTema(document.documentElement, Diapo.TEMAS[0]);
     // La diapositiva '@grupos' se dibuja aquí, a la medida de su caja; las demás, con la pieza de la Pizarra
     function dibujar(caja, raw) {
@@ -105,7 +103,7 @@
     const capa = $('#capa');
     let volverAlFin = null;   // un recurso abierto desde la pantalla final vuelve a ella
     function abrirCapa(ve, titulo) {
-        parar(); Instrumentos.cerrar($('#marco'));
+        parar();
         capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
         document.body.style.overflow = 'hidden';
         $('#volver').textContent = tarea ? 'Ver la demo completa' : paso === 'planificar' && innerWidth > 600 ? '← Volver al plan' : '← Volver';
@@ -118,7 +116,6 @@
         parar(); capa.hidden = true; document.body.style.overflow = '';
         $('#escena').replaceChildren(); Instrumentos.cerrar($('#capa-inst')); pedirGiro();
         if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-        if (paso === 'tocar') Instrumentos.abrir($('#marco'), inst);
     }
     $('#volver').onclick = () => tarea ? (location.href = location.pathname) : volverAlFin ? volverAlFin() : cerrarCapa();
     addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) { cerrarCapa(); menu(false); } });
@@ -184,10 +181,7 @@
     // ── Instrumentos reales ──
     let inst = 'metalofono';
     const marcar = (sel, el) => $$(sel).forEach(b => b.setAttribute('aria-pressed', b === el));
-    function elegir(cual) { inst = cual; marcar('[data-inst]', $(`[data-inst="${cual}"]`)); }
-    function verInstrumento(cual) { elegir(cual); abrirCapa('inst', NOMBRE); Instrumentos.abrir($('#capa-inst'), cual); }
-    $$('[data-inst]').forEach(b => { b.onclick = () => { elegir(b.dataset.inst); Instrumentos.abrir($('#marco'), inst); }; });
-    $('#en-grande').onclick = () => verInstrumento(inst);
+    function verInstrumento(cual) { inst = cual; abrirCapa('inst', NOMBRE); Instrumentos.abrir($('#capa-inst'), cual); }
     const parado = matchMedia('(orientation: portrait) and (pointer: coarse)');
     function pedirGiro() { $('#girar').hidden = !(parado.matches && !capa.hidden && capa.dataset.ve === 'inst'); }
     parado.addEventListener('change', pedirGiro);
@@ -329,12 +323,11 @@
         $('#donde').textContent = PASOS.find(p => p[0] === id)[1];
         menu(false);
         miniaturas($('#' + id));
-        if (id === 'tocar') Instrumentos.abrir($('#marco'), inst); else Instrumentos.cerrar($('#marco'));
         if (id === 'casa') verQR(inst);
         if (!sinHistoria) history.pushState(null, '', '#/' + id);   // con / para que el navegador no salte al apartado
         scrollTo(0, 0);
     }
-    function portada() { paso = null; cerrarCapa(); Instrumentos.cerrar($('#marco')); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
+    function portada() { paso = null; cerrarCapa(); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
     $('#entrar').onclick = () => abrir('planificar');
     $('#a-portada').onclick = () => { menu(false); history.pushState(null, '', location.pathname); portada(); };
     $('#b-menu').onclick = () => menu(!document.body.classList.contains('menu'));
@@ -350,8 +343,17 @@
     const falta = (caja, x) => { if (enPrueba) $(caja).append(crear('p', 'falta', x)); };
     if (RESULTADO) { const a = document.createElement('audio'); a.controls = true; a.src = RESULTADO; a.style.width = '100%'; $('#resultado-audio').append(a); a.onplay = parar; }
     else falta('#resultado-audio', 'Por completar: el audio del ensayo final.');
-    if (CONTACTO) { const a = crear('a', '', CONTACTO.texto); a.href = CONTACTO.enlace; $('#contacto-datos').append(a); }
-    else falta('#contacto-datos', 'Por completar: tu contacto.');
+    const via = (que, dato, enlace, fuera) => {
+        const a = crear('a'); a.href = enlace; a.append(crear('small', '', que), crear('b', '', dato));
+        if (fuera) { a.target = '_blank'; a.rel = 'noopener'; }
+        $('#contacto-datos').append(a);
+    };
+    via('Correo', CONTACTO.correo, 'mailto:' + CONTACTO.correo);
+    if (CONTACTO.telefono) {
+        const n = CONTACTO.telefono;
+        via('WhatsApp', 'Escribirme por WhatsApp', `https://wa.me/${n}?text=${encodeURIComponent('Hola, Patricio. Vi la demo de tu sistema para clases de música.')}`, true);
+        via('Teléfono', n.replace(/^(\d{2})(\d)(\d{4})(\d{4})$/, '+$1 $2 $3 $4'), 'tel:+' + n);
+    } else falta('#contacto-datos', 'Por completar: tu número, para WhatsApp y llamadas.');
 
     // ── Partir ──
     if (tarea) {
