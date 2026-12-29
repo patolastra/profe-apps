@@ -1,0 +1,75 @@
+// Los instrumentos reales de la app dentro de la demo (deuda OV). Se abren en su vista previa (?vista=arreglo; el Lector,
+// en su modo estudiante, sin nada que edite) y aquí se les entrega el arreglo recortado a una estrofa y un coro. No se cambia nada de las apps.
+window.Instrumentos = (() => {
+    'use strict';
+    const DESDE = 62.948, CORO = 84.448, HASTA = 102.479;   // compases 50 a 84 de la canción
+    const C1 = 50, C_ESTROFA = 51, C_CORO = 69, C_FIN = 85, NEGRAS = 2;
+    const APPS = {
+        metalofono: { url: '../METAL%C3%93FONO%20APP/METAL21%20(ALPHA).HTML?modo=alumno&vista=arreglo', listo: 'metal-listo', tipo: 'arreglo-metalofono' },
+        cajon: { url: '../CAJON-PERUANO/index.html?vista=arreglo', listo: 'cajon-listo', tipo: 'arreglo-cajon' },
+        ukelele: { url: '../tabs/index.html?r=demo&i=ukelele' }   // el Lector, en su modo estudiante (ver lector())
+    };
+    const dentro = s => s >= DESDE - 0.02 && s < HASTA - 0.02;
+    let datos = null;
+
+    function preparar(arreglo, tempo, karaoke) {
+        const audio = d => ({ ...d.audio, karaoke: d.audio.karaoke || karaoke || null, saltos: [{ desde: 0, hasta: DESDE }, { desde: HASTA, hasta: 9999 }] });
+        const practicar = [{ nombre: 'Estrofa', desde: 64.089, hasta: CORO }, { nombre: 'Coro', desde: CORO, hasta: HASTA }];
+        const M = arreglo.metalofono, K = arreglo.cajon;
+        const notas = M.notas.filter(n => dentro(n.s));
+        // Ukelele: la línea del metalófono, repartida en compases (en negras) para el Lector
+        const P = tempo.pulsos;
+        const negra = s => { let i = 0; while (i + 2 < P.length && P[i + 1] <= s + 1e-4) i++; return i + (s - P[i]) / (P[i + 1] - P[i]); };
+        const r = v => Math.round(v * 12) / 12, compases = [];
+        for (let c = C1; c < C_FIN; c++) {
+            const q = (c - 1) * NEGRAS, g = c < C_CORO ? 'estrofa' : 'coro';
+            compases.push({
+                c, n: NEGRAS, g, z: 0, golpes: [], ...(c === C_ESTROFA ? { seccion: 'Estrofa' } : c === C_CORO ? { seccion: 'Coro' } : {}),
+                notas: notas.map(n => ({ t: r(negra(n.s) - q), d: r(negra(n.e) - negra(n.s)), m: n.m }))
+                    .filter(n => n.t >= 0 && n.t < NEGRAS)
+                    .map(n => ({ ...n, d: Math.min(n.d, NEGRAS - n.t), k: `${c}:${n.t}:${n.m}` }))
+            });
+        }
+        datos = {
+            metalofono: { ...M, notas, practicar, audio: audio(M) },
+            cajon: { ...K, golpes: K.golpes.filter(g => dentro(g.s)), practicar, audio: audio(K) },
+            ukelele: { v: 1, cancion: M.cancion, etiqueta: '', instrumento: 'ukelele', cifra: M.cifra, tempo: tempo.bpm, cancionId: 'mpkev7qfxkbw', desde: C1, tonalidad: M.tonalidad, compases, audio: audio(M) }
+        };
+        abiertos.forEach(enviar);
+    }
+
+    const abiertos = new Map();   // marco → instrumento (listo para recibir)
+    // El Lector del estudiante no recibe mensajes: busca un arreglo «demo», que no existe, y entonces se le carga el nuestro
+    function lector(f) {
+        if (!f.isConnected) return;
+        let no = null;
+        try { no = f.contentDocument.getElementById('accesoNoDisponible'); } catch (_) {}
+        if (!no || !datos) { setTimeout(lector, 60, f); return; }
+        f.contentDocument.head.insertAdjacentHTML('beforeend', '<style>#btnAbrirCtrl, #btnAbrirCtrl + * { display: none !important; }</style>');   // aquí no se abre la Biblioteca
+        no.remove(); f.contentWindow.arrCargar(datos.ukelele); f.style.visibility = '';
+        // Al llegar al final del trozo se detiene y vuelve al comienzo (su reloj seguiría con el resto de la canción)
+        const w = f.contentWindow, reloj = setInterval(() => {
+            if (!f.isConnected) { clearInterval(reloj); return; }
+            if (w.eval('isPlaying && tabAudioEl.currentTime') >= HASTA - 0.05) { w.stopSyncedPlayback(); w.seekTab(DESDE); }
+        }, 50);
+    }
+    const enviar = (inst, f) => { if (datos && f.contentWindow) f.contentWindow.postMessage({ tipo: APPS[inst].tipo, datos: datos[inst] }, location.origin); };
+    addEventListener('message', e => {
+        const f = [...document.querySelectorAll('iframe[data-inst-real]')].find(x => x.contentWindow === e.source);
+        const inst = f?.dataset.instReal;
+        if (!inst || e.data?.tipo !== APPS[inst].listo) return;
+        abiertos.set(f, inst); enviar(inst, f);
+    });
+    function abrir(caja, inst) {
+        cerrar(caja);
+        const f = document.createElement('iframe');
+        f.dataset.instReal = inst; f.allow = 'autoplay; fullscreen';
+        f.title = { metalofono: 'Metalófono', cajon: 'Cajón', ukelele: 'Ukelele en tablatura' }[inst];
+        f.src = APPS[inst].url + '&n=' + encodeURIComponent('El Dinosaurio Anacleto');
+        if (inst === 'ukelele') f.style.visibility = 'hidden';
+        caja.append(f);
+        if (inst === 'ukelele') lector(f);
+    }
+    function cerrar(caja) { caja.querySelectorAll('iframe').forEach(f => { abiertos.delete(f); f.remove(); }); }
+    return { preparar, abrir, cerrar };
+})();

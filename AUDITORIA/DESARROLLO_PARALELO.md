@@ -12973,7 +12973,7 @@ a HV/HW.*
 - **Sin probar:** en clase con el proyector, 🎵 del Plan y la página de reemplazo.
 - **Fuera por ahora:** la grabación propia (en pausa hasta nuevo aviso) y un ritmo de palmas distinto por sección.
 
-### OV. Demo pública para el CV: la innovación del profe, probándola — PRIMERA VERSIÓN, SIN PUBLICAR (2026-12-29)
+### OV. Demo pública para el CV: la innovación del profe, probándola — SEGUNDA VERSIÓN, SIN PUBLICAR (2026-12-29)
 - **Necesidad (PO, 29/12):** una demo con una entrada muy intuitiva, para incluirla en su CV al buscar trabajo. No es una muestra de sus clases: es el desarrollo que ha hecho como profesor (innovación).
 - **Decidido (PO, 29/12):** página aparte, sin cuenta, con datos inventados y sin tocar los reales; tipo clase de reemplazo, en momentos cortos. Orden: entrada · Planificar · Cantar · Tocar · Llevar a la casa · El resultado · "También hace esto" (Calendario, bitácoras, planificación UTP, evaluaciones y promedios) · quién es y contacto. **Sin** Pasar lista.
 - **Canción:** El Dinosaurio Anacleto (mpkev7qfxkbw; arreglo mwj7krwrrajn, versión "Cuarto básico 2026"). Solo un trozo corto (una estrofa y un coro), nombrando a los autores.
@@ -12985,3 +12985,10 @@ a HV/HW.*
 - **Por completar en `demo/demo.js`:** `RESULTADO` y `CONTACTO`. En el computador se ven marcados; publicada, Resultado no aparece. El botón Karaoke aparece solo cuando el archivo público de la canción lo traiga.
 - **Ojo:** depende del arreglo y la letra de la Biblioteca; si se borran o cambian, la demo cambia. Subir a GitHub la publica: no subir sin el sí del PO.
 - **Probado (29/12):** 1366 × 768 y 375 × 812, sin errores; reproducir, cambiar de instrumento, más lento, final del fragmento; 42 notas, todas con placa y traste. **Sin probar:** celular real, escanear el QR, Karaoke, el oído del PO, y el anotador (la página es pública y no lo lleva).
+- **Segunda versión (PO, 29/12: la primera se sentía "lavada" y "muy demo"):** Planificar con una clase real de cuarto y nombres inventados; Cantar con su OA y la letra en grande como en la clase compartida; Tocar con el Metalófono, el Cajón y el Lector tal como están en la app. El QR quedó aprobado.
+  - **Clase (`demo/clase.js`):** sale del plan de 4° del 23/11 (y del 14/12), con sus OA y diapositivas casi textuales, repartida en Inicio · Cantantes · Práctica por sección · Montaje. Son nuevos para la demo la nota para el colega, el ukelele y los grupos (Juanito, Pedrito…). Se dibuja con `comun/diapo.js` y `comun/editor-bloques.js`; el aspecto (`demo/clase.css`) copia el de `REEMPLAZO/`.
+  - **Instrumentos (`demo/instrumentos.js`):** son las páginas reales dentro de la demo, sin cambiarles nada. Metalófono y Cajón en `?vista=arreglo`, con el arreglo recortado por mensaje; el Lector en su modo estudiante (`?r=demo`, que no existe), al que se le entrega la línea del metalófono en ukelele, sin el botón Abrir. **Si cambian esos mensajes o `arrCargar`, revisar la demo.**
+  - **Letra:** pantalla propia con el aspecto del Entrenador (el real mostraría la canción entera). Fragmento: compases 50 a 84. Los instrumentos suenan en el tono del arreglo (Si♭) y la letra en el de la grabación (Sol).
+  - **Lee además** `tempo/` de la canción. En la consola queda un aviso 400 esperado, por el arreglo "demo".
+  - **Audio del ensayo:** buscado en el respaldo del 28/12 (bitácoras, 📁 Archivos y Storage): no hay ninguno de Anacleto. El PO verá si lo consigue.
+  - **Probado:** 1366 × 768 y celular simulado, vertical y acostado; los tres instrumentos suenan; el metalófono y la tablatura terminan con el trozo. **Sin probar:** celular real, escanear el QR, el final del cajón, el oído del PO, Karaoke.

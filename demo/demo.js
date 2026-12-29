@@ -1,4 +1,5 @@
-// Demo pública para el CV (deuda OV). Sin cuenta ni base de datos: lee dos archivos públicos de la canción.
+// Demo pública para el CV (deuda OV). Sin cuenta ni base de datos: lee archivos públicos de una canción.
+// clase.js = el plan · instrumentos.js = las pantallas reales de la app
 (() => {
     'use strict';
 
@@ -7,241 +8,207 @@
     const CONTACTO = null;    // { texto, enlace }: lo decide Pato
 
     const BASE = 'https://bfinpxcwcsteintikrtt.supabase.co/storage/v1/object/public/repertorio-assets/';
-    const CANCION = BASE + 'cancion/mpkev7qfxkbw.json';
-    const ARREGLO = BASE + 'arreglo/mwj7krwrrajn.json';
     const DESDE = 62.9, HASTA = 102.3, CORO = 84.4;   // solo una estrofa y la primera parte del coro (segundos)
+    const NOMBRE = 'El Dinosaurio Anacleto';
 
     const $ = (s, de = document) => de.querySelector(s);
     const $$ = (s, de = document) => [...de.querySelectorAll(s)];
+    const crear = (tag, clase, texto) => { const e = document.createElement(tag); if (clase) e.className = clase; if (texto != null) e.textContent = texto; return e; };
     const enPrueba = ['localhost', '127.0.0.1'].includes(location.hostname);
     const tarea = new URLSearchParams(location.search).get('tarea');
 
-    // ── Sonidos ──
-    let ac, salida;
-    function audioCtx() {
-        if (!ac) {
-            ac = new (window.AudioContext || window.webkitAudioContext)();
-            salida = ac.createDynamicsCompressor();
-            salida.connect(ac.destination);
-        }
+    // ── Portada: el metalófono que se toca ──
+    let ac;
+    function placaSuena(m) {
+        ac = ac || new (window.AudioContext || window.webkitAudioContext)();
         if (ac.state === 'suspended') ac.resume();
-        return ac;
+        [[1, 0.34, 1.3], [4, 0.05, 0.25]].forEach(([x, vol, dur]) => {
+            const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+            o.frequency.value = 440 * Math.pow(2, (m - 69) / 12) * x;
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+            o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.02);
+        });
     }
-    function tono(frec, t, vol, dur, tipo = 'sine', hasta) {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = tipo;
-        o.frequency.setValueAtTime(frec, t);
-        if (hasta) o.frequency.exponentialRampToValueAtTime(hasta, t + dur * 0.6);
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        o.connect(g); g.connect(salida);
-        o.start(t); o.stop(t + dur + 0.02);
-    }
-    let ruidoBuf;
-    function ruido(t, vol, dur, frec) {
-        if (!ruidoBuf) {
-            ruidoBuf = ac.createBuffer(1, ac.sampleRate * 0.3, ac.sampleRate);
-            const d = ruidoBuf.getChannelData(0);
-            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-        }
-        const n = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
-        n.buffer = ruidoBuf; f.type = 'bandpass'; f.frequency.value = frec; f.Q.value = 0.8;
-        g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-        n.connect(f); f.connect(g); g.connect(salida); n.start(t); n.stop(t + dur);
-    }
-    const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-    const SUENA = {
-        metalofono: (x, t) => { tono(hz(x.m), t, 0.34, 1.3); tono(hz(x.m) * 4, t, 0.05, 0.25); },
-        cajon: (x, t) => {
-            if (x.golpe === 'grave') { tono(120, t, 0.8, 0.26, 'sine', 62); ruido(t, 0.25, 0.05, 500); }
-            else { ruido(t, 0.7, 0.11, 2600); tono(260, t, 0.16, 0.07, 'triangle'); }
-        },
-        ukelele: (x, t) => { tono(hz(x.m), t, 0.36, 0.95, 'triangle'); tono(hz(x.m) * 2, t, 0.12, 0.4); }
+    [[79, 'Sol', '#f09595', '#501313'], [81, 'La', '#f0997b', '#4a1b0c'], [83, 'Si', '#fac775', '#412402'], [84, 'Do', '#c0dd97', '#173404'],
+        [86, 'Re', '#9fe1cb', '#04342c'], [88, 'Mi', '#b5d4f4', '#042c53'], [90, 'Fa♯', '#cecbf6', '#26215c'], [91, 'Sol', '#f4c0d1', '#4b1528']]
+        .forEach(([m, nombre, fondo, letra], i) => {
+            const b = crear('button', 'placa', nombre);
+            b.style.cssText = `background:${fondo};color:${letra};height:${100 - i * 5}%`;
+            const toca = () => { placaSuena(m); b.classList.add('on'); clearTimeout(b._apagar); b._apagar = setTimeout(() => b.classList.remove('on'), 170); };
+            b.addEventListener('pointerdown', e => { if (!e.button) toca(); });
+            b.addEventListener('click', e => { if (e.detail === 0) toca(); });   // teclado
+            $('[data-placas]').append(b);
+        });
+
+    // ── La clase (clase.js), con las mismas piezas de la app ──
+    const ABRE = {
+        letra: ['🎵 Canción', '▶ Abrir canción'],
+        metalofono: [Iconos.metal + ' Metalófono', '▶ Abrir metalófono'],
+        cajon: [Iconos.cajon + ' Cajón', '▶ Abrir cajón'],
+        ukelele: ['🪕 Ukelele', '▶ Abrir tablatura']
     };
-    const sonar = (inst, x, t) => { const c = audioCtx(); SUENA[inst](x, t || c.currentTime); };
-
-    // ── Instrumentos ──
-    const PLACAS = [[79, 'Sol', '#f09595', '#501313'], [81, 'La', '#f0997b', '#4a1b0c'], [83, 'Si', '#fac775', '#412402'], [84, 'Do', '#c0dd97', '#173404'],
-        [86, 'Re', '#9fe1cb', '#04342c'], [88, 'Mi', '#b5d4f4', '#042c53'], [90, 'Fa♯', '#cecbf6', '#26215c'], [91, 'Sol', '#f4c0d1', '#4b1528']];
-    const CUERDAS = [[69, 'La'], [64, 'Mi'], [60, 'Do'], [67, 'Sol']];   // de arriba hacia abajo, como en una tablatura
-    const DEDO = { 60: [2, 0], 62: [2, 2], 64: [1, 0], 66: [1, 2], 67: [1, 3], 69: [0, 0], 71: [0, 2], 72: [0, 3] };   // nota → [cuerda, traste]
-
-    function encender(el, ms = 170) {
-        if (!el) return;
-        el.classList.add('on');
-        clearTimeout(el._apagar);
-        el._apagar = setTimeout(() => el.classList.remove('on'), ms);
-    }
-    function alTocar(el, fn) {
-        el.addEventListener('pointerdown', e => { if (e.button) return; fn(); encender(el); });
-        el.addEventListener('click', e => { if (e.detail === 0) { fn(); encender(el); } });   // teclado
-    }
-    $$('[data-placas]').forEach(caja => PLACAS.forEach(([m, nombre, fondo, letra], i) => {
-        const b = document.createElement('button');
-        b.className = 'placa'; b.textContent = nombre; b.dataset.m = m;
-        b.style.cssText = `background:${fondo};color:${letra};height:${100 - i * 5}%`;
-        alTocar(b, () => sonar('metalofono', { m }));
-        caja.append(b);
-    }));
-    $$('[data-golpe]').forEach(b => alTocar(b, () => sonar('cajon', { golpe: b.dataset.golpe })));
-    CUERDAS.forEach(([al_aire, nombre], c) => {
-        const fila = document.createElement('div');
-        for (let tr = 0; tr <= 3; tr++) {
-            const b = document.createElement('button');
-            b.textContent = tr ? tr : nombre; b.dataset.pos = c + '-' + tr;
-            b.setAttribute('aria-label', `Cuerda ${nombre}, ${tr ? 'traste ' + tr : 'al aire'}`);
-            alTocar(b, () => sonar('ukelele', { m: al_aire + tr }));
-            fila.append(b);
+    function actividad(a) {
+        const s = crear('section', 'act');
+        s.append(crear('h3', '', a.titulo));
+        const lineas = (a.texto || '').split('\n'), oa = lineas.filter(l => l.startsWith('OA:')).join('\n'), resto = lineas.filter(l => !l.startsWith('OA:')).join('\n');
+        const texto = x => { if (x.trim()) { const d = crear('div'); d.innerHTML = EditorBloques.html(x, { objetivo: true }); s.append(d); } };
+        texto(oa);
+        if (a.diapos) {
+            const c = crear('div', 'diapos');
+            a.diapos.forEach(raw => {
+                const b = crear('button', 'diapo'); b._raw = raw;
+                b.setAttribute('aria-label', 'Ver la diapositiva en grande');
+                b.onclick = () => verDiapo(raw, a.titulo);
+                c.append(b);
+            });
+            s.append(c);
         }
-        $('#mastil').append(fila);
-    });
+        if (a.abre) {
+            const f = crear('div', 'fila');
+            a.abre.forEach(k => {
+                const b = crear('button', 'canc');
+                b.innerHTML = `<span><small>${ABRE[k][0]}</small><b>${NOMBRE}</b></span><span class="abrir">${ABRE[k][1]}</span>`;
+                b.onclick = () => k === 'letra' ? verLetra() : verInstrumento(k);
+                f.append(b);
+            });
+            s.append(f);
+        }
+        texto(resto);
+        if (a.grupos) {
+            const g = crear('div', 'grupos'); g.append(crear('b', '', '👥 Grupos de trabajo'));
+            a.grupos.forEach(([n, m]) => { const x = crear('div', 'grupo-t'); x.append(crear('b', '', n), crear('span', '', m.join(' · '))); g.append(x); });
+            s.append(g);
+        }
+        return s;
+    }
+    const cabeza = () => { const c = crear('div', 'cab'); c.append(crear('b', '', CLASE.curso), crear('span', '', CLASE.fecha)); return c; };
+    const nota = crear('div', 'nota-profe');
+    nota.append(crear('b', '', 'Nota del profe'));
+    CLASE.nota.split('\n').forEach(x => nota.append(crear('div', '', x)));
+    $('#hoja-clase').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
+    const una = id => CLASE.actividades.find(a => a.id === id);
+    $('#hoja-cantar').append(cabeza(), actividad(una('cantar')));
+    $('#oa-tocar').innerHTML = EditorBloques.html(una('tocar').texto.split('\n').filter(l => l.startsWith('OA:')).join('\n'), { objetivo: true });
+    Diapo.aplicarTema(document.documentElement, Diapo.TEMAS[0]);
+    const miniaturas = de => $$('.diapo', de).forEach(b => Diapo.miniatura(b, b._raw));
 
-    // ── La canción ──
+    // ── Pantalla completa ──
+    const capa = $('#capa');
+    function abrirCapa(ve, titulo) {
+        parar(); Instrumentos.cerrar($('#marco'));
+        capa.dataset.ve = ve; $('#capa-tit').textContent = titulo; capa.hidden = false;
+        document.body.style.overflow = 'hidden';
+        $('#volver').textContent = tarea ? 'Ver la demo completa' : paso === 'planificar' ? '← Volver al plan' : '← Volver';
+        if (!tarea) document.documentElement.requestFullscreen?.().catch(() => {});
+        pedirGiro();
+    }
+    function cerrarCapa() {
+        if (capa.hidden) return;
+        parar(); capa.hidden = true; document.body.style.overflow = '';
+        $('#escena').replaceChildren(); Instrumentos.cerrar($('#capa-inst')); pedirGiro();
+        if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+        if (paso === 'tocar') Instrumentos.abrir($('#marco'), inst);
+    }
+    $('#volver').onclick = () => tarea ? (location.href = location.pathname) : cerrarCapa();
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !tarea) cerrarCapa(); });
+
+    function verDiapo(raw, titulo) {
+        abrirCapa('diapo', titulo);
+        const caja = crear('div', 'diapo'); caja._raw = raw;
+        $('#escena').append(caja);
+        acomodarDiapo();
+    }
+    function acomodarDiapo() {
+        const caja = $('#escena .diapo'); if (!caja) return;
+        const e = $('#escena'), { w, h } = Diapo.tamPizarra(), an = Math.min(e.clientWidth, e.clientHeight * w / h);
+        caja.style.width = an + 'px'; caja.style.left = (e.clientWidth - an) / 2 + 'px'; caja.style.top = (e.clientHeight - an * h / w) / 2 + 'px';
+        Diapo.miniatura(caja, caja._raw);
+    }
+
+    // ── Instrumentos reales ──
+    let inst = 'metalofono';
+    const marcar = (sel, el) => $$(sel).forEach(b => b.setAttribute('aria-pressed', b === el));
+    function elegir(cual) { inst = cual; marcar('[data-inst]', $(`[data-inst="${cual}"]`)); }
+    function verInstrumento(cual) { elegir(cual); abrirCapa('inst', NOMBRE); Instrumentos.abrir($('#capa-inst'), cual); }
+    $$('[data-inst]').forEach(b => { b.onclick = () => { elegir(b.dataset.inst); Instrumentos.abrir($('#marco'), inst); }; });
+    $('#en-grande').onclick = () => verInstrumento(inst);
+    const parado = matchMedia('(orientation: portrait) and (pointer: coarse)');
+    function pedirGiro() { $('#girar').hidden = !(parado.matches && !capa.hidden && capa.dataset.ve === 'inst'); }
+    parado.addEventListener('change', pedirGiro);
+    $('#girar').onclick = () => { $('#girar').hidden = true; };
+
+    // ── La canción y su letra ──
     const cancion = new Audio();
     cancion.preload = 'auto';
-    cancion.preservesPitch = true; cancion.webkitPreservesPitch = true;
-    let lineas = [], audios = {}, listo = false, inst = 'metalofono', guia = true, lento = false, ultimo = DESDE;
-    const partes = { metalofono: [], cajon: [], ukelele: [] };
-
-    const pedir = u => fetch(u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+    let lineas = [], audios = {}, listo = false, verso = -1;
+    const pedir = u => fetch(BASE + u).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
     async function cargar() {
-        const [c, a] = await Promise.all([pedir(CANCION), pedir(ARREGLO)]);
+        const [c, a, t] = await Promise.all([pedir('cancion/mpkev7qfxkbw.json'), pedir('arreglo/mwj7krwrrajn.json'), pedir('tempo/mpkev7qfxkbw.json')]);
+        Instrumentos.preparar(a, t, c.audios.karaoke);
         lineas = c.lineas.filter(l => l.t != null && l.t >= DESDE && l.t < HASTA - 1);
         audios = c.audios;
-        const bajar = a.audio.semitonos || 0;   // el arreglo suena en otro tono: aquí se vuelve al de la grabación
-        partes.metalofono = a.metalofono.notas.filter(n => n.s >= DESDE + 1 && n.s < HASTA - 0.3).map(n => ({ s: n.s, e: n.e, m: n.m - bajar }));
-        partes.cajon = a.cajon.golpes.filter(g => g.s >= DESDE && g.s < HASTA - 0.3).map(g => ({ s: g.s, golpe: g.t }));
-        // Ukelele: la línea del metalófono en primera posición (trastes 0 a 3)
-        partes.ukelele = partes.metalofono.map(n => {
-            let m = n.m - (n.s < CORO ? 12 : 24);
-            if (m < 60) m += 12;
-            return { s: n.s, e: n.e, m, pos: DEDO[m] };
-        }).filter(n => n.pos);
         cancion.src = audios.melodia;
         cancion.addEventListener('loadedmetadata', () => { if (cancion.currentTime < DESDE) cancion.currentTime = DESDE; });
         $('#audios').hidden = !audios.karaoke;
         listo = true;
-        pintarLetra(true);
+        armarLetra();
     }
-
     const suena = () => !cancion.paused;
     const ahora = () => Math.max(DESDE, cancion.currentTime || DESDE);
+    const mmss = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     async function tocar() {
         if (!listo) return avisar('La canción todavía se está cargando.');
-        audioCtx();
-        if (ahora() >= HASTA - 0.4) cancion.currentTime = DESDE;
-        if (cancion.currentTime < DESDE) cancion.currentTime = DESDE;
-        cancion.playbackRate = lento ? 0.7 : 1;
-        ultimo = ahora() - 0.01;
+        if (cancion.currentTime < DESDE || ahora() >= HASTA - 0.4) cancion.currentTime = DESDE;
         try { await cancion.play(); } catch (e) { if (e.name !== 'AbortError') avisar('No se pudo reproducir la canción. Revisa la conexión.'); }
     }
-    const parar = () => cancion.pause();
-    function ir(t) { cancion.currentTime = t; ultimo = t - 0.01; }
-    ['play', 'pause'].forEach(ev => cancion.addEventListener(ev, () => $$('[data-play]').forEach(b => { b.textContent = suena() ? 'Pausar' : 'Reproducir'; })));
+    function parar() { cancion.pause(); }
+    const ir = t => { cancion.currentTime = t; };
+    ['play', 'pause'].forEach(ev => cancion.addEventListener(ev, () => { $('#b-play').textContent = suena() ? '⏸' : '▶'; $('#b-play').setAttribute('aria-label', suena() ? 'Pausar' : 'Reproducir'); }));
     document.addEventListener('visibilitychange', () => { if (document.hidden) parar(); });
 
-    // ── Letra ──
-    let verso = -2;
-    function pintarLetra(forzar) {
-        const t = ahora();
-        let i = -1;
-        lineas.forEach((l, k) => { if (l.t <= t + 0.15) i = k; });
-        if (i === verso && !forzar) return;
-        verso = i;
+    function armarLetra() {
         const caja = $('#letra');
-        caja.replaceChildren();
-        const centro = Math.max(0, i);
-        for (let k = centro - 1; k <= centro + 2; k++) {
-            const l = lineas[k];
-            const b = document.createElement('button');
-            b.textContent = l ? l.x : '\u00a0';
-            if (l) b.onclick = () => { ir(l.t); if (!suena()) tocar(); }; else b.disabled = true;
-            if (k === centro) b.className = 'on';
+        caja.replaceChildren(crear('h3', '', NOMBRE), crear('p', '', '31 Minutos · 2003'));
+        let sec = null;
+        lineas.forEach((l, i) => {
+            const s = l.t < CORO - 1 ? 'Estrofa' : 'Coro';
+            if (s !== sec) { sec = s; const e = crear('span', 'sec', s); e.dataset.sec = s; caja.append(e); }
+            const b = crear('button', '', l.x); b.dataset.i = i; b.dataset.de = s;
+            b.onclick = () => { ir(l.t); if (!suena()) tocar(); };
             caja.append(b);
-        }
+        });
+        verso = -1;
     }
-
-    // ── Cinta: las notas avanzan hacia la línea ──
-    const lienzo = $('#cinta'), px = lienzo.getContext('2d');
-    function pintarCinta() {
-        const w = lienzo.clientWidth, h = lienzo.clientHeight, r = devicePixelRatio || 1;
-        if (!w) return;
-        if (lienzo.width !== Math.round(w * r)) { lienzo.width = Math.round(w * r); lienzo.height = Math.round(h * r); }
-        px.setTransform(r, 0, 0, r, 0, 0);
-        px.clearRect(0, 0, w, h);
-        const t = ahora(), x0 = Math.min(110, w * 0.2), ps = Math.max(95, w / 5.5);
-        px.textAlign = 'center'; px.textBaseline = 'middle';
-        const filas = inst === 'cajon' ? 2 : inst === 'ukelele' ? 4 : 8, alto = h / filas;
-        px.strokeStyle = '#343b4d'; px.lineWidth = 1;
-        if (inst !== 'metalofono') for (let f = 0; f < filas; f++) { px.beginPath(); px.moveTo(0, alto * (f + 0.5)); px.lineTo(w, alto * (f + 0.5)); px.stroke(); }
-        for (const n of partes[inst]) {
-            const x = x0 + (n.s - t) * ps;
-            if (x < -200 || x > w + 40) continue;
-            const pasada = inst === 'metalofono' ? n.e < t : n.s < t - 0.12;
-            px.globalAlpha = pasada ? 0.35 : 1;
-            if (inst === 'metalofono') {
-                const i = PLACAS.findIndex(p => p[0] === n.m);
-                if (i < 0) continue;
-                const an = Math.max(34, (n.e - n.s) * ps - 5), y = h - (i / 7) * (h - 28) - 28;
-                px.fillStyle = PLACAS[i][2]; px.beginPath(); px.rect(x, y, an, 28); px.fill();
-                px.fillStyle = PLACAS[i][3]; px.font = '650 15px system-ui'; px.fillText(PLACAS[i][1], x + 17, y + 15);
-            } else {
-                const f = inst === 'cajon' ? (n.golpe === 'agudo' ? 0 : 1) : n.pos[0], y = alto * (f + 0.5);
-                const radio = inst === 'cajon' ? (f ? 17 : 12) : 14;
-                px.fillStyle = inst === 'cajon' ? (f ? '#d85a30' : '#fac775') : '#fac775';
-                px.beginPath(); px.arc(x, y, radio, 0, 7); px.fill();
-                if (inst === 'ukelele') { px.fillStyle = '#412402'; px.font = '650 17px system-ui'; px.fillText(n.pos[1], x, y + 1); }
-            }
-        }
-        px.globalAlpha = 1;
-        px.fillStyle = '#fff'; px.fillRect(x0 - 1.5, 0, 3, h);
-    }
-
-    // ── Reloj ──
-    let paso = null;
-    function cuadro() {
-        requestAnimationFrame(cuadro);
-        const t = ahora();
-        if (suena()) {
-            if (t >= HASTA) { parar(); ir(DESDE); }
-            else {
-                cancion.volume = Math.max(0, Math.min(1, (HASTA - t) / 1.5)) * (paso === 'tocar' && guia ? 0.7 : 1);
-                if (paso === 'tocar') {
-                    const vel = cancion.playbackRate, tope = t + 0.09 * vel;
-                    for (const n of partes[inst]) if (n.s > ultimo && n.s <= tope) {
-                        const falta = Math.max(0, (n.s - t) / vel);
-                        if (guia) sonar(inst, n, ac.currentTime + falta);
-                        setTimeout(() => encender(botonDe(n), Math.max(110, Math.min(420, ((n.e || n.s) - n.s) * 700))), falta * 1000);
-                    }
-                    ultimo = Math.max(ultimo, tope);
-                }
-            }
-        }
-        if (paso === 'cantar') pintarLetra();
-        if (paso === 'tocar') pintarCinta();
-        const ancho = Math.min(100, (t - DESDE) / (HASTA - DESDE) * 100) + '%';
-        $$('[data-avance]').forEach(i => { i.style.width = ancho; });
-    }
-    const botonDe = n => inst === 'metalofono' ? $(`#tocar [data-m="${n.m}"]`) : inst === 'cajon' ? $(`[data-golpe="${n.golpe}"]`) : $(`[data-pos="${n.pos.join('-')}"]`);
-
-    // ── Controles ──
-    const marcar = (sel, el) => $$(sel).forEach(b => b.setAttribute('aria-pressed', b === el));
-    $$('[data-play]').forEach(b => { b.onclick = () => suena() ? parar() : tocar(); });
-    $('[data-lento]').onclick = e => { lento = !lento; e.currentTarget.setAttribute('aria-pressed', lento); cancion.playbackRate = lento ? 0.7 : 1; };
-    $('[data-guia]').onclick = e => { guia = !guia; e.currentTarget.setAttribute('aria-pressed', guia); };
-    function elegir(cual) {
-        inst = cual;
-        marcar('[data-inst]', $(`[data-inst="${cual}"]`));
-        $$('[data-de]').forEach(d => { d.hidden = d.dataset.de !== cual; });
-    }
-    $$('[data-inst]').forEach(b => { b.onclick = () => elegir(b.dataset.inst); });
+    function verLetra() { abrirCapa('letra', ''); if (listo) ir(DESDE); $('#letra').scrollTop = 0; }
+    $('#b-play').onclick = () => suena() ? parar() : tocar();
+    $('#b-ini').onclick = () => { ir(DESDE); $('#letra').scrollTop = 0; };
+    $('#mover').oninput = e => ir(DESDE + e.target.value / 1000 * (HASTA - DESDE));
     $$('[data-audio]').forEach(b => { b.onclick = () => {
         const t = ahora(), seguia = suena();
         marcar('[data-audio]', b);
         cancion.src = audios[b.dataset.audio];
-        cancion.addEventListener('loadedmetadata', () => { cancion.currentTime = t; if (seguia) tocar(); }, { once: true });
+        cancion.addEventListener('loadedmetadata', () => { ir(t); if (seguia) tocar(); }, { once: true });
     }; });
+    $('#t-fin').textContent = mmss(HASTA - DESDE);
+    function cuadro() {
+        requestAnimationFrame(cuadro);
+        const t = ahora();
+        if (suena()) {
+            if (t >= HASTA) { parar(); ir(DESDE); return; }
+            cancion.volume = Math.max(0, Math.min(1, (HASTA - t) / 1.5));
+        }
+        if (capa.hidden || capa.dataset.ve !== 'letra') return;
+        $('#t-ahora').textContent = mmss(t - DESDE);
+        if (document.activeElement !== $('#mover') || suena()) $('#mover').value = (t - DESDE) / (HASTA - DESDE) * 1000;
+        let i = -1;
+        lineas.forEach((l, k) => { if (l.t <= t + 0.15) i = k; });
+        if (i === verso) return;
+        verso = i;
+        const on = $(`#letra [data-i="${i}"]`);
+        $$('#letra button').forEach(b => b.classList.toggle('on', b === on));
+        $$('#letra .sec').forEach(s => s.classList.toggle('on', s.dataset.sec === on?.dataset.de));
+        if (on) { const c = $('#letra'); c.scrollTo({ top: on.offsetTop - c.offsetTop - c.clientHeight * 0.35, behavior: 'smooth' }); }
+    }
 
     // ── Código para el celular ──
     let qrLib;
@@ -268,18 +235,18 @@
     $$('[data-qr]').forEach(b => { b.onclick = () => verQR(b.dataset.qr); });
 
     // ── Recorrido ──
+    let paso = null;
     const PASOS = [['planificar', 'Planificar'], ['cantar', 'Cantar'], ['tocar', 'Tocar'], ['casa', 'En casa'], ['resultado', 'Resultado'], ['mas', 'Y además'], ['contacto', 'Contacto']]
         .filter(([id]) => id !== 'resultado' || RESULTADO || enPrueba);
     PASOS.forEach(([id, nombre], i) => {
-        const b = document.createElement('button');
+        const b = crear('button');
         b.innerHTML = `<span class="n">${i + 1}</span>${nombre}`;
         b.setAttribute('aria-label', nombre); b.dataset.paso = id; b.onclick = () => abrir(id);
         $('#pasos').append(b);
     });
     function abrir(id, sinHistoria) {
         if (!PASOS.some(p => p[0] === id)) id = PASOS[0][0];
-        parar();
-        if (listo) ir(DESDE);
+        paso = null; cerrarCapa();
         paso = id;
         $('#entrada').hidden = true; $('#recorrido').hidden = false;
         $$('.paso').forEach(s => s.classList.toggle('on', s.id === id));
@@ -287,38 +254,35 @@
         const i = PASOS.findIndex(p => p[0] === id), sig = PASOS[i + 1];
         $('#seguir').textContent = sig ? 'Seguir: ' + sig[1] : '';
         $('#seguir').style.visibility = sig ? '' : 'hidden';
-        if (id === 'cantar') pintarLetra(true);
+        miniaturas($('#' + id));
+        if (id === 'tocar') Instrumentos.abrir($('#marco'), inst); else Instrumentos.cerrar($('#marco'));
         if (id === 'casa') verQR(inst);
-        if (!sinHistoria) history.pushState(null, '', '#/' + id)   /* con / para que el navegador no salte al apartado */;
+        if (!sinHistoria) history.pushState(null, '', '#/' + id);   // con / para que el navegador no salte al apartado
         scrollTo(0, 0);
     }
-    function portada() { parar(); paso = null; $('#entrada').hidden = false; $('#recorrido').hidden = true; }
+    function portada() { paso = null; cerrarCapa(); Instrumentos.cerrar($('#marco')); $('#entrada').hidden = false; $('#recorrido').hidden = true; }
     const mover = d => { const p = PASOS[PASOS.findIndex(x => x[0] === paso) + d]; if (p) abrir(p[0]); else if (d < 0) { history.pushState(null, '', location.pathname); portada(); } };
     $('#entrar').onclick = () => abrir('planificar');
-    $('#seguir').onclick = () => tarea ? (location.href = location.pathname) : mover(1);
+    $('#seguir').onclick = () => mover(1);
     $('#atras').onclick = () => mover(-1);
     $$('[data-ir]').forEach(b => { b.onclick = () => abrir(b.dataset.ir); });
     addEventListener('popstate', () => { if (tarea) return; const id = location.hash.slice(2); if (id) abrir(id, true); else portada(); });
+    addEventListener('resize', acomodarDiapo);
 
     let avisoT;
     function avisar(x) { $('#aviso').textContent = x; clearTimeout(avisoT); avisoT = setTimeout(() => { $('#aviso').textContent = ''; }, 4500); }
 
     // ── Lo que falta (en este computador se ve marcado; publicado, no aparece) ──
-    const falta = (caja, x) => { if (enPrueba) { const p = document.createElement('p'); p.className = 'falta'; p.textContent = x; $(caja).append(p); } };
+    const falta = (caja, x) => { if (enPrueba) $(caja).append(crear('p', 'falta', x)); };
     if (RESULTADO) { const a = document.createElement('audio'); a.controls = true; a.src = RESULTADO; a.style.width = '100%'; $('#resultado-audio').append(a); a.onplay = parar; }
     else falta('#resultado-audio', 'Por completar: el audio del ensayo final.');
-    if (CONTACTO) { const a = document.createElement('a'); a.href = CONTACTO.enlace; a.textContent = CONTACTO.texto; $('#contacto-datos').append(a); }
+    if (CONTACTO) { const a = crear('a', '', CONTACTO.texto); a.href = CONTACTO.enlace; $('#contacto-datos').append(a); }
     else falta('#contacto-datos', 'Por completar: tu contacto.');
 
     // ── Partir ──
     if (tarea) {
         document.body.classList.add('tarea');
-        elegir(partes[tarea] ? tarea : 'metalofono');
-        abrir('tocar', true);
-        $('#tit-tocar').textContent = 'Tu parte: ' + $('[data-inst][aria-pressed="true"]').textContent;
-        $('#baj-tocar').textContent = 'Así practica el estudiante en su casa. Parte con «Más lento» y toca cuando la nota llegue a la línea.';
-        $('#instrumentos').hidden = true;
-        $('#seguir').textContent = 'Ver la demo completa';
+        verInstrumento(['metalofono', 'cajon', 'ukelele'].includes(tarea) ? tarea : 'metalofono');
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
