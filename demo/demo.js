@@ -83,7 +83,7 @@
     }
     const cabeza = () => { const c = crear('div', 'cab'); c.append(crear('b', '', CLASE.curso), crear('span', '', CLASE.fecha)); return c; };
     const nota = crear('div', 'nota-profe');
-    nota.append(crear('b', '', 'Nota del profe'));
+    nota.append(crear('b', '', 'Bitácora:'));
     CLASE.nota.split('\n').forEach(x => nota.append(crear('div', '', x)));
     $('#planificar').append(cabeza(), nota, ...CLASE.actividades.map(actividad));
     const una = id => CLASE.actividades.find(a => a.id === id);
@@ -287,5 +287,5 @@
     } else if (location.hash.length > 2) abrir(location.hash.slice(2), true);
     cargar().catch(() => avisar('No se pudo cargar la canción. Revisa la conexión y recarga la página.'));
     requestAnimationFrame(cuadro);
-    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=1' }));   // ✏️ solo en el computador de Pato
+    if (enPrueba && !tarea) document.body.append(Object.assign(document.createElement('script'), { src: 'editar.js?v=3' }));   // ✏️ solo en el computador de Pato
 })();

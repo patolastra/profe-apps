@@ -118,6 +118,10 @@ body:not(.editando) [data-orig]:empty::after { content: none; }
         t.readOnly = true;
     };
     bD.onclick = () => { if (confirm('¿Deshacer todos los cambios de texto?')) { C = { t: {}, d: {} }; guardar(); aplicar(); } };
-    aplicar(); pintar();
+    // Lo que Claude ya dejó fijo en la demo sale solo de la lista: su original ya no está y lo nuevo sí
+    const hoy = new Set(textos().map(n => n.data.trim())), hoyD = new Set([...document.querySelectorAll('button.diapo')].map(b => b._raw));
+    for (const [a, b] of Object.entries(C.t)) if (!hoy.has(a) && hoy.has(b)) delete C.t[a];
+    for (const [a, b] of Object.entries(C.d)) if ((!hoyD.has(a) || b.includes('\n---\n')) && b.split(/\n---\n/).every(x => hoyD.has(x.trim()))) delete C.d[a];
+    guardar(); aplicar();
     new MutationObserver(() => { if (!document.querySelector('[data-orig][contenteditable]')) aplicar(); }).observe(document.querySelector('#recorrido'), { childList: true, subtree: true });
 })();

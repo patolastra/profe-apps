@@ -2,7 +2,7 @@
 // Nunca van aquí nombres reales de estudiantes ni del colegio.
 window.CLASE = {
     curso: '4️⃣ Cuarto', fecha: 'Lunes 23 de noviembre',
-    nota: 'Ya se saben la canción. Parte con cada sección por separado y deja el montaje para el final.\nNo necesitas tocar: abre cada cosa y aprieta ▶.',
+    nota: 'La semana pasada repasamos los puntos clave para cada instrumento, pero se olvidaron de ello luego en el ensayo.\nPara hoy: quiero partir sin recordar nada y que ocurran los errores, para luego pedirles que opinen sobre cómo está saliendo y sobre eso recordar los puntos clave.',
     actividades: [
         {
             id: 'inicio', titulo: 'Inicio',
@@ -12,10 +12,14 @@ window.CLASE = {
             ]
         },
         {
-            id: 'cantar', titulo: 'Cantantes: subir la voz',
-            texto: 'OA: que cantantes suban la voz cuando la melodía lo exige\n- hablar sobre subir y bajar la voz: sirenas\n- cantar la estrofa y el coro con la letra',
+            id: 'cantar', titulo: 'Cantantes',
+            texto: 'OA: que cantantes suban la voz (tonalmente) en la parte de la estrofa que lo exige y en los coros\n- hablar sobre subir y bajar la voz: sirenas\n- cantar la estrofa y el coro con la letra',
             abre: ['letra'],
-            diapos: ['CANTANTES:\n- Fuerza en la voz cuando la melodía sube']
+            diapos: [
+                'CANTANTES:\n- Fuerza en la voz cuando la melodía sube',
+                'En qué partes de la canción la melodía sube?',
+                'Respuesta:\nSegunda parte de estrofa y coros'
+            ]
         },
         {
             id: 'tocar', titulo: 'Práctica por sección',
